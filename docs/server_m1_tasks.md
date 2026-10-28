@@ -45,7 +45,7 @@
 - [ ] **Commit S1.5:** `feat(sim): spatial hash grid AOI, snapshot builder and 20 Hz WebSocket broadcaster`
 
 ## Phase S1.6: Session Lifecycle & Disconnect Hulk
-- [ ] S1.6.1 (Red): Session lifecycle tests (`CmdAuth` spawn, helm controller, disconnect hulk 30s/60s, reconnect restore, hulk expiry) (`server/internal/sim/session_test.go`)
+- [ ] S1.6.1 (Red): Session lifecycle tests (`CmdAuth` spawn with chosen Captain Name, helm controller, disconnect hulk 30s/60s, reconnect restore, hulk expiry) (`server/internal/sim/session_test.go`)
 - [ ] S1.6.2 (Green): Implement session management and hulk transition (`server/internal/sim/session.go`)
 - [ ] **Commit S1.6:** `feat(sim): player session spawning, helm assignment, disconnect hulk timer and re-attachment`
 

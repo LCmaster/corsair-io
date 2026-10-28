@@ -41,10 +41,11 @@
 - [ ] C1.5.4: Implement smooth orbit/follow camera
 - [ ] **Commit C1.5:** `feat(client): Three.js scene manager, Gerstner ocean shader, procedural Sloop mesh and camera`
 
-## Phase C1.6: Ship HUD & /play Route
-- [ ] C1.6.1: Build HUD components: Speedometer, Compass Rose, Reload/Hook Cooldown bars, 2D Minimap radar
-- [ ] C1.6.2: Create `/play` route (`client/src/routes/play/+page.svelte`) connecting WebSocket, initializing Three.js canvas, and binding input controls
-- [ ] **Commit C1.6:** `feat(client): ship HUD overlay, minimap radar and main /play game route`
+## Phase C1.6: Captain Name Embark Screen, Ship HUD & /play Route
+- [ ] C1.6.1: Build Captain Name embark modal/screen: username input (3-16 chars), `localStorage` persistence, "Set Sail" button invoking `POST /api/auth/guest`
+- [ ] C1.6.2: Build HUD components: Speedometer, Compass Rose, Captain Name badge, Reload/Hook Cooldown bars, 2D Minimap radar
+- [ ] C1.6.3: Create `/play` route (`client/src/routes/play/+page.svelte`) orchestrating embark flow, WebSocket connection, Three.js canvas, and input controls
+- [ ] **Commit C1.6:** `feat(client): captain name embark screen, ship HUD overlay and main /play game route`
 
 ## Phase C1.7: Playwright Smoke & Acceptance
 - [ ] C1.7.1: Playwright smoke test loading `/play`, joining world, verifying canvas rendering

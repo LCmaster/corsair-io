@@ -162,20 +162,23 @@ flowchart TD
 
 ### Server Track: S1.6 Session Lifecycle & Hulk State
 - [ ] **S1.6.1 (Red):** Write unit tests in `server/internal/sim/session_test.go`:
-  - Player joins via `CmdAuth` $\rightarrow$ Sloop entity spawns at safe open-water coordinate $\rightarrow$ player assigned as helm controller.
+  - Player joins via `CmdAuth` with verified token claims $\rightarrow$ Sloop entity spawns with player's chosen `CaptainName` at safe open-water coordinate $\rightarrow$ player assigned as helm controller.
   - Client disconnect $\rightarrow$ ship transitions to unpiloted `Hulk` state for 30s (or 60s in combat).
   - Reconnect within window restores ship control seamlessly.
   - Hulk timeout despawns ship without reusing entity ID.
 - [ ] **S1.6.2 (Green):** Implement session management and hulk transition in `server/internal/sim/session.go`.
 - [ ] **Commit S1.6:** `feat(sim): player session spawning, helm assignment, disconnect hulk timer and re-attachment`
 
-### Client Track: C1.6 Ship HUD & /play Route
-- [ ] **C1.6.1:** Build HUD components (`client/src/lib/components/game/`):
-  - Speedometer (knots), Compass Rose (heading in degrees/cardinals).
+### Client Track: C1.6 Captain Name Embark Screen, Ship HUD & /play Route
+- [ ] **C1.6.1:** Build Captain Name embark screen/modal:
+  - Text input for username with 3-16 char validation and `localStorage` persistence.
+  - "Set Sail" action: calls `POST /api/auth/guest` with chosen name, acquires token, connects WebSocket with `CmdAuth`.
+- [ ] **C1.6.2:** Build HUD components (`client/src/lib/components/game/`):
+  - Speedometer (knots), Compass Rose (heading in degrees/cardinals), Captain Name badge.
   - Cannon reload countdown meter & Hook cooldown indicator.
   - 2D Minimap radar displaying ship orientation, nearby ships, and island outlines.
-- [ ] **C1.6.2:** Create `/play` route (`client/src/routes/play/+page.svelte`) connecting WebSocket, initializing Three.js canvas, and binding input controls.
-- [ ] **Commit C1.6:** `feat(client): ship HUD overlay, minimap radar and main /play game route`
+- [ ] **C1.6.3:** Create `/play` route (`client/src/routes/play/+page.svelte`) orchestrating embark flow, Three.js canvas initialization, and input controls.
+- [ ] **Commit C1.6:** `feat(client): captain name embark screen, ship HUD overlay and main /play game route`
 
 ---
 
