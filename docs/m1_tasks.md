@@ -150,11 +150,11 @@ flowchart TD
 - [x] **Commit S1.5:** `feat(sim): spatial hash grid AOI, snapshot builder and 20 Hz WebSocket broadcaster`
 
 ### Client Track: C1.5 Three.js Scene, Ocean & Sloop Rendering
-- [ ] **C1.5.1:** Create `SceneManager` (`client/src/lib/game/scene/SceneManager.ts`): WebGLRenderer, requestAnimationFrame render loop decoupled from network ticks, resize observer.
-- [ ] **C1.5.2:** Implement Gerstner ocean vertex shader (`client/src/lib/game/scene/Ocean.ts`) with visual foam, fog, and shallow turquoise water around sandbars.
-- [ ] **C1.5.3:** Create procedural low-poly Sloop mesh (`client/src/lib/game/scene/SloopMesh.ts`) sampling visual wave height for realistic pitch, roll, and bobbing.
-- [ ] **C1.5.4:** Implement smooth orbit/follow camera with collision clamping.
-- [ ] **Commit C1.5:** `feat(client): Three.js scene manager, Gerstner ocean shader, procedural Sloop mesh and camera`
+- [x] **C1.5.1:** Create `SceneManager` (`client/src/lib/game/scene/SceneManager.ts`): WebGLRenderer, requestAnimationFrame render loop decoupled from network ticks, resize observer.
+- [x] **C1.5.2:** Implement Gerstner ocean vertex shader (`client/src/lib/game/scene/Ocean.ts`) with visual foam, fog, and shallow turquoise water around sandbars.
+- [x] **C1.5.3:** Create procedural low-poly Sloop mesh (`client/src/lib/game/scene/SloopMesh.ts`) sampling visual wave height for realistic pitch, roll, and bobbing.
+- [x] **C1.5.4:** Implement smooth orbit/follow camera with collision clamping.
+- [x] **Commit C1.5:** `feat(client): Three.js scene manager, Gerstner ocean shader, procedural Sloop mesh and camera`
 
 ---
 

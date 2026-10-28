@@ -35,11 +35,11 @@
 - [x] **Commit C1.4:** `feat(client): grappling hook range indicator, dynamic rope renderer and crate latch VFX`
 
 ## Phase C1.5: Three.js Viewport, Ocean & Sloop Rendering
-- [ ] C1.5.1: Implement `SceneManager` (`client/src/lib/game/scene/SceneManager.ts`) with requestAnimationFrame decoupled loop
-- [ ] C1.5.2: Implement Gerstner ocean vertex shader (`client/src/lib/game/scene/Ocean.ts`) with foam, fog, and shallow turquoise water
-- [ ] C1.5.3: Implement procedural low-poly Sloop mesh (`client/src/lib/game/scene/SloopMesh.ts`) sampling visual wave height for pitch/roll/bobbing
-- [ ] C1.5.4: Implement smooth orbit/follow camera
-- [ ] **Commit C1.5:** `feat(client): Three.js scene manager, Gerstner ocean shader, procedural Sloop mesh and camera`
+- [x] C1.5.1: Implement `SceneManager` (`client/src/lib/game/scene/SceneManager.ts`) with requestAnimationFrame decoupled loop
+- [x] C1.5.2: Implement Gerstner ocean vertex shader (`client/src/lib/game/scene/Ocean.ts`) with foam, fog, and shallow turquoise water
+- [x] C1.5.3: Implement procedural low-poly Sloop mesh (`client/src/lib/game/scene/SloopMesh.ts`) sampling visual wave height for pitch/roll/bobbing
+- [x] C1.5.4: Implement smooth orbit/follow camera
+- [x] **Commit C1.5:** `feat(client): Three.js scene manager, Gerstner ocean shader, procedural Sloop mesh and camera`
 
 ## Phase C1.6: Captain Name Embark Screen, Ship HUD & /play Route
 - [ ] C1.6.1: Build Captain Name embark modal/screen: username input (3-16 chars), `localStorage` persistence, "Set Sail" button invoking `POST /api/auth/guest`

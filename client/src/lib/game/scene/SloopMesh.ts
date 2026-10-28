@@ -1,0 +1,92 @@
+import * as THREE from 'three';
+import { sampleWaveHeight } from './Ocean';
+
+export class SloopMesh {
+	public readonly group: THREE.Group;
+	private readonly hull: THREE.Mesh;
+	private readonly sail: THREE.Mesh;
+
+	constructor(isSelf = false) {
+		this.group = new THREE.Group();
+
+		// Hull geometry: tapered ship hull (width 6, height 3, length 16)
+		const hullGeo = new THREE.BoxGeometry(6, 3, 16);
+		const hullMat = new THREE.MeshStandardMaterial({
+			color: isSelf ? 0x2e7d32 : 0x6d4c41, // Greenish trim for player, rich wood for others
+			roughness: 0.8,
+			metalness: 0.1
+		});
+		this.hull = new THREE.Mesh(hullGeo, hullMat);
+		this.hull.position.y = 1.0;
+		this.hull.castShadow = true;
+		this.hull.receiveShadow = true;
+		this.group.add(this.hull);
+
+		// Deck cabin / helm station
+		const cabinGeo = new THREE.BoxGeometry(4.5, 2, 4);
+		const cabinMat = new THREE.MeshStandardMaterial({ color: 0x4e342e });
+		const cabin = new THREE.Mesh(cabinGeo, cabinMat);
+		cabin.position.set(0, 2.5, -4);
+		this.group.add(cabin);
+
+		// Mast
+		const mastGeo = new THREE.CylinderGeometry(0.25, 0.35, 18, 8);
+		const mastMat = new THREE.MeshStandardMaterial({ color: 0x3e2723 });
+		const mast = new THREE.Mesh(mastGeo, mastMat);
+		mast.position.set(0, 10, 1);
+		this.group.add(mast);
+
+		// Main Sail
+		const sailGeo = new THREE.PlaneGeometry(8, 12);
+		const sailMat = new THREE.MeshStandardMaterial({
+			color: 0xf5f5f0,
+			roughness: 0.9,
+			side: THREE.DoubleSide
+		});
+		this.sail = new THREE.Mesh(sailGeo, sailMat);
+		this.sail.position.set(0, 11, 1);
+		this.sail.rotation.y = Math.PI / 12; // Slight aesthetic billow angle
+		this.group.add(this.sail);
+
+		// Bowsprit pointing toward +Z
+		const bowspritGeo = new THREE.CylinderGeometry(0.15, 0.2, 6, 6);
+		bowspritGeo.rotateX(Math.PI / 4);
+		const bowsprit = new THREE.Mesh(bowspritGeo, mastMat);
+		bowsprit.position.set(0, 3, 9.5);
+		this.group.add(bowsprit);
+	}
+
+	updatePose(x: number, z: number, heading: number, waveTime: number): void {
+		// Sample wave height and normal for pitch/roll bobbing
+		const wave = sampleWaveHeight(x, z, waveTime);
+
+		this.group.position.set(x, wave.y - 0.3, z);
+
+		// Reset rotation and apply heading (yaw)
+		this.group.rotation.set(0, heading, 0);
+
+		// Calculate pitch and roll from wave normal relative to ship orientation
+		const cosH = Math.cos(heading);
+		const sinH = Math.sin(heading);
+
+		// Forward vector: (sinH, cosH), Right vector: (cosH, -sinH)
+		const wavePitch = (wave.normal.x * sinH + wave.normal.z * cosH) * 0.35;
+		const waveRoll = (wave.normal.x * cosH - wave.normal.z * sinH) * 0.45;
+
+		this.group.rotateX(-wavePitch);
+		this.group.rotateZ(waveRoll);
+	}
+
+	dispose(): void {
+		this.group.traverse((obj) => {
+			if (obj instanceof THREE.Mesh) {
+				obj.geometry.dispose();
+				if (Array.isArray(obj.material)) {
+					obj.material.forEach((m) => m.dispose());
+				} else {
+					obj.material.dispose();
+				}
+			}
+		});
+	}
+}

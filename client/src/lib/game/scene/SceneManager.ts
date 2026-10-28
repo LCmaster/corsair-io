@@ -1,0 +1,231 @@
+import * as THREE from 'three';
+import { Ocean } from './Ocean';
+import { SloopMesh } from './SloopMesh';
+import type { EntityStore } from '../entity_store';
+import type { Ray3D, Vec2D } from '../aim';
+
+export interface SceneManagerOptions {
+	canvas: HTMLCanvasElement;
+	entityStore: EntityStore;
+}
+
+export class SceneManager {
+	private readonly canvas: HTMLCanvasElement;
+	private readonly entityStore: EntityStore;
+
+	private readonly renderer: THREE.WebGLRenderer;
+	private readonly scene: THREE.Scene;
+	private readonly camera: THREE.PerspectiveCamera;
+
+	private readonly ocean: Ocean;
+	private readonly selfShipMesh: SloopMesh;
+	private readonly remoteShipMeshes = new Map<number, SloopMesh>();
+	private readonly crateMeshes = new Map<number, THREE.Mesh>();
+	private readonly projectileMeshes = new Map<number, THREE.Mesh>();
+
+	private animFrameId: number | null = null;
+	private clock = new THREE.Clock();
+	private isDisposed = false;
+
+	// Camera follow parameters
+	private cameraDistance = 45;
+	private cameraHeight = 22;
+	private cameraYawOffset = 0; // mouse orbit offset
+
+	constructor(options: SceneManagerOptions) {
+		this.canvas = options.canvas;
+		this.entityStore = options.entityStore;
+
+		// 1. Renderer setup
+		this.renderer = new THREE.WebGLRenderer({
+			canvas: this.canvas,
+			antialias: true,
+			powerPreference: 'high-performance'
+		});
+		this.renderer.setSize(this.canvas.clientWidth, this.canvas.clientHeight, false);
+		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+		this.renderer.shadowMap.enabled = true;
+		this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+		// 2. Scene & Fog
+		this.scene = new THREE.Scene();
+		this.scene.background = new THREE.Color(0x87ceeb); // Caribbean sky
+		this.scene.fog = new THREE.FogExp2(0x87ceeb, 0.0012);
+
+		// 3. Camera
+		this.camera = new THREE.PerspectiveCamera(
+			55,
+			this.canvas.clientWidth / this.canvas.clientHeight,
+			0.5,
+			2500
+		);
+
+		// 4. Lighting
+		const ambient = new THREE.AmbientLight(0xffffff, 0.65);
+		this.scene.add(ambient);
+
+		const sun = new THREE.DirectionalLight(0xfff8e7, 1.2);
+		sun.position.set(200, 400, 150);
+		sun.castShadow = true;
+		this.scene.add(sun);
+
+		// 5. Ocean
+		this.ocean = new Ocean(4000);
+		this.scene.add(this.ocean.mesh);
+
+		// 6. Self Sloop
+		this.selfShipMesh = new SloopMesh(true);
+		this.scene.add(this.selfShipMesh.group);
+
+		this.startRenderLoop();
+	}
+
+	getCameraRay(normalizedX: number, normalizedY: number): Ray3D {
+		const raycaster = new THREE.Raycaster();
+		raycaster.setFromCamera(new THREE.Vector2(normalizedX, normalizedY), this.camera);
+		return {
+			origin: {
+				x: raycaster.ray.origin.x,
+				y: raycaster.ray.origin.y,
+				z: raycaster.ray.origin.z
+			},
+			direction: {
+				x: raycaster.ray.direction.x,
+				y: raycaster.ray.direction.y,
+				z: raycaster.ray.direction.z
+			}
+		};
+	}
+
+	getSelfPosition(): Vec2D {
+		return {
+			x: this.selfShipMesh.group.position.x,
+			z: this.selfShipMesh.group.position.z
+		};
+	}
+
+	handleResize(width: number, height: number): void {
+		if (height === 0) return;
+		this.camera.aspect = width / height;
+		this.camera.updateProjectionMatrix();
+		this.renderer.setSize(width, height, false);
+	}
+
+	setCameraOrbit(deltaYaw: number): void {
+		this.cameraYawOffset += deltaYaw;
+	}
+
+	zoomCamera(delta: number): void {
+		this.cameraDistance = THREE.MathUtils.clamp(this.cameraDistance + delta, 20, 90);
+		this.cameraHeight = this.cameraDistance * 0.5;
+	}
+
+	private startRenderLoop(): void {
+		const animate = () => {
+			if (this.isDisposed) return;
+			this.animFrameId = requestAnimationFrame(animate);
+			this.render();
+		};
+		animate();
+	}
+
+	private render(): void {
+		const elapsed = this.clock.getElapsedTime();
+		this.ocean.update(elapsed);
+
+		// 1. Sample interpolated poses for remote ships (~100ms in past)
+		const nowMs = performance.now();
+		const sampled = this.entityStore.getBuffer().sample(nowMs - 100);
+
+		// 2. Update Self ship pose
+		const selfState = this.entityStore.getSelfState();
+		let targetX = 0;
+		let targetZ = 0;
+		let targetHeading = 0;
+
+		if (selfState) {
+			const selfPose = sampled?.ships.find((s) => s.id === selfState.controlledShipId);
+			if (selfPose) {
+				targetX = selfPose.x;
+				targetZ = selfPose.z;
+				targetHeading = selfPose.heading;
+			}
+		}
+
+		this.selfShipMesh.updatePose(targetX, targetZ, targetHeading, elapsed);
+
+		// 3. Update Camera follow
+		const camAngle = targetHeading + Math.PI + this.cameraYawOffset;
+		const camX = targetX + Math.sin(camAngle) * this.cameraDistance;
+		const camZ = targetZ + Math.cos(camAngle) * this.cameraDistance;
+		const camY = targetZ !== 0 ? this.selfShipMesh.group.position.y + this.cameraHeight : 30;
+
+		this.camera.position.set(camX, camY, camZ);
+		this.camera.lookAt(targetX, this.selfShipMesh.group.position.y + 4, targetZ);
+
+		// 4. Update Remote Ships
+		const activeRemoteIds = new Set<number>();
+		if (sampled) {
+			for (const shipPose of sampled.ships) {
+				if (selfState && shipPose.id === selfState.controlledShipId) {
+					continue;
+				}
+
+				activeRemoteIds.add(shipPose.id);
+				let mesh = this.remoteShipMeshes.get(shipPose.id);
+				if (!mesh) {
+					mesh = new SloopMesh(false);
+					this.scene.add(mesh.group);
+					this.remoteShipMeshes.set(shipPose.id, mesh);
+				}
+				mesh.updatePose(shipPose.x, shipPose.z, shipPose.heading, elapsed);
+			}
+		}
+
+		// Remove despawned remote ships
+		for (const [id, mesh] of this.remoteShipMeshes.entries()) {
+			if (!activeRemoteIds.has(id)) {
+				this.scene.remove(mesh.group);
+				mesh.dispose();
+				this.remoteShipMeshes.delete(id);
+			}
+		}
+
+		// 5. Update Crates
+		const activeCrates = this.entityStore.getCrates();
+		for (const crate of activeCrates.values()) {
+			let cMesh = this.crateMeshes.get(crate.id);
+			if (!cMesh) {
+				const cGeo = new THREE.BoxGeometry(2.5, 2.5, 2.5);
+				const cMat = new THREE.MeshStandardMaterial({ color: 0x8d6e63 });
+				cMesh = new THREE.Mesh(cGeo, cMat);
+				this.scene.add(cMesh);
+				this.crateMeshes.set(crate.id, cMesh);
+			}
+			cMesh.position.set(crate.x, 0.5, crate.z);
+		}
+		for (const [id, cMesh] of this.crateMeshes.entries()) {
+			if (!activeCrates.has(id)) {
+				this.scene.remove(cMesh);
+				cMesh.geometry.dispose();
+				this.crateMeshes.delete(id);
+			}
+		}
+
+		this.renderer.render(this.scene, this.camera);
+	}
+
+	dispose(): void {
+		this.isDisposed = true;
+		if (this.animFrameId !== null) {
+			cancelAnimationFrame(this.animFrameId);
+		}
+		this.ocean.dispose();
+		this.selfShipMesh.dispose();
+		for (const mesh of this.remoteShipMeshes.values()) {
+			mesh.dispose();
+		}
+		this.remoteShipMeshes.clear();
+		this.renderer.dispose();
+	}
+}
