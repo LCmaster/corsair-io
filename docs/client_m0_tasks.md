@@ -75,8 +75,8 @@ Fine-grained breakdown of **Client Milestone 0** from [roadmap_client_v1.md](../
 - [x] B3.8 Commit: `feat(client): server-to-client binary message decoders`.
 
 ### B4. Cross-Language Protocol Fixtures
-- [ ] B4.1 Write Vitest test loading hex fixtures from `docs/fixtures/` and asserting byte-exact compatibility with Go server.
-- [ ] B4.2 Commit: `test(client): cross-language protocol compatibility tests`.
+- [x] B4.1 Write Vitest test loading hex fixtures from `docs/fixtures/` and asserting byte-exact compatibility with Go server.
+- [x] B4.2 Commit: `test(client): cross-language protocol compatibility tests`.
 
 ---
 
