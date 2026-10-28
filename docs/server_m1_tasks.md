@@ -7,13 +7,13 @@
 ---
 
 ## Phase S1.1: Simulation Core & Loop
-- [ ] S1.1.1 (Red): Deterministic `FakeClock` test (`server/internal/sim/clock_test.go`)
-- [ ] S1.1.2 (Green): Implement `Clock` interface and `FakeClock` / `RealClock` (`server/internal/sim/clock.go`)
-- [ ] S1.1.3 (Red): `World` entity registry and ID allocator tests (`server/internal/sim/world_test.go`)
-- [ ] S1.1.4 (Green): Implement `World` and entity interfaces (`server/internal/sim/world.go`)
-- [ ] S1.1.5 (Red): 20 Hz tick loop, overrun metrics, and timing tests (`server/internal/sim/loop_test.go`)
-- [ ] S1.1.6 (Green): Implement `Loop` scheduler (`server/internal/sim/loop.go`)
-- [ ] **Commit S1.1:** `feat(sim): simulation loop, fake clock and entity registry`
+- [x] S1.1.1 (Red): Deterministic `FakeClock` test (`server/internal/sim/clock_test.go`)
+- [x] S1.1.2 (Green): Implement `Clock` interface and `FakeClock` / `RealClock` (`server/internal/sim/clock.go`)
+- [x] S1.1.3 (Red): `World` entity registry and ID allocator tests (`server/internal/sim/world_test.go`)
+- [x] S1.1.4 (Green): Implement `World` and entity interfaces (`server/internal/sim/world.go`)
+- [x] S1.1.5 (Red): 20 Hz tick loop, overrun metrics, and timing tests (`server/internal/sim/loop_test.go`)
+- [x] S1.1.6 (Green): Implement `Loop` scheduler (`server/internal/sim/loop.go`)
+- [x] **Commit S1.1:** `feat(sim): simulation loop, fake clock and entity registry`
 
 ## Phase S1.2: Sloop Kinematics (TDD)
 - [ ] S1.2.1 (Red): Kinematics test (throttle, drag decay, reverse, speed-scaled rudder, determinism) (`server/internal/sim/kinematics_test.go`)
@@ -53,3 +53,4 @@
 - [ ] S1.7.1: Multi-client headless test harness (`server/internal/testkit/`) with two autonomous ships
 - [ ] S1.7.2: 10-minute soak test with memory and tick-time assertions (p99 $< 5\text{ms}$)
 - [ ] **Commit S1.7:** `test(sim): two-client headless harness and 10-minute soak test`
+

@@ -1,0 +1,223 @@
+package sim
+
+import (
+	"sync"
+	"sync/atomic"
+)
+
+// EntityType identifies the kind of entity in the simulation world.
+type EntityType uint8
+
+const (
+	EntityShip EntityType = iota + 1
+	EntityProjectile
+	EntityCrate
+)
+
+// Entity is the common interface implemented by all simulated objects.
+type Entity interface {
+	ID() uint32
+	Type() EntityType
+	X() float32
+	Z() float32
+}
+
+// World holds all live simulation entities and handles ID allocation.
+type World struct {
+	size        float32
+	nextID      atomic.Uint32
+	mu          sync.RWMutex
+	entities    map[uint32]Entity
+	ships       map[uint32]*ShipEntity
+	projectiles map[uint32]*ProjectileEntity
+	crates      map[uint32]*CrateEntity
+}
+
+// NewWorld constructs a new World instance.
+func NewWorld(size float32) *World {
+	w := &World{
+		size:        size,
+		entities:    make(map[uint32]Entity),
+		ships:       make(map[uint32]*ShipEntity),
+		projectiles: make(map[uint32]*ProjectileEntity),
+		crates:      make(map[uint32]*CrateEntity),
+	}
+	w.nextID.Store(1) // reserve 0 as invalid ID
+	return w
+}
+
+// Size returns the world boundary extent.
+func (w *World) Size() float32 {
+	return w.size
+}
+
+// AllocID returns a unique non-zero entity ID.
+func (w *World) AllocID() uint32 {
+	return w.nextID.Add(1) - 1
+}
+
+// AddEntity registers an entity into the world.
+func (w *World) AddEntity(e Entity) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
+	w.entities[e.ID()] = e
+	switch v := e.(type) {
+	case *ShipEntity:
+		w.ships[e.ID()] = v
+	case *ProjectileEntity:
+		w.projectiles[e.ID()] = v
+	case *CrateEntity:
+		w.crates[e.ID()] = v
+	}
+}
+
+// RemoveEntity deletes an entity by ID from the world.
+func (w *World) RemoveEntity(id uint32) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
+	delete(w.entities, id)
+	delete(w.ships, id)
+	delete(w.projectiles, id)
+	delete(w.crates, id)
+}
+
+// GetEntity returns an entity by ID if present.
+func (w *World) GetEntity(id uint32) (Entity, bool) {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+
+	e, ok := w.entities[id]
+	return e, ok
+}
+
+// Ships returns a snapshot slice of all active ships.
+func (w *World) Ships() []*ShipEntity {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+
+	res := make([]*ShipEntity, 0, len(w.ships))
+	for _, s := range w.ships {
+		res = append(res, s)
+	}
+	return res
+}
+
+// Projectiles returns a snapshot slice of all active projectiles.
+func (w *World) Projectiles() []*ProjectileEntity {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+
+	res := make([]*ProjectileEntity, 0, len(w.projectiles))
+	for _, p := range w.projectiles {
+		res = append(res, p)
+	}
+	return res
+}
+
+// Crates returns a snapshot slice of all active floating crates.
+func (w *World) Crates() []*CrateEntity {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+
+	res := make([]*CrateEntity, 0, len(w.crates))
+	for _, c := range w.crates {
+		res = append(res, c)
+	}
+	return res
+}
+
+// ShipEntity represents a sailing vessel.
+type ShipEntity struct {
+	id          uint32
+	captainName string
+	x           float32
+	z           float32
+	heading     float32
+	speed       float32
+	throttle    int8
+	rudder      int8
+	radius      float32
+}
+
+func NewShipEntity(id uint32, captain string, x, z float32) *ShipEntity {
+	return &ShipEntity{
+		id:          id,
+		captainName: captain,
+		x:           x,
+		z:           z,
+		radius:      12.0, // standard Sloop collision radius
+	}
+}
+
+func (s *ShipEntity) ID() uint32           { return s.id }
+func (s *ShipEntity) Type() EntityType     { return EntityShip }
+func (s *ShipEntity) X() float32           { return s.x }
+func (s *ShipEntity) Z() float32           { return s.z }
+func (s *ShipEntity) Heading() float32     { return s.heading }
+func (s *ShipEntity) Speed() float32       { return s.speed }
+func (s *ShipEntity) Radius() float32      { return s.radius }
+func (s *ShipEntity) CaptainName() string  { return s.captainName }
+func (s *ShipEntity) SetPos(x, z float32)  { s.x, s.z = x, z }
+func (s *ShipEntity) SetHeading(h float32) { s.heading = h }
+func (s *ShipEntity) SetSpeed(sp float32)  { s.speed = sp }
+
+// ProjectileEntity represents an in-flight cannonball.
+type ProjectileEntity struct {
+	id       uint32
+	sourceID uint32
+	x        float32
+	z        float32
+	targetX  float32
+	targetZ  float32
+	speed    float32
+}
+
+func NewProjectileEntity(id, sourceID uint32, x, z, targetX, targetZ, speed float32) *ProjectileEntity {
+	return &ProjectileEntity{
+		id:       id,
+		sourceID: sourceID,
+		x:        x,
+		z:        z,
+		targetX:  targetX,
+		targetZ:  targetZ,
+		speed:    speed,
+	}
+}
+
+func (p *ProjectileEntity) ID() uint32       { return p.id }
+func (p *ProjectileEntity) Type() EntityType { return EntityProjectile }
+func (p *ProjectileEntity) X() float32       { return p.x }
+func (p *ProjectileEntity) Z() float32       { return p.z }
+func (p *ProjectileEntity) SourceID() uint32 { return p.sourceID }
+
+// CrateEntity represents floating loot.
+type CrateEntity struct {
+	id          uint32
+	x           float32
+	z           float32
+	gold        uint32
+	wood        uint16
+	lifetimeSec float32
+}
+
+func NewCrateEntity(id uint32, x, z float32, gold uint32, wood uint16) *CrateEntity {
+	return &CrateEntity{
+		id:          id,
+		x:           x,
+		z:           z,
+		gold:        gold,
+		wood:        wood,
+		lifetimeSec: 120.0,
+	}
+}
+
+func (c *CrateEntity) ID() uint32             { return c.id }
+func (c *CrateEntity) Type() EntityType       { return EntityCrate }
+func (c *CrateEntity) X() float32             { return c.x }
+func (c *CrateEntity) Z() float32             { return c.z }
+func (c *CrateEntity) Gold() uint32           { return c.gold }
+func (c *CrateEntity) Wood() uint16           { return c.wood }
+func (c *CrateEntity) LifetimeSec() float32   { return c.lifetimeSec }
+func (c *CrateEntity) SetLifetime(lt float32) { c.lifetimeSec = lt }

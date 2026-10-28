@@ -50,13 +50,13 @@ flowchart TD
 ## Phase 1: Simulation Foundation & Client Interpolation Engine
 
 ### Server Track: S1.1 Simulation Loop & Entity Registry
-- [ ] **S1.1.1 (Red):** Write unit tests in `server/internal/sim/clock_test.go` for a deterministic `FakeClock` with step, pause, and time advancement.
-- [ ] **S1.1.2 (Green):** Implement `Clock` interface and `FakeClock` / `RealClock` in `server/internal/sim/clock.go`.
-- [ ] **S1.1.3 (Red):** Write unit tests in `server/internal/sim/world_test.go` for `World` entity registry: entity ID allocation, registration, removal, and safe mutation during iteration.
-- [ ] **S1.1.4 (Green):** Implement `World`, `Entity` interface, `ShipEntity`, `ProjectileEntity`, `CrateEntity` stubs in `server/internal/sim/world.go`.
-- [ ] **S1.1.5 (Red):** Write unit tests in `server/internal/sim/loop_test.go` for 20 Hz fixed loop (`dt = 50ms`), overrun tracking, and tick metrics.
-- [ ] **S1.1.6 (Green):** Implement `Loop` scheduler in `server/internal/sim/loop.go`.
-- [ ] **Commit S1.1:** `feat(sim): simulation loop, fake clock and entity registry`
+- [x] **S1.1.1 (Red):** Write unit tests in `server/internal/sim/clock_test.go` for a deterministic `FakeClock` with step, pause, and time advancement.
+- [x] **S1.1.2 (Green):** Implement `Clock` interface and `FakeClock` / `RealClock` in `server/internal/sim/clock.go`.
+- [x] **S1.1.3 (Red):** Write unit tests in `server/internal/sim/world_test.go` for `World` entity registry: entity ID allocation, registration, removal, and safe mutation during iteration.
+- [x] **S1.1.4 (Green):** Implement `World`, `Entity` interface, `ShipEntity`, `ProjectileEntity`, `CrateEntity` stubs in `server/internal/sim/world.go`.
+- [x] **S1.1.5 (Red):** Write unit tests in `server/internal/sim/loop_test.go` for 20 Hz fixed loop (`dt = 50ms`), overrun tracking, and tick metrics.
+- [x] **S1.1.6 (Green):** Implement `Loop` scheduler in `server/internal/sim/loop.go`.
+- [x] **Commit S1.1:** `feat(sim): simulation loop, fake clock and entity registry`
 
 ### Client Track: C1.1 Snapshot Interpolation Engine
 - [ ] **C1.1.1 (Red):** Write unit tests in `client/src/lib/game/interpolation.test.ts` for heading angle wrap interpolation across $[-\pi, \pi]$ boundary (ensuring shortest-arc rotation).
@@ -188,3 +188,4 @@ flowchart TD
 - [ ] **7.4 (Gate Verification):** Verify all Milestone 1 acceptance criteria across server and client.
 - [ ] **Commit Phase 7:** `test(all): multi-client headless soak test, Playwright smoke test and Milestone 1 completion`
 - [ ] **Tag:** `server-m1` and `client-m1`.
+
