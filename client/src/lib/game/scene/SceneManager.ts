@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Ocean } from './Ocean';
 import { SloopMesh } from './SloopMesh';
+import { BuoyPerimeter } from './BuoyPerimeter';
 import type { EntityStore } from '../entity_store';
 import type { Ray3D, Vec2D } from '../aim';
 
@@ -18,6 +19,7 @@ export class SceneManager {
 	private readonly camera: THREE.PerspectiveCamera;
 
 	private readonly ocean: Ocean;
+	private readonly buoyPerimeter: BuoyPerimeter;
 	private readonly selfShipMesh: SloopMesh;
 	private readonly remoteShipMeshes = new Map<number, SloopMesh>();
 	private readonly crateMeshes = new Map<number, THREE.Mesh>();
@@ -71,9 +73,14 @@ export class SceneManager {
 		sun.castShadow = true;
 		this.scene.add(sun);
 
-		// 5. Ocean
+		// 5. Ocean & Perimeter Buoys
 		this.ocean = new Ocean(4000);
 		this.scene.add(this.ocean.mesh);
+
+		this.buoyPerimeter = new BuoyPerimeter({
+			worldSize: this.entityStore.getWorldSize()
+		});
+		this.scene.add(this.buoyPerimeter.group);
 
 		// 6. Self Sloop
 		this.selfShipMesh = new SloopMesh(true);
@@ -174,6 +181,8 @@ export class SceneManager {
 			this.selfThrottle
 		);
 
+		this.buoyPerimeter.update(elapsed, targetX, targetZ);
+
 		// 3. Update Camera follow
 		const camAngle = targetHeading + Math.PI + this.cameraYawOffset;
 		const camX = targetX + Math.sin(camAngle) * this.cameraDistance;
@@ -241,6 +250,7 @@ export class SceneManager {
 			cancelAnimationFrame(this.animFrameId);
 		}
 		this.ocean.dispose();
+		this.buoyPerimeter.dispose();
 		this.selfShipMesh.dispose();
 		for (const mesh of this.remoteShipMeshes.values()) {
 			mesh.dispose();

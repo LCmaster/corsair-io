@@ -16,6 +16,55 @@
 
 	let ships = $derived(Array.from(entityStore.getShips().values()));
 	let crates = $derived(Array.from(entityStore.getCrates().values()));
+	let worldSize = $derived(entityStore.getWorldSize());
+
+	// Border corner radar points
+	let c0 = $derived(worldToRadar(0, 0));
+	let c1 = $derived(worldToRadar(worldSize, 0));
+	let c2 = $derived(worldToRadar(worldSize, worldSize));
+	let c3 = $derived(worldToRadar(0, worldSize));
+
+	// Generate boundary buoy dots along border within radar range
+	let borderBuoys = $derived.by(() => {
+		const buoys: { rx: number; rz: number }[] = [];
+		const step = 80;
+
+		// Only sample buoys near player to keep radar rendering lightweight
+		const minX = Math.max(0, Math.floor((selfPos.x - range) / step) * step);
+		const maxX = Math.min(worldSize, Math.ceil((selfPos.x + range) / step) * step);
+		const minZ = Math.max(0, Math.floor((selfPos.z - range) / step) * step);
+		const maxZ = Math.min(worldSize, Math.ceil((selfPos.z + range) / step) * step);
+
+		// South (Z = 0) & North (Z = worldSize)
+		if (selfPos.z - range <= 0) {
+			for (let x = minX; x <= maxX; x += step) {
+				const pt = worldToRadar(x, 0);
+				if (pt.inBounds) buoys.push(pt);
+			}
+		}
+		if (selfPos.z + range >= worldSize) {
+			for (let x = minX; x <= maxX; x += step) {
+				const pt = worldToRadar(x, worldSize);
+				if (pt.inBounds) buoys.push(pt);
+			}
+		}
+
+		// West (X = 0) & East (X = worldSize)
+		if (selfPos.x - range <= 0) {
+			for (let z = minZ; z <= maxZ; z += step) {
+				const pt = worldToRadar(0, z);
+				if (pt.inBounds) buoys.push(pt);
+			}
+		}
+		if (selfPos.x + range >= worldSize) {
+			for (let z = minZ; z <= maxZ; z += step) {
+				const pt = worldToRadar(worldSize, z);
+				if (pt.inBounds) buoys.push(pt);
+			}
+		}
+
+		return buoys;
+	});
 
 	function worldToRadar(wx: number, wz: number): { rx: number; rz: number; inBounds: boolean } {
 		const dx = wx - selfPos.x;
@@ -42,6 +91,12 @@
 	style="width: {size}px; height: {size}px;"
 >
 	<svg viewBox="0 0 {size} {size}" width={size} height={size} class="w-full h-full">
+		<defs>
+			<clipPath id="radar-clip">
+				<circle cx={half} cy={half} r={half - 2} />
+			</clipPath>
+		</defs>
+
 		<!-- Radar background & rings -->
 		<circle cx={half} cy={half} r={half - 2} fill="#0a192f" stroke="#1e293b" stroke-width="2" />
 		<circle
@@ -66,6 +121,20 @@
 		<!-- Crosshairs -->
 		<line x1={half} y1="4" x2={half} y2={size - 4} stroke="#1e293b" stroke-width="1" />
 		<line x1="4" y1={half} x2={size - 4} y2={half} stroke="#1e293b" stroke-width="1" />
+
+		<!-- World Boundary Perimeter Border & Buoy Dots -->
+		<g clip-path="url(#radar-clip)">
+			<polygon
+				points="{c0.rx},{c0.rz} {c1.rx},{c1.rz} {c2.rx},{c2.rz} {c3.rx},{c3.rz}"
+				fill="none"
+				stroke="#f59e0b"
+				stroke-width="1.5"
+				stroke-opacity="0.8"
+			/>
+			{#each borderBuoys as buoy, index (index)}
+				<circle cx={buoy.rx} cy={buoy.rz} r="1.5" fill="#ef4444" />
+			{/each}
+		</g>
 
 		<!-- Crates -->
 		{#each crates as crate (crate.id)}

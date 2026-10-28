@@ -121,6 +121,7 @@
 				if (msg.type === 'welcome') {
 					embarked = true;
 					isConnecting = false;
+					entityStore.setWorldSize(msg.worldSize);
 					initGameScene();
 				} else if (msg.type === 'worldSnapshot') {
 					entityStore.applySnapshot(msg, performance.now());
