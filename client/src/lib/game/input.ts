@@ -23,37 +23,49 @@ export interface SampledCommand {
 	flags: number;
 }
 
+export const SailNotch = {
+	Reverse: -1,
+	Furled: 0,
+	Battle: 1,
+	Full: 2
+} as const;
+
 export class InputController {
 	private seq = 0;
-	private forward = false;
-	private backward = false;
+	private sailNotch = 0; // -1 (Reverse), 0 (Furled), 1 (Battle), 2 (Full)
+	private forwardKeyDown = false;
+	private backwardKeyDown = false;
 	private port = false;
 	private starboard = false;
-	private lastThrottle: 'forward' | 'backward' | null = null;
-	private lastRudder: 'port' | 'starboard' | null = null;
 	private flags = 0;
 
 	handleKeyDown(code: string): void {
 		switch (code) {
 			case 'KeyW':
 			case 'ArrowUp':
-				this.forward = true;
-				this.lastThrottle = 'forward';
+				if (!this.forwardKeyDown) {
+					this.forwardKeyDown = true;
+					if (this.sailNotch < 2) {
+						this.sailNotch++;
+					}
+				}
 				break;
 			case 'KeyS':
 			case 'ArrowDown':
-				this.backward = true;
-				this.lastThrottle = 'backward';
+				if (!this.backwardKeyDown) {
+					this.backwardKeyDown = true;
+					if (this.sailNotch > -1) {
+						this.sailNotch--;
+					}
+				}
 				break;
 			case 'KeyA':
 			case 'ArrowLeft':
 				this.port = true;
-				this.lastRudder = 'port';
 				break;
 			case 'KeyD':
 			case 'ArrowRight':
 				this.starboard = true;
-				this.lastRudder = 'starboard';
 				break;
 		}
 	}
@@ -62,45 +74,43 @@ export class InputController {
 		switch (code) {
 			case 'KeyW':
 			case 'ArrowUp':
-				this.forward = false;
-				this.lastThrottle = this.backward ? 'backward' : null;
+				this.forwardKeyDown = false;
 				break;
 			case 'KeyS':
 			case 'ArrowDown':
-				this.backward = false;
-				this.lastThrottle = this.forward ? 'forward' : null;
+				this.backwardKeyDown = false;
 				break;
 			case 'KeyA':
 			case 'ArrowLeft':
 				this.port = false;
-				this.lastRudder = this.starboard ? 'starboard' : null;
 				break;
 			case 'KeyD':
 			case 'ArrowRight':
 				this.starboard = false;
-				this.lastRudder = this.port ? 'port' : null;
 				break;
 		}
 	}
 
 	getThrottle(): number {
-		if (this.lastThrottle === 'forward') {
-			return 1;
-		}
-		if (this.lastThrottle === 'backward') {
-			return -1;
-		}
-		return 0;
+		return this.sailNotch;
+	}
+
+	getSailNotch(): number {
+		return this.sailNotch;
+	}
+
+	setSailNotch(notch: number): void {
+		this.sailNotch = Math.max(-1, Math.min(2, notch));
 	}
 
 	getRudder(): number {
-		if (this.lastRudder === 'port') {
+		if (this.port && !this.starboard) {
 			return -1;
 		}
-		if (this.lastRudder === 'starboard') {
+		if (this.starboard && !this.port) {
 			return 1;
 		}
-		return 0;
+		return 0; // arcade snap-to-center
 	}
 
 	setFlag(flag: number, active: boolean): void {
@@ -112,12 +122,11 @@ export class InputController {
 	}
 
 	reset(): void {
-		this.forward = false;
-		this.backward = false;
+		this.sailNotch = 0;
+		this.forwardKeyDown = false;
+		this.backwardKeyDown = false;
 		this.port = false;
 		this.starboard = false;
-		this.lastThrottle = null;
-		this.lastRudder = null;
 		this.flags = 0;
 	}
 

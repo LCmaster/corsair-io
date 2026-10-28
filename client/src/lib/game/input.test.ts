@@ -2,23 +2,61 @@ import { describe, expect, it } from 'vitest';
 import { InputController, InputFlag } from './input';
 
 describe('InputController', () => {
-	it('maps W/S to throttle and A/D to rudder', () => {
+	it('steps sail notches with W/S and controls rudder with A/D snap-to-center', () => {
 		const controller = new InputController();
 
-		controller.handleKeyDown('KeyW');
-		expect(controller.getThrottle()).toBe(1);
-
-		controller.handleKeyUp('KeyW');
+		// Starts at Furled (0)
 		expect(controller.getThrottle()).toBe(0);
 
+		// Tap W: shifts to Battle Sails (notch 1)
+		controller.handleKeyDown('KeyW');
+		controller.handleKeyUp('KeyW');
+		expect(controller.getThrottle()).toBe(1);
+
+		// Tap W again: shifts to Full Sails (notch 2)
+		controller.handleKeyDown('KeyW');
+		controller.handleKeyUp('KeyW');
+		expect(controller.getThrottle()).toBe(2);
+
+		// Tap W again: clamps at Full Sails (notch 2)
+		controller.handleKeyDown('KeyW');
+		controller.handleKeyUp('KeyW');
+		expect(controller.getThrottle()).toBe(2);
+
+		// Tap S: shifts down to Battle Sails (notch 1)
 		controller.handleKeyDown('KeyS');
+		controller.handleKeyUp('KeyS');
+		expect(controller.getThrottle()).toBe(1);
+
+		// Tap S: shifts down to Furled Sails (notch 0)
+		controller.handleKeyDown('KeyS');
+		controller.handleKeyUp('KeyS');
+		expect(controller.getThrottle()).toBe(0);
+
+		// Tap S: shifts down to Backing Sails (notch -1)
+		controller.handleKeyDown('KeyS');
+		controller.handleKeyUp('KeyS');
 		expect(controller.getThrottle()).toBe(-1);
+
+		// Tap S again: clamps at Backing Sails (notch -1)
+		controller.handleKeyDown('KeyS');
+		controller.handleKeyUp('KeyS');
+		expect(controller.getThrottle()).toBe(-1);
+
+		// Arcade Snap-to-Center Rudder
+		expect(controller.getRudder()).toBe(0);
 
 		controller.handleKeyDown('KeyA');
 		expect(controller.getRudder()).toBe(-1); // Port
 
+		controller.handleKeyUp('KeyA');
+		expect(controller.getRudder()).toBe(0); // Snap back to center
+
 		controller.handleKeyDown('KeyD');
-		expect(controller.getRudder()).toBe(1); // Starboard (latest key wins or cancels)
+		expect(controller.getRudder()).toBe(1); // Starboard
+
+		controller.handleKeyUp('KeyD');
+		expect(controller.getRudder()).toBe(0); // Snap back to center
 	});
 
 	it('increments sequence number on each sampled command', () => {
