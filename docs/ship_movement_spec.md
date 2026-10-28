@@ -98,3 +98,29 @@ When a vessel collides with another ship or an island perimeter:
    - Positive acceleration pitches the bow slightly upward ($+0.05\text{ rad}$); reverse or drag braking pitches the bow down ($-0.04\text{ rad}$).
 3. **Gerstner Wave Blend**:
    - Hull heeling and acceleration pitch are added as additive offsets on top of the Gerstner wave normal and height.
+
+---
+
+## 9. World Boundary & Perimeter Mechanics
+
+The playable archipelago is enclosed by an impenetrable physical buoy line at the world extents $[0, \text{worldSize}] \times [0, \text{worldSize}]$:
+
+1. **Physical Buoy Perimeter (Zero Damage)**:
+   - Vessels take **0 collision damage** upon touching the perimeter.
+   - Vessels cannot sail past the boundary under any circumstances.
+2. **Hull Radius Constraint**:
+   - The boundary collision plane is offset inward by the vessel's collision radius:
+     $$x \in [R_{\text{ship}}, \text{worldSize} - R_{\text{ship}}], \quad z \in [R_{\text{ship}}, \text{worldSize} - R_{\text{ship}}]$$
+     (where $R_{\text{ship}} = 12.0\text{ units}$ for the Sloop). This prevents the vessel's 3D bow, beam, or stern from clipping through the buoy line.
+3. **Smooth Perimeter Sliding**:
+   - Contact with a boundary edge cancels only the normal velocity component directed outward past the wall, preserving momentum parallel to the perimeter:
+     - On East/West walls ($X$ boundary): cancel forward/lateral velocity along $X$, allowing the vessel to slide along $Z$.
+     - On North/South walls ($Z$ boundary): cancel forward/lateral velocity along $Z$, allowing the vessel to slide along $X$.
+   - Captains can smoothly steer, turn, and tack along the perimeter without sticking or coming to an abrupt halt.
+4. **Projectiles & Crates**:
+   - Cannonballs fly through the buoy line unimpeded into open sea, despawning naturally at their maximum flight distance.
+   - Floating loot crates are constrained within $[R_{\text{crate}}, \text{worldSize} - R_{\text{crate}}]$.
+5. **3D Visual & Minimap Representation**:
+   - **3D Scene**: Floating navigational buoys with amber/red lanterns spaced every $80\text{ units}$ along all four perimeter walls, connected by floating hazard rope lines that bob dynamically with ocean waves.
+   - **Minimap**: Clean solid border line with small buoy dots delineating the map perimeter, maintaining uncluttered tactical awareness without intrusive alarms.
+

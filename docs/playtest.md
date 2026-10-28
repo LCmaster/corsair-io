@@ -58,6 +58,12 @@ Open two browser windows side-by-side (e.g. Chrome and Firefox, or Chrome regula
   - In 3D view, observe the hull rolling outward into sharp turns proportional to rudder and speed.
   - Observe slight bow squat when shifting to Full Sails.
 - [ ] **Compass Sync:** Observe Compass Rose rotating in sync with ship yaw.
+- [ ] **World Boundary Buoy Perimeter:**
+  - Navigate toward any edge of the map.
+  - Observe floating red/amber navigational buoys with lanterns and connecting hazard rope lines spaced every $80\text{ units}$.
+  - Sail directly into the buoy line: verify vessel cannot pass through the boundary, takes $0$ damage, and slides smoothly along the edge when steering along the perimeter.
+  - Fire cannons across the boundary: verify cannonballs fly through the buoy line into open sea before despawning.
+  - On the Minimap, verify the clean solid border outline with buoy markers.
 
 ---
 
