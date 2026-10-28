@@ -11,12 +11,12 @@ Fine-grained breakdown of **Client Milestone 0** from [roadmap_client_v1.md](../
 ## Phase A — Client Scaffolding & Tooling
 
 ### A1. SvelteKit Project Setup
-- [ ] A1.1 Initialize SvelteKit project in `client/` using Vite + TypeScript + Svelte 5.
-- [ ] A1.2 Configure `svelte.config.js` and `vite.config.ts`.
-- [ ] A1.3 Add `@sveltejs/adapter-static` for building static assets.
-- [ ] A1.4 Verify `.gitignore` ignores `client/node_modules/`, `client/.svelte-kit/`, and `client/build/`.
-- [ ] A1.5 Run initial `npm install` and verify `npm run build` succeeds.
-- [ ] A1.6 Commit: `chore(client): initialize SvelteKit project and static adapter`.
+- [x] A1.1 Initialize SvelteKit project in `client/` using Vite + TypeScript + Svelte 5.
+- [x] A1.2 Configure `svelte.config.js` and `vite.config.ts`.
+- [x] A1.3 Add `@sveltejs/adapter-static` for building static assets.
+- [x] A1.4 Verify `.gitignore` ignores `client/node_modules/`, `client/.svelte-kit/`, and `client/build/`.
+- [x] A1.5 Run initial `npm install` and verify `npm run build` succeeds.
+- [x] A1.6 Commit: `chore(client): initialize SvelteKit project and static adapter`.
 
 ### A2. Test Runner & Quality Tools (Vitest)
 - [ ] A2.1 Install Vitest, `@testing-library/svelte`, and `jsdom`.
