@@ -16,11 +16,11 @@
 - [x] **Commit C1.1:** `feat(client): snapshot ring buffer, angle wrap interpolation and entity store`
 
 ## Phase C1.2: Client Input Sampler & Aim Raycaster (TDD)
-- [ ] C1.2.1 (Red): Input mapping tests (W/S throttle, A/D rudder, sequence numbers, focus loss reset) (`client/src/lib/game/input.test.ts`)
-- [ ] C1.2.2 (Green): Implement `InputController` (`client/src/lib/game/input.ts`)
-- [ ] C1.2.3 (Red): Camera ray to water-plane ($Y=0$) intersection tests (`aimYaw`, clamped `aimPitchDist`) (`client/src/lib/game/aim.test.ts`)
-- [ ] C1.2.4 (Green): Implement water plane aim calculation (`client/src/lib/game/aim.ts`)
-- [ ] **Commit C1.2:** `feat(client): input sampler, sequence numbering and water plane aim raycasting`
+- [x] C1.2.1 (Red): Input mapping tests (W/S throttle, A/D rudder, sequence numbers, focus loss reset) (`client/src/lib/game/input.test.ts`)
+- [x] C1.2.2 (Green): Implement `InputController` (`client/src/lib/game/input.ts`)
+- [x] C1.2.3 (Red): Camera ray to water-plane ($Y=0$) intersection tests (`aimYaw`, clamped `aimPitchDist`) (`client/src/lib/game/aim.test.ts`)
+- [x] C1.2.4 (Green): Implement water plane aim calculation (`client/src/lib/game/aim.ts`)
+- [x] **Commit C1.2:** `feat(client): input sampler, sequence numbering and water plane aim raycasting`
 
 ## Phase C1.3: Weapons Visuals & Reticle (TDD)
 - [ ] C1.3.1 (Red): Broadside cone tests ($\pm 50^\circ$ port/stbd arcs) (`client/src/lib/game/aim_arc.test.ts`)

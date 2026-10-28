@@ -87,11 +87,11 @@ flowchart TD
 - [x] **Commit S1.2:** `feat(sim): sloop kinematics, speed-scaled rudder, collision response and sandbars`
 
 ### Client Track: C1.2 Input Sampler & Aim Raycaster
-- [ ] **C1.2.1 (Red):** Write unit tests in `client/src/lib/game/input.test.ts` for keyboard mapping (W/S throttle, A/D rudder), sequence numbering incrementation, and blur/focus-loss input reset.
-- [ ] **C1.2.2 (Green):** Implement `InputController` in `client/src/lib/game/input.ts`.
-- [ ] **C1.2.3 (Red):** Write unit tests in `client/src/lib/game/aim.test.ts` for camera ray to water-plane ($Y=0$) intersection computing `aimYaw` and clamped `aimPitchDist`.
-- [ ] **C1.2.4 (Green):** Implement water-plane aim calculation in `client/src/lib/game/aim.ts`.
-- [ ] **Commit C1.2:** `feat(client): input sampler, sequence numbering and water plane aim raycasting`
+- [x] **C1.2.1 (Red):** Write unit tests in `client/src/lib/game/input.test.ts` for keyboard mapping (W/S throttle, A/D rudder), sequence numbering incrementation, and blur/focus-loss input reset.
+- [x] **C1.2.2 (Green):** Implement `InputController` in `client/src/lib/game/input.ts`.
+- [x] **C1.2.3 (Red):** Write unit tests in `client/src/lib/game/aim.test.ts` for camera ray to water-plane ($Y=0$) intersection computing `aimYaw` and clamped `aimPitchDist`.
+- [x] **C1.2.4 (Green):** Implement water-plane aim calculation in `client/src/lib/game/aim.ts`.
+- [x] **Commit C1.2:** `feat(client): input sampler, sequence numbering and water plane aim raycasting`
 
 ---
 
