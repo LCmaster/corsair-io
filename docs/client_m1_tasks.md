@@ -7,13 +7,13 @@
 ---
 
 ## Phase C1.1: Snapshot Interpolation Engine & Entity Store (TDD)
-- [ ] C1.1.1 (Red): Angle wrap shortest-arc interpolation tests across $[-\pi, \pi]$ (`client/src/lib/game/interpolation.test.ts`)
-- [ ] C1.1.2 (Green): Implement `interpolateAngle(a, b, t)` (`client/src/lib/game/math.ts`)
-- [ ] C1.1.3 (Red): `SnapshotBuffer` ring buffer tests (render delay ~100ms, packet jitter, teleport snap) (`client/src/lib/game/snapshot_buffer.test.ts`)
-- [ ] C1.1.4 (Green): Implement `SnapshotBuffer` (`client/src/lib/game/snapshot_buffer.ts`)
-- [ ] C1.1.5 (Red): `EntityStore` tests (upsert ships, projectiles, crates from snapshots) (`client/src/lib/game/entity_store.test.ts`)
-- [ ] C1.1.6 (Green): Implement `EntityStore` (`client/src/lib/game/entity_store.ts`)
-- [ ] **Commit C1.1:** `feat(client): snapshot ring buffer, angle wrap interpolation and entity store`
+- [x] C1.1.1 (Red): Angle wrap shortest-arc interpolation tests across $[-\pi, \pi]$ (`client/src/lib/game/interpolation.test.ts`)
+- [x] C1.1.2 (Green): Implement `interpolateAngle(a, b, t)` (`client/src/lib/game/math.ts`)
+- [x] C1.1.3 (Red): `SnapshotBuffer` ring buffer tests (render delay ~100ms, packet jitter, teleport snap) (`client/src/lib/game/snapshot_buffer.test.ts`)
+- [x] C1.1.4 (Green): Implement `SnapshotBuffer` (`client/src/lib/game/snapshot_buffer.ts`)
+- [x] C1.1.5 (Red): `EntityStore` tests (upsert ships, projectiles, crates from snapshots) (`client/src/lib/game/entity_store.test.ts`)
+- [x] C1.1.6 (Green): Implement `EntityStore` (`client/src/lib/game/entity_store.ts`)
+- [x] **Commit C1.1:** `feat(client): snapshot ring buffer, angle wrap interpolation and entity store`
 
 ## Phase C1.2: Client Input Sampler & Aim Raycaster (TDD)
 - [ ] C1.2.1 (Red): Input mapping tests (W/S throttle, A/D rudder, sequence numbers, focus loss reset) (`client/src/lib/game/input.test.ts`)
@@ -50,3 +50,4 @@
 - [ ] C1.7.1: Playwright smoke test loading `/play`, joining world, verifying canvas rendering
 - [ ] C1.7.2: Playtest verification checklist in `docs/playtest.md`
 - [ ] **Commit C1.7:** `test(client): Playwright smoke test and playtest checklist`
+

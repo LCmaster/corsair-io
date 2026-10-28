@@ -59,13 +59,13 @@ flowchart TD
 - [x] **Commit S1.1:** `feat(sim): simulation loop, fake clock and entity registry`
 
 ### Client Track: C1.1 Snapshot Interpolation Engine
-- [ ] **C1.1.1 (Red):** Write unit tests in `client/src/lib/game/interpolation.test.ts` for heading angle wrap interpolation across $[-\pi, \pi]$ boundary (ensuring shortest-arc rotation).
-- [ ] **C1.1.2 (Green):** Implement `interpolateAngle(a, b, t)` in `client/src/lib/game/math.ts`.
-- [ ] **C1.1.3 (Red):** Write unit tests in `client/src/lib/game/snapshot_buffer.test.ts` for `SnapshotBuffer`: ring buffer insertion, out-of-order rejection, interpolation sampling at $t - 100\text{ms}$, and teleport snap on large gaps.
-- [ ] **C1.1.4 (Green):** Implement `SnapshotBuffer` in `client/src/lib/game/snapshot_buffer.ts`.
-- [ ] **C1.1.5 (Red):** Write unit tests in `client/src/lib/game/entity_store.test.ts` for `EntityStore`: upserting ships, projectiles, and crates from `MsgWorldSnapshot`.
-- [ ] **C1.1.6 (Green):** Implement `EntityStore` in `client/src/lib/game/entity_store.ts`.
-- [ ] **Commit C1.1:** `feat(client): snapshot ring buffer, angle wrap interpolation and entity store`
+- [x] **C1.1.1 (Red):** Write unit tests in `client/src/lib/game/interpolation.test.ts` for heading angle wrap interpolation across $[-\pi, \pi]$ boundary (ensuring shortest-arc rotation).
+- [x] **C1.1.2 (Green):** Implement `interpolateAngle(a, b, t)` in `client/src/lib/game/math.ts`.
+- [x] **C1.1.3 (Red):** Write unit tests in `client/src/lib/game/snapshot_buffer.test.ts` for `SnapshotBuffer`: ring buffer insertion, out-of-order rejection, interpolation sampling at $t - 100\text{ms}$, and teleport snap on large gaps.
+- [x] **C1.1.4 (Green):** Implement `SnapshotBuffer` in `client/src/lib/game/snapshot_buffer.ts`.
+- [x] **C1.1.5 (Red):** Write unit tests in `client/src/lib/game/entity_store.test.ts` for `EntityStore`: upserting ships, projectiles, and crates from `MsgWorldSnapshot`.
+- [x] **C1.1.6 (Green):** Implement `EntityStore` in `client/src/lib/game/entity_store.ts`.
+- [x] **Commit C1.1:** `feat(client): snapshot ring buffer, angle wrap interpolation and entity store`
 
 ---
 
