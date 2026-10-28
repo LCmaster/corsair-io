@@ -1,0 +1,29 @@
+# Server
+server/bin/
+*.exe
+*.test
+*.out
+
+# Client
+client/node_modules/
+client/.svelte-kit/
+client/build/
+client/dist/
+
+# Database, runtime data & logs
+*.db
+*.db-wal
+*.db-shm
+data/
+*.log
+
+# Local environment & secrets
+.env
+.env.*
+!.env.example
+
+# IDE & OS artifacts
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
