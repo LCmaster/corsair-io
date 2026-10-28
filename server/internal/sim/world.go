@@ -150,6 +150,13 @@ func (w *World) Crates() []*CrateEntity {
 	return res
 }
 
+// Hook state constants
+const (
+	HookStateIdle     uint8 = 0
+	HookStateReeling  uint8 = 1
+	HookStateCooldown uint8 = 2
+)
+
 // ShipEntity represents a sailing vessel.
 type ShipEntity struct {
 	id                uint32
@@ -163,6 +170,11 @@ type ShipEntity struct {
 	radius            float32
 	reloadCooldownSec float32
 	hookCooldownSec   float32
+	hookState         uint8
+	reelingCrateID    uint32
+	reelTimerSec      float32
+	gold              uint32
+	wood              uint16
 }
 
 func NewShipEntity(id uint32, captain string, x, z float32) *ShipEntity {
@@ -195,6 +207,16 @@ func (s *ShipEntity) ReloadCooldownSec() float32      { return s.reloadCooldownS
 func (s *ShipEntity) SetReloadCooldownSec(cd float32) { s.reloadCooldownSec = cd }
 func (s *ShipEntity) HookCooldownSec() float32        { return s.hookCooldownSec }
 func (s *ShipEntity) SetHookCooldownSec(cd float32)   { s.hookCooldownSec = cd }
+func (s *ShipEntity) HookState() uint8                { return s.hookState }
+func (s *ShipEntity) SetHookState(st uint8)           { s.hookState = st }
+func (s *ShipEntity) ReelingCrateID() uint32          { return s.reelingCrateID }
+func (s *ShipEntity) SetReelingCrateID(id uint32)     { s.reelingCrateID = id }
+func (s *ShipEntity) ReelTimerSec() float32           { return s.reelTimerSec }
+func (s *ShipEntity) SetReelTimerSec(t float32)       { s.reelTimerSec = t }
+func (s *ShipEntity) Gold() uint32                    { return s.gold }
+func (s *ShipEntity) AddGold(amt uint32)              { s.gold += amt }
+func (s *ShipEntity) Wood() uint16                    { return s.wood }
+func (s *ShipEntity) AddWood(amt uint16)              { s.wood += amt }
 
 // ProjectileEntity represents an in-flight cannonball.
 type ProjectileEntity struct {

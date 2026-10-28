@@ -1,0 +1,141 @@
+package sim
+
+import (
+	"errors"
+	"math"
+	"sort"
+
+	"github.com/LCmaster/corsair-io/server/internal/protocol"
+)
+
+const (
+	// HookMaxRange is the maximum grappling hook throw distance.
+	HookMaxRange float32 = 180.0
+	// HookReelDurationSec is the time taken to reel in a hooked crate.
+	HookReelDurationSec float32 = 0.5
+	// HookCooldownDurationSec is the cooldown after reeling.
+	HookCooldownDurationSec float32 = 3.0
+)
+
+var (
+	ErrHookOnCooldown     = errors.New("grappling hook on cooldown")
+	ErrHookAlreadyReeling = errors.New("grappling hook is currently reeling")
+	ErrHookTargetNotFound = errors.New("target crate not found")
+	ErrHookOutOfRange     = errors.New("target crate is out of grappling hook range")
+)
+
+// LaunchHook initiates a grapple throw toward a target crate.
+func LaunchHook(world *World, ship *ShipEntity, targetCrateID uint32) error {
+	if ship.HookState() == HookStateCooldown || ship.HookCooldownSec() > 0 {
+		return ErrHookOnCooldown
+	}
+	if ship.HookState() == HookStateReeling {
+		return ErrHookAlreadyReeling
+	}
+
+	entity, ok := world.GetEntity(targetCrateID)
+	if !ok || entity.Type() != EntityCrate {
+		return ErrHookTargetNotFound
+	}
+
+	dx := entity.X() - ship.X()
+	dz := entity.Z() - ship.Z()
+	dist := float32(math.Sqrt(float64(dx*dx + dz*dz)))
+
+	if dist > HookMaxRange {
+		return ErrHookOutOfRange
+	}
+
+	ship.SetHookState(HookStateReeling)
+	ship.SetReelingCrateID(targetCrateID)
+	ship.SetReelTimerSec(HookReelDurationSec)
+
+	return nil
+}
+
+// ResolveHookContention breaks ties deterministically when multiple ships hook the same crate in one tick.
+func ResolveHookContention(world *World, ships []*ShipEntity) {
+	// Group reeling ships by crate ID
+	cratesToShips := make(map[uint32][]*ShipEntity)
+	for _, s := range ships {
+		if s.HookState() == HookStateReeling && s.ReelingCrateID() != 0 {
+			cratesToShips[s.ReelingCrateID()] = append(cratesToShips[s.ReelingCrateID()], s)
+		}
+	}
+
+	for _, contenders := range cratesToShips {
+		if len(contenders) <= 1 {
+			continue
+		}
+
+		// Sort contenders deterministically by entity ID ascending
+		sort.Slice(contenders, func(i, j int) bool {
+			return contenders[i].ID() < contenders[j].ID()
+		})
+
+		// Winner is contenders[0]; losers are reset to Idle
+		for i := 1; i < len(contenders); i++ {
+			loser := contenders[i]
+			loser.SetHookState(HookStateIdle)
+			loser.SetReelingCrateID(0)
+			loser.SetReelTimerSec(0)
+		}
+	}
+}
+
+// StepHooks advances grappling hook reels, awards loot, and manages cooldown timers.
+func StepHooks(world *World, dt float32) {
+	for _, ship := range world.Ships() {
+		if ship.HookState() == HookStateReeling {
+			crateID := ship.ReelingCrateID()
+			entity, ok := world.GetEntity(crateID)
+			if !ok || entity.Type() != EntityCrate {
+				// Crate despawned or destroyed mid-reel
+				ship.SetHookState(HookStateIdle)
+				ship.SetReelingCrateID(0)
+				ship.SetReelTimerSec(0)
+				continue
+			}
+
+			newTimer := ship.ReelTimerSec() - dt
+			if newTimer <= 0 {
+				// Reel complete -> award loot and consume crate
+				crate := entity.(*CrateEntity)
+				ship.AddGold(crate.Gold())
+				ship.AddWood(crate.Wood())
+
+				world.RecordEvent(protocol.MsgCombatEventPayload{
+					EventType: protocol.CombatEventCrateCollected,
+					SourceId:  ship.ID(),
+					TargetId:  crate.ID(),
+					X:         crate.X(),
+					Z:         crate.Z(),
+					Gold:      crate.Gold(),
+					Wood:      crate.Wood(),
+				})
+
+				world.RemoveEntity(crate.ID())
+
+				// Cancel any other ships that were reeling this same crate
+				for _, other := range world.Ships() {
+					if other.ID() != ship.ID() && other.ReelingCrateID() == crate.ID() {
+						other.SetHookState(HookStateIdle)
+						other.SetReelingCrateID(0)
+						other.SetReelTimerSec(0)
+					}
+				}
+
+				ship.SetHookState(HookStateCooldown)
+				ship.SetHookCooldownSec(HookCooldownDurationSec)
+				ship.SetReelingCrateID(0)
+				ship.SetReelTimerSec(0)
+			} else {
+				ship.SetReelTimerSec(newTimer)
+			}
+		} else if ship.HookState() == HookStateCooldown {
+			if ship.HookCooldownSec() <= 0 {
+				ship.SetHookState(HookStateIdle)
+			}
+		}
+	}
+}

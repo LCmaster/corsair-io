@@ -119,15 +119,15 @@ flowchart TD
 ## Phase 4: Grappling Hook, Crates & Reeling
 
 ### Server Track: S1.4 Grappling Hook & Floating Crates
-- [ ] **S1.4.1 (Red):** Write unit tests in `server/internal/sim/crate_test.go` for floating crate entity: 120s lifetime decay, despawn, and cargo contents.
-- [ ] **S1.4.2 (Green):** Implement `Crate` entity in `server/internal/sim/crate.go`.
-- [ ] **S1.4.3 (Red):** Write unit tests in `server/internal/sim/hook_test.go`:
+- [x] **S1.4.1 (Red):** Write unit tests in `server/internal/sim/crate_test.go` for floating crate entity: 120s lifetime decay, despawn, and cargo contents.
+- [x] **S1.4.2 (Green):** Implement `Crate` entity in `server/internal/sim/crate.go`.
+- [x] **S1.4.3 (Red):** Write unit tests in `server/internal/sim/hook_test.go`:
   - Hook state machine: `Idle` $\rightarrow$ `Reeling` (0.5s) $\rightarrow$ `Cooldown` (3.0s).
   - Maximum range constraint (180 units); non-crate targets rejected.
   - Contention resolution: when two ships latch onto the same crate in the same tick, deterministic tie-breaking awards crate to winner and cancels loser's reel.
   - Despawn or destruction of crate mid-reel cancels hook cleanly.
-- [ ] **S1.4.4 (Green):** Implement grappling hook state machine in `server/internal/sim/hook.go`.
-- [ ] **Commit S1.4:** `feat(sim): crate entity, grappling hook state machine and contention resolution`
+- [x] **S1.4.4 (Green):** Implement grappling hook state machine in `server/internal/sim/hook.go`.
+- [x] **Commit S1.4:** `feat(sim): crate entity, grappling hook state machine and contention resolution`
 
 ### Client Track: C1.4 Hook Presentation & Rope Geometry
 - [ ] **C1.4.1 (Red):** Write unit tests in `client/src/lib/game/rope.test.ts` for rope line vertex generation between ship hook mount and target crate.

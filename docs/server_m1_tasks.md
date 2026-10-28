@@ -30,11 +30,11 @@
 - [x] **Commit S1.3:** `feat(sim): broadside cannon cones, reload cooldowns, ballistic flight and events`
 
 ## Phase S1.4: Grappling Hook & Crates (TDD)
-- [ ] S1.4.1 (Red): Crate entity tests (120s lifetime decay, despawn, contents) (`server/internal/sim/crate_test.go`)
-- [ ] S1.4.2 (Green): Implement `Crate` entity (`server/internal/sim/crate.go`)
-- [ ] S1.4.3 (Red): Grappling hook tests (Idle $\rightarrow$ Reeling (0.5s) $\rightarrow$ Cooldown (3.0s), 180 range, contention tie-breaking) (`server/internal/sim/hook_test.go`)
-- [ ] S1.4.4 (Green): Implement grappling hook state machine (`server/internal/sim/hook.go`)
-- [ ] **Commit S1.4:** `feat(sim): crate entity, grappling hook state machine and contention resolution`
+- [x] S1.4.1 (Red): Crate entity tests (120s lifetime decay, despawn, contents) (`server/internal/sim/crate_test.go`)
+- [x] S1.4.2 (Green): Implement `Crate` entity (`server/internal/sim/crate.go`)
+- [x] S1.4.3 (Red): Grappling hook tests (Idle $\rightarrow$ Reeling (0.5s) $\rightarrow$ Cooldown (3.0s), 180 range, contention tie-breaking) (`server/internal/sim/hook_test.go`)
+- [x] S1.4.4 (Green): Implement grappling hook state machine (`server/internal/sim/hook.go`)
+- [x] **Commit S1.4:** `feat(sim): crate entity, grappling hook state machine and contention resolution`
 
 ## Phase S1.5: Spatial Grid (AOI) & Snapshot Broadcaster
 - [ ] S1.5.1 (Red): Spatial hash grid tests & benchmarks (insert, move, remove, radius query) (`server/internal/sim/grid_test.go`)
