@@ -4,7 +4,7 @@
 **Companion:** [roadmap_server_v1.md](roadmap_server_v1.md). Each milestone lists what it needs from the server.
 **Method:** TDD for logic (codec, interpolation, prediction, stores, input mapping). Rendering is verified visually and with a few smoke tests; keep rules out of components.
 
-Legend: `[ ]` todo. Items marked **(gate)** must pass before the milestone closes.
+Legend: `[ ]` todo, `[x]` done. Items marked **(gate)** must pass before the milestone closes.
 
 ---
 
@@ -37,35 +37,35 @@ Rules:
 **Outcome:** an app shell that builds and tests in CI, a protocol codec verified against server fixtures, and a working session config editor.
 
 ### C0.1 Tooling
-- [ ] Scaffold SvelteKit + TypeScript + Vite; adapter-static for embedding in the Go binary.
-- [ ] ESLint, Prettier, `svelte-check`, Vitest, Playwright (smoke) in CI.
-- [ ] Pin Node and package-manager versions; `.nvmrc`.
-- [ ] Dev proxy to the Go server (`/api`, `/ws`).
-- [ ] Decide state approach (runes vs stores) and error/toast conventions.
+- [x] Scaffold SvelteKit + TypeScript + Vite; adapter-static for embedding in the Go binary.
+- [x] ESLint, Prettier, `svelte-check`, Vitest, Playwright (smoke) in CI.
+- [x] Pin Node and package-manager versions; `.nvmrc`.
+- [x] Dev proxy to the Go server (`/api`, `/ws`).
+- [x] Decide state approach (runes vs stores) and error/toast conventions.
 
 ### C0.2 Codec (TDD)
-- [ ] Load the server's hex fixtures (`docs/fixtures/*.hex`) in Vitest; test encode and decode for each opcode, byte for byte.
-- [ ] Test: decoder rejects truncated data, bad opcodes, oversized strings without throwing uncaught errors (returns a typed error).
-- [ ] Little-endian `DataView` reader/writer helpers; no allocations in the hot decode path where practical.
-- [ ] Protocol version constant and handshake builder (`CmdAuth`).
+- [x] Load the server's hex fixtures (`docs/fixtures/*.hex`) in Vitest; test encode and decode for each opcode, byte for byte.
+- [x] Test: decoder rejects truncated data, bad opcodes, oversized strings without throwing uncaught errors (returns a typed error).
+- [x] Little-endian `DataView` reader/writer helpers; no allocations in the hot decode path where practical.
+- [x] Protocol version constant and handshake builder (`CmdAuth`).
 
 ### C0.3 Socket manager (TDD)
-- [ ] State machine: `idle → connecting → authenticating → connected → reconnecting → closed`.
-- [ ] Test: reconnect with backoff; auth failure stops retries; server close codes mapped to user messages.
-- [ ] Message dispatch to typed handlers; unknown messages logged, not fatal.
-- [ ] Connection status store and a small connection indicator component.
+- [x] State machine: `idle → connecting → authenticating → connected → reconnecting → closed`.
+- [x] Test: reconnect with backoff; auth failure stops retries; server close codes mapped to user messages.
+- [x] Message dispatch to typed handlers; unknown messages logged, not fatal.
+- [x] Connection status store and a small connection indicator component.
 
 ### C0.4 Session editor
-- [ ] Route `/editor`: load the current config (`GET /api/config/current`) or start from a template.
-- [ ] Forms: world size, islands (name, position, radius, dock radius), sandbars, commodities and per-island price matrix, bank cap, shipwreck interval.
-- [ ] 2D map preview (SVG or canvas): drag islands and sandbars, see dock radii and sandbars; click to select.
-- [ ] Live validation through `POST /api/config/validate`, errors shown inline and on the map (for example overlapping islands in red).
-- [ ] Show computed **floor price** per commodity from the validation response.
-- [ ] Import/export JSON file; copy-launch-command helper (`server -config session.json`).
-- [ ] Tests: form state ↔ JSON round trip; validation error mapping; undo/redo of map edits.
+- [x] Route `/editor`: load the current config (`GET /api/config/current`) or start from a template.
+- [x] Forms: world size, islands (name, position, radius, dock radius), sandbars, commodities and per-island price matrix, bank cap, shipwreck interval.
+- [x] 2D map preview (SVG or canvas): drag islands and sandbars, see dock radii and sandbars; click to select.
+- [x] Live validation through `POST /api/config/validate`, errors shown inline and on the map (for example overlapping islands in red).
+- [x] Show computed **floor price** per commodity from the validation response.
+- [x] Import/export JSON file; copy-launch-command helper (`server -config session.json`).
+- [x] Tests: form state ↔ JSON round trip; validation error mapping; undo/redo of map edits.
 
-**Gate:** CI green; all server fixtures decode identically; editor exports a config that the server accepts and loads.
-**Needs from server:** hex fixtures, `/api/config/validate`, `/api/config/current`, guest-token endpoint.
+**Gate:** CI green; all server fixtures decode identically; editor exports a config that the server accepts and loads. (Verified & Complete, tagged `client-m0`)
+**Contract for client:** protocol spec + hex fixtures, `/api/config/validate`, `/api/config/current`, guest-token endpoint, `/api/health`.
 
 ---
 
@@ -267,4 +267,3 @@ Rules:
 | M4 | Auth/bank endpoints, balances in snapshot |
 | M5 | Social messages, roster, helm and station state |
 | M6 | Class catalog, bounty/event messages, chat and moderation messages |
-
