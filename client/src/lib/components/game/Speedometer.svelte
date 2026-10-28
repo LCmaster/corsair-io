@@ -9,14 +9,18 @@
 
 	let sailLabel = $derived.by(() => {
 		switch (throttle) {
+			case 5:
+				return { name: 'Full Sails (5/5)', color: 'text-amber-400' };
+			case 4:
+				return { name: 'Fast Sails (4/5)', color: 'text-sky-400' };
+			case 3:
+				return { name: 'Battle Sails (3/5)', color: 'text-emerald-400' };
 			case 2:
-				return { name: 'Full Sails', color: 'text-amber-400' };
+				return { name: 'Cruising (2/5)', color: 'text-teal-400' };
 			case 1:
-				return { name: 'Battle Sails', color: 'text-emerald-400' };
-			case -1:
-				return { name: 'Backing (Rev)', color: 'text-rose-400' };
+				return { name: 'Slow Sails (1/5)', color: 'text-indigo-400' };
 			default:
-				return { name: 'Furled (Coast)', color: 'text-slate-400' };
+				return { name: 'Furled (0/5)', color: 'text-slate-400' };
 		}
 	});
 </script>
@@ -26,7 +30,8 @@
 >
 	<span class="text-[10px] tracking-wider uppercase text-slate-400 font-semibold">Speed</span>
 	<div class="flex items-baseline space-x-1 my-0.5">
-		<span class="text-2xl font-black text-amber-400 tabular-nums">{Math.abs(speed).toFixed(1)}</span
+		<span class="text-2xl font-black text-amber-400 tabular-nums"
+			>{Math.max(0, speed).toFixed(1)}</span
 		>
 		<span class="text-xs font-medium text-slate-400">knots</span>
 	</div>

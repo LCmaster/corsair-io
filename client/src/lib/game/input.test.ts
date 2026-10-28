@@ -2,52 +2,41 @@ import { describe, expect, it } from 'vitest';
 import { InputController, InputFlag } from './input';
 
 describe('InputController', () => {
-	it('steps sail notches with W/S, supports hold-to-reverse, and controls rudder with snap-to-center', () => {
+	it('steps sail notches from 0 (Furled) to 5 (Full Sails) with W/S and controls rudder with snap-to-center', () => {
 		const controller = new InputController();
 
 		// Starts at Furled (0)
 		expect(controller.getThrottle()).toBe(0);
 
-		// Tap W: shifts to Battle Sails (notch 1)
+		// Tap W: steps up from 0 to 5
+		for (let notch = 1; notch <= 5; notch++) {
+			controller.handleKeyDown('KeyW');
+			controller.handleKeyUp('KeyW');
+			expect(controller.getThrottle()).toBe(notch);
+		}
+
+		// Tap W again: clamps at Full Sails (notch 5)
 		controller.handleKeyDown('KeyW');
 		controller.handleKeyUp('KeyW');
-		expect(controller.getThrottle()).toBe(1);
+		expect(controller.getThrottle()).toBe(5);
 
-		// Tap W again: shifts to Full Sails (notch 2)
-		controller.handleKeyDown('KeyW');
-		controller.handleKeyUp('KeyW');
-		expect(controller.getThrottle()).toBe(2);
+		// Tap S: steps down from 5 to 0
+		for (let notch = 4; notch >= 0; notch--) {
+			controller.handleKeyDown('KeyS');
+			controller.handleKeyUp('KeyS');
+			expect(controller.getThrottle()).toBe(notch);
+		}
 
-		// Tap W again: clamps at Full Sails (notch 2)
-		controller.handleKeyDown('KeyW');
-		controller.handleKeyUp('KeyW');
-		expect(controller.getThrottle()).toBe(2);
-
-		// Tap S: shifts down to Battle Sails (notch 1)
-		controller.handleKeyDown('KeyS');
-		controller.handleKeyUp('KeyS');
-		expect(controller.getThrottle()).toBe(1);
-
-		// Tap S: shifts down to Furled Sails (notch 0)
+		// Tap S again: clamps at Furled Sails (notch 0) and NEVER reverses
 		controller.handleKeyDown('KeyS');
 		controller.handleKeyUp('KeyS');
 		expect(controller.getThrottle()).toBe(0);
 
-		// Press and hold S while stopped (or tap S): shifts to Backing Sails (notch -1)
+		// Holding S while stopped stays at Furled (0)
 		controller.handleKeyDown('KeyS');
-		expect(controller.getThrottle()).toBe(-1);
-
-		// Releasing S while in reverse returns to Furled (0)
+		expect(controller.getThrottle()).toBe(0);
 		controller.handleKeyUp('KeyS');
 		expect(controller.getThrottle()).toBe(0);
-
-		// Tapping W while in reverse shifts back to Furled (0)
-		controller.handleKeyDown('KeyS');
-		expect(controller.getThrottle()).toBe(-1);
-		controller.handleKeyDown('KeyW');
-		expect(controller.getThrottle()).toBe(0);
-		controller.handleKeyUp('KeyW');
-		controller.handleKeyUp('KeyS');
 
 		// Arcade Snap-to-Center Rudder
 		expect(controller.getRudder()).toBe(0);
@@ -65,11 +54,11 @@ describe('InputController', () => {
 		expect(controller.getRudder()).toBe(0); // Snap back to center
 	});
 
-	it('transitions holding S into reverse once vessel stops coasting', () => {
+	it('strictly prevents reversing or negative throttle under any condition', () => {
 		const controller = new InputController();
 		controller.handleKeyDown('KeyW');
 		controller.handleKeyUp('KeyW');
-		expect(controller.getThrottle()).toBe(1); // Battle Sails
+		expect(controller.getThrottle()).toBe(1);
 
 		// Captain holds S while cruising at 15 knots
 		controller.setCurrentSpeed(15.0);
@@ -79,18 +68,24 @@ describe('InputController', () => {
 		// Sample while still moving at speed
 		const aim = { aimYaw: 0, aimPitchDist: 100 };
 		controller.setCurrentSpeed(8.0);
-		controller.sampleCommand(aim);
-		expect(controller.getThrottle()).toBe(0); // Still braking
+		let cmd = controller.sampleCommand(aim);
+		expect(cmd.throttle).toBe(0);
 
 		// Ship decelerates to a stop (< 1.0 knot) while S is still held
-		controller.setCurrentSpeed(0.5);
-		const cmd = controller.sampleCommand(aim);
-		expect(cmd.throttle).toBe(-1); // Seamlessly engages reverse!
-		expect(controller.getThrottle()).toBe(-1);
+		controller.setCurrentSpeed(0.0);
+		cmd = controller.sampleCommand(aim);
+		expect(cmd.throttle).toBe(0); // Stays at 0, NEVER reverses
+		expect(controller.getThrottle()).toBe(0);
 
-		// Releasing S stops reversing
 		controller.handleKeyUp('KeyS');
 		expect(controller.getThrottle()).toBe(0);
+
+		// Direct clamp validation
+		controller.setSailNotch(-2);
+		expect(controller.getThrottle()).toBe(0);
+
+		controller.setSailNotch(10);
+		expect(controller.getThrottle()).toBe(5);
 	});
 
 	it('increments sequence number on each sampled command', () => {

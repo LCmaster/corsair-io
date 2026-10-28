@@ -251,13 +251,13 @@ func TestMultiClientSoak(t *testing.T) {
 	}
 }
 
-func TestBotReverse(t *testing.T) {
+func TestBotThrottleRangeNoReverse(t *testing.T) {
 	_, _, wsURL := setupIntegrationServer(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	tok := makeToken(t, "player-rev", "Captain Reverser")
+	tok := makeToken(t, "player-throttle", "Captain Cruiser")
 	bot, err := testkit.NewBot(ctx, wsURL, tok)
 	if err != nil {
 		t.Fatalf("failed to create bot: %v", err)
@@ -265,12 +265,12 @@ func TestBotReverse(t *testing.T) {
 	defer bot.Close()
 
 	startZ := bot.Z
-	// Send Throttle = -1 for 20 ticks (1 second)
+	// 1. Send Throttle = 5 (Full Sails) for 20 ticks
 	for i := 0; i < 20; i++ {
 		bot.Seq++
 		input := &protocol.CmdInputPayload{
 			Seq:      bot.Seq,
-			Throttle: -1,
+			Throttle: 5,
 			Rudder:   0,
 		}
 		if err := bot.Client.Send(input); err != nil {
@@ -286,22 +286,43 @@ func TestBotReverse(t *testing.T) {
 		bot.Speed = snap.Self.Speed
 	}
 
-	t.Logf("Start Z: %f, End Z: %f, Speed: %f", startZ, bot.Z, bot.Speed)
-	if bot.Speed >= 0 {
-		t.Fatalf("expected speed to be negative in reverse, got %f", bot.Speed)
+	if bot.Speed <= 0 {
+		t.Fatalf("expected speed to be positive at throttle 5, got %f", bot.Speed)
 	}
-	if bot.Z >= startZ {
-		t.Fatalf("expected Z to decrease when reversing heading 0, got startZ=%f, endZ=%f", startZ, bot.Z)
+	if bot.Z <= startZ {
+		t.Fatalf("expected Z to increase when sailing forward heading 0, got startZ=%f, endZ=%f", startZ, bot.Z)
 	}
 
-	// Now send Throttle = 2
+	// 2. Send Throttle = 0 (Furled): decelerate towards 0, speed must never be negative
+	for i := 0; i < 40; i++ {
+		bot.Seq++
+		input := &protocol.CmdInputPayload{
+			Seq:      bot.Seq,
+			Throttle: 0,
+			Rudder:   0,
+		}
+		if err := bot.Client.Send(input); err != nil {
+			t.Fatalf("failed to send: %v", err)
+		}
+		snap, err := bot.Client.RecvSnapshot(500 * time.Millisecond)
+		if err != nil {
+			t.Fatalf("failed to recv snap: %v", err)
+		}
+		bot.Speed = snap.Self.Speed
+		if bot.Speed < 0 {
+			t.Fatalf("expected speed never to be negative, got %f", bot.Speed)
+		}
+	}
+
+	// 3. Attempting to send Throttle = -1 is rejected as out of range
 	bot.Seq++
-	inputFull := &protocol.CmdInputPayload{
+	badInput := &protocol.CmdInputPayload{
 		Seq:      bot.Seq,
-		Throttle: 2,
+		Throttle: -1,
 		Rudder:   0,
 	}
-	if err := bot.Client.Send(inputFull); err != nil {
-		t.Fatalf("failed to send Throttle=2: %v", err)
+	err = bot.Client.Send(badInput)
+	if err == nil {
+		t.Fatalf("expected error when sending out-of-range negative throttle (-1), got nil")
 	}
 }

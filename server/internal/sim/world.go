@@ -204,11 +204,23 @@ func (s *ShipEntity) Radius() float32            { return s.radius }
 func (s *ShipEntity) CaptainName() string        { return s.captainName }
 func (s *ShipEntity) SetPos(x, z float32)        { s.x, s.z = x, z }
 func (s *ShipEntity) SetHeading(h float32)       { s.heading = h }
-func (s *ShipEntity) SetSpeed(sp float32)        { s.speed = sp }
+func (s *ShipEntity) SetSpeed(sp float32) {
+	if sp < 0 {
+		sp = 0
+	}
+	s.speed = sp
+}
 func (s *ShipEntity) SetLateralSpeed(sp float32) { s.lateralSpeed = sp }
 func (s *ShipEntity) Throttle() int8             { return s.throttle }
 func (s *ShipEntity) Rudder() int8               { return s.rudder }
-func (s *ShipEntity) SetThrottle(t int8)         { s.throttle = t }
+func (s *ShipEntity) SetThrottle(t int8) {
+	if t < 0 {
+		t = 0
+	} else if t > 5 {
+		t = 5
+	}
+	s.throttle = t
+}
 func (s *ShipEntity) SetRudder(r int8)           { s.rudder = r }
 
 func (s *ShipEntity) ReloadCooldownSec() float32      { return s.reloadCooldownSec }

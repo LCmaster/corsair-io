@@ -85,8 +85,8 @@ export class SloopMesh {
 		const speedRatio = Math.max(0, Math.min(1.0, speed / 25.0));
 		const rollHeel = rudder * speedRatio * 0.15;
 
-		// Acceleration Squat (pitch bow up on acceleration, down on braking)
-		const pitchSquat = throttle > 0 ? 0.04 : throttle < 0 ? -0.04 : 0.0;
+		// Acceleration Squat (pitch bow up on forward throttle)
+		const pitchSquat = throttle > 0 ? 0.04 : 0.0;
 
 		this.group.rotateX(-wavePitch + pitchSquat);
 		this.group.rotateZ(waveRoll + rollHeel);

@@ -112,8 +112,8 @@ type CmdInputPayload struct {
 }
 
 func (p *CmdInputPayload) Encode() ([]byte, error) {
-	if p.Throttle < -1 || p.Throttle > 2 {
-		return nil, fmt.Errorf("%w: throttle out of range [-1, 2]", ErrInvalidValue)
+	if p.Throttle < 0 || p.Throttle > 5 {
+		return nil, fmt.Errorf("%w: throttle out of range [0, 5]", ErrInvalidValue)
 	}
 	if p.Rudder < -1 || p.Rudder > 1 {
 		return nil, fmt.Errorf("%w: rudder out of range [-1, 1]", ErrInvalidValue)
@@ -152,8 +152,8 @@ func DecodeCmdInput(packet []byte) (*CmdInputPayload, error) {
 	if err != nil {
 		return nil, err
 	}
-	if throttle < -1 || throttle > 2 {
-		return nil, fmt.Errorf("%w: throttle %d out of range [-1, 2]", ErrInvalidValue, throttle)
+	if throttle < 0 || throttle > 5 {
+		return nil, fmt.Errorf("%w: throttle %d out of range [0, 5]", ErrInvalidValue, throttle)
 	}
 
 	rudder, err := r.ReadInt8()

@@ -40,21 +40,22 @@ func TestKinematics_AccelerationAndDrag(t *testing.T) {
 	}
 }
 
-func TestKinematics_Reverse(t *testing.T) {
+func TestKinematics_NoReverse(t *testing.T) {
 	ship := sim.NewShipEntity(1, "TestShip", 0, 0)
 	dt := float32(0.05)
 
+	// Even if negative throttle or speed is attempted, it clamps to 0
 	ship.SetThrottle(-1)
+	ship.SetSpeed(-5.0)
 	for i := 0; i < 40; i++ {
 		sim.StepShipKinematics(ship, dt)
 	}
 
-	if ship.Speed() >= 0 {
-		t.Fatalf("expected negative speed in reverse, got %f", ship.Speed())
+	if ship.Speed() < 0 {
+		t.Fatalf("expected speed never to be negative, got %f", ship.Speed())
 	}
-	maxReverse := -sim.SloopMaxSpeed * sim.SloopReverseRatio
-	if ship.Speed() < maxReverse-0.001 {
-		t.Fatalf("expected reverse speed not to exceed %f, got %f", maxReverse, ship.Speed())
+	if ship.Speed() != 0 {
+		t.Fatalf("expected speed to be 0 at throttle <= 0, got %f", ship.Speed())
 	}
 }
 
@@ -109,40 +110,35 @@ func TestKinematics_Determinism(t *testing.T) {
 func TestKinematics_SteppedSailNotches(t *testing.T) {
 	dt := float32(0.05)
 
-	// Notch 1 (Battle Sails): should accelerate up to SloopBattleSpeed (15.0 knots)
-	shipBattle := sim.NewShipEntity(1, "BattleShip", 0, 0)
-	shipBattle.SetThrottle(1)
-	for i := 0; i < 60; i++ {
-		sim.StepShipKinematics(shipBattle, dt)
-	}
-	if math.Abs(float64(shipBattle.Speed()-sim.SloopBattleSpeed)) > 0.01 {
-		t.Fatalf("expected Battle Sails to reach %f, got %f", sim.SloopBattleSpeed, shipBattle.Speed())
-	}
+	// Test all 5 stepped forward notches: 5.0, 10.0, 15.0, 20.0, 25.0 knots
+	expectedSpeeds := []float32{0.0, 5.0, 10.0, 15.0, 20.0, 25.0}
 
-	// Notch 2 (Full Sails): should accelerate up to SloopMaxSpeed (25.0 knots)
-	shipFull := sim.NewShipEntity(2, "FullShip", 0, 0)
-	shipFull.SetThrottle(2)
-	for i := 0; i < 60; i++ {
-		sim.StepShipKinematics(shipFull, dt)
-	}
-	if math.Abs(float64(shipFull.Speed()-sim.SloopMaxSpeed)) > 0.01 {
-		t.Fatalf("expected Full Sails to reach %f, got %f", sim.SloopMaxSpeed, shipFull.Speed())
+	for notch := int8(0); notch <= 5; notch++ {
+		ship := sim.NewShipEntity(uint32(notch+1), "NotchShip", 0, 0)
+		ship.SetThrottle(notch)
+		for i := 0; i < 60; i++ {
+			sim.StepShipKinematics(ship, dt)
+		}
+		expected := expectedSpeeds[notch]
+		if math.Abs(float64(ship.Speed()-expected)) > 0.05 {
+			t.Fatalf("expected notch %d to reach %f knots, got %f", notch, expected, ship.Speed())
+		}
 	}
 }
 
 func TestKinematics_BattleSailsTurnBonus(t *testing.T) {
 	dt := float32(0.05)
 
-	// Ship at Battle Sails (notch 1)
+	// Ship at Battle Sails (notch 3)
 	shipBattle := sim.NewShipEntity(1, "Battle", 0, 0)
 	shipBattle.SetSpeed(15.0)
-	shipBattle.SetThrottle(1)
+	shipBattle.SetThrottle(3)
 	shipBattle.SetRudder(1)
 
-	// Ship at Full Sails (notch 2) at same speed
+	// Ship at Full Sails (notch 5) at same speed
 	shipFull := sim.NewShipEntity(2, "Full", 0, 0)
 	shipFull.SetSpeed(15.0)
-	shipFull.SetThrottle(2)
+	shipFull.SetThrottle(5)
 	shipFull.SetRudder(1)
 
 	sim.StepShipKinematics(shipBattle, dt)
@@ -161,7 +157,7 @@ func TestKinematics_KeelSlipLateralDrift(t *testing.T) {
 
 	ship := sim.NewShipEntity(1, "DriftShip", 0, 0)
 	ship.SetSpeed(20.0)
-	ship.SetThrottle(2)
+	ship.SetThrottle(5)
 	ship.SetRudder(1) // hard starboard
 
 	// Turn for 0.5s: lateral slip should accumulate

@@ -5,13 +5,11 @@ import (
 )
 
 const (
-	// SloopMaxSpeed is the top forward speed in knots/world units per second at Full Sails (notch 2).
+	// SloopMaxSpeed is the top forward speed in knots/world units per second at Full Sails (notch 5).
 	SloopMaxSpeed float32 = 25.0
-	// SloopBattleSpeed is the target forward speed in knots at Battle Sails (notch 1).
+	// SloopBattleSpeed is the target forward speed in knots at Battle Sails (notch 3).
 	SloopBattleSpeed float32 = 15.0
-	// SloopReverseRatio is the reverse speed limit fraction (25%).
-	SloopReverseRatio float32 = 0.25
-	// SloopAcceleration is forward/reverse acceleration rate.
+	// SloopAcceleration is forward acceleration rate.
 	SloopAcceleration float32 = 10.0
 	// SloopDragDecay is the deceleration rate when throttle is neutral.
 	SloopDragDecay float32 = 4.0
@@ -40,19 +38,18 @@ func NormalizeAngle(angle float32) float32 {
 // StepShipKinematics integrates ship speed, heading, and position over dt.
 func StepShipKinematics(ship *ShipEntity, dt float32) {
 	currentSpeed := ship.Speed()
+	if currentSpeed < 0 {
+		currentSpeed = 0
+	}
 	throttle := ship.Throttle()
+	if throttle < 0 {
+		throttle = 0
+	} else if throttle > 5 {
+		throttle = 5
+	}
 	rudder := ship.Rudder()
 
-	var targetSpeed float32
-	if throttle >= 2 {
-		targetSpeed = SloopMaxSpeed
-	} else if throttle == 1 {
-		targetSpeed = SloopBattleSpeed
-	} else if throttle <= -1 {
-		targetSpeed = -SloopMaxSpeed * SloopReverseRatio
-	} else {
-		targetSpeed = 0.0
-	}
+	targetSpeed := (SloopMaxSpeed / 5.0) * float32(throttle)
 
 	// Speed integration towards targetSpeed
 	if currentSpeed < targetSpeed {
@@ -62,7 +59,7 @@ func StepShipKinematics(ship *ShipEntity, dt float32) {
 		}
 	} else if currentSpeed > targetSpeed {
 		rate := SloopDragDecay
-		if throttle != 0 {
+		if throttle > 0 {
 			rate = SloopAcceleration
 		}
 		currentSpeed -= rate * dt
@@ -70,12 +67,15 @@ func StepShipKinematics(ship *ShipEntity, dt float32) {
 			currentSpeed = targetSpeed
 		}
 	}
+	if currentSpeed < 0 {
+		currentSpeed = 0
+	}
 	ship.SetSpeed(currentSpeed)
 
 	// Speed-scaled turning rate (stationary ships cannot turn)
 	speedRatio := currentSpeed / SloopMaxSpeed
 	turnBonus := float32(1.0)
-	if throttle == 1 {
+	if throttle == 3 {
 		turnBonus = SloopBattleTurnBonus
 	}
 

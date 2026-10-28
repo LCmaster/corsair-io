@@ -24,15 +24,17 @@ export interface SampledCommand {
 }
 
 export const SailNotch = {
-	Reverse: -1,
 	Furled: 0,
-	Battle: 1,
-	Full: 2
+	Slow: 1,
+	Cruising: 2,
+	Battle: 3,
+	Fast: 4,
+	Full: 5
 } as const;
 
 export class InputController {
 	private seq = 0;
-	private sailNotch = 0; // -1 (Reverse), 0 (Furled), 1 (Battle), 2 (Full)
+	private sailNotch = 0; // 0 (Furled) to 5 (Full Sails)
 	private forwardKeyDown = false;
 	private backwardKeyDown = false;
 	private port = false;
@@ -41,7 +43,7 @@ export class InputController {
 	private currentSpeed = 0;
 
 	setCurrentSpeed(speed: number): void {
-		this.currentSpeed = speed;
+		this.currentSpeed = Math.max(0, speed);
 	}
 
 	handleKeyDown(code: string): void {
@@ -50,9 +52,7 @@ export class InputController {
 			case 'ArrowUp':
 				if (!this.forwardKeyDown) {
 					this.forwardKeyDown = true;
-					if (this.sailNotch === -1) {
-						this.sailNotch = 0;
-					} else if (this.sailNotch < 2) {
+					if (this.sailNotch < 5) {
 						this.sailNotch++;
 					}
 				}
@@ -63,8 +63,6 @@ export class InputController {
 					this.backwardKeyDown = true;
 					if (this.sailNotch > 0) {
 						this.sailNotch--;
-					} else {
-						this.sailNotch = -1;
 					}
 				}
 				break;
@@ -88,10 +86,6 @@ export class InputController {
 			case 'KeyS':
 			case 'ArrowDown':
 				this.backwardKeyDown = false;
-				// Releasing reverse automatically returns sails to Furled (0)
-				if (this.sailNotch === -1) {
-					this.sailNotch = 0;
-				}
 				break;
 			case 'KeyA':
 			case 'ArrowLeft':
@@ -113,7 +107,7 @@ export class InputController {
 	}
 
 	setSailNotch(notch: number): void {
-		this.sailNotch = Math.max(-1, Math.min(2, notch));
+		this.sailNotch = Math.max(0, Math.min(5, notch));
 	}
 
 	getRudder(): number {
@@ -146,14 +140,6 @@ export class InputController {
 
 	sampleCommand(aim: AimState): SampledCommand {
 		this.seq++;
-
-		// Continuous braking into reverse: if holding S while ship was cruising,
-		// once the vessel has decelerated to a stop (< 1.0 knot), shift into reverse (-1)
-		if (this.backwardKeyDown) {
-			if (Math.abs(this.currentSpeed) < 1.0) {
-				this.sailNotch = -1;
-			}
-		}
 
 		const cmd: SampledCommand = {
 			seq: this.seq,

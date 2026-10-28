@@ -69,7 +69,7 @@ export function encodeCmdAuth(payload: CmdAuthPayload): ArrayBuffer {
 
 export interface CmdInputPayload {
 	seq: number;
-	throttle: number; // -1 (Reverse), 0 (Furled), 1 (Battle), 2 (Full)
+	throttle: number; // 0 (Furled) to 5 (Full)
 	rudder: number; // -1, 0, 1
 	aimYaw: number;
 	aimPitchDist: number;

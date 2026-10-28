@@ -41,20 +41,18 @@ Open two browser windows side-by-side (e.g. Chrome and Firefox, or Chrome regula
 ---
 
 ### Step 2: Sloop Kinematics & Controls (Window 1)
-- [ ] **Stepped Sail Notches & Reverse (`W` / `S`):**
-  - Tap `W` once: shifts from Furled ($0.0\text{ knots}$) to **Battle Sails** ($15.0\text{ knots}$, green badge). Speedometer updates.
-  - Tap `W` again: shifts to **Full Sails** ($25.0\text{ knots}$, amber badge). Vessel cruises continuously without needing to hold `W`.
-  - Tap `S`: steps down through Battle Sails $\rightarrow$ Furled (coasting to a smooth stop).
-  - Hold `S` (or press `S` while stopped): engages **Backing Sails** ($6.25\text{ knots}$ reverse, rose badge). The ship backs up smoothly.
-  - Release `S` from reverse: vessel automatically returns to **Furled Sails** ($0.0\text{ knots}$) and stops backing up.
-  - Tap `W` while in reverse: immediately cancels reverse and returns to Furled ($0.0\text{ knots}$).
-  - Hold `S` while cruising: decelerates the vessel smoothly to a stop, then seamlessly engages reverse once stopped.
+- [ ] **Stepped Forward Sail Notches ($0$ to $5$) & No Reverse (`W` / `S`):**
+  - Tap `W`: steps up sequentially: Furled ($0.0\text{ kts}$) $\rightarrow$ Slow ($5.0\text{ kts}$, 1/5) $\rightarrow$ Cruising ($10.0\text{ kts}$, 2/5) $\rightarrow$ **Battle Sails** ($15.0\text{ kts}$, 3/5, green badge) $\rightarrow$ Fast ($20.0\text{ kts}$, 4/5) $\rightarrow$ **Full Sails** ($25.0\text{ kts}$, 5/5, amber badge).
+  - Tap `W` at notch 5: clamps at Full Sails (notch 5).
+  - Tap `S`: steps down sequentially through notches back to Furled ($0.0\text{ kts}$, 0/5).
+  - Press or hold `S` while at Furled or stopped: vessel clamps at $0.0\text{ knots}$ and **never reverses course**.
+  - Hold `S` while cruising: decelerates the vessel smoothly to a stop ($0.0\text{ knots}$) and stays stopped.
 - [ ] **Arcade Snap-to-Center Rudder (`A` / `D`):**
   - Hold `A`: port rudder ($+1.0$) turns the vessel to the left (port); Speedometer HUD indicates `Port ◄`.
   - Hold `D`: starboard rudder ($-1.0$) turns the vessel to the right (starboard); Speedometer HUD indicates `► Starboard`.
   - Release key: rudder snaps back to center ($0.0$) instantly.
 - [ ] **Stationary Rudder Check:** At $0.0\text{ knots}$ (Furled and stopped), press `A` or `D`. Vessel does not turn while stationary.
-- [ ] **Battle Sails Tactical Turn Advantage:** Compare turning circle at Battle Sails (notch 1) vs Full Sails (notch 2). Verify $+35\%$ faster angular turn rate at Battle Sails.
+- [ ] **Battle Sails Tactical Turn Advantage:** Compare turning circle at Battle Sails (notch 3) vs Full Sails (notch 5). Verify $+35\%$ faster angular turn rate at Battle Sails.
 - [ ] **Dynamic 3D Hull Heeling & Squat:**
   - In 3D view, observe the hull rolling outward into sharp turns proportional to rudder and speed.
   - Observe slight bow squat when shifting to Full Sails.

@@ -21,19 +21,22 @@ This specification defines the authoritative physics, input controls, and client
 
 ## 2. Sail Notches & Throttle Dynamics
 
-Instead of continuous gas-pedal holding, the throttle operates via 4 stepped sail positions:
+Instead of continuous gas-pedal holding, the throttle operates via 6 stepped forward sail positions (range $0$ to $5$). Under no circumstances is a vessel permitted to reverse course; speed is strictly non-negative ($v \ge 0.0$):
 
 | Notch | State | Target Speed | Description |
 |---|---|---|---|
-| **+2** | **Full Sails** | $25.0\text{ knots}$ ($100\%$) | Maximum linear cruising speed; wider turning radius. |
-| **+1** | **Battle Sails** | $15.0\text{ knots}$ ($60\%$) | Half-sails; provides $+35\%$ angular turn rate bonus for tactical maneuvers. |
-| **0** | **Furled Sails** | $0.0\text{ knots}$ ($0\%$) | Hydrodynamic drag ($4.0\text{ units/s}^2$) brings vessel smoothly to a coasting stop. |
-| **-1** | **Backing Sails** | $-6.25\text{ knots}$ ($-25\%$) | Slow reverse for backing out of shallow channels or collisions. |
+| **5** | **Full Sails (5/5)** | $25.0\text{ knots}$ ($100\%$) | Maximum linear cruising speed; standard turning radius. |
+| **4** | **Fast Sails (4/5)** | $20.0\text{ knots}$ ($80\%$) | High-speed cruising and open-water navigation. |
+| **3** | **Battle Sails (3/5)** | $15.0\text{ knots}$ ($60\%$) | Tactical combat notch; provides $+35\%$ angular turn rate bonus. |
+| **2** | **Cruising Sails (2/5)** | $10.0\text{ knots}$ ($40\%$) | Moderate speed for maneuvering around islands and obstacles. |
+| **1** | **Slow Sails (1/5)** | $5.0\text{ knots}$ ($20\%$) | Precision approach speed for docking and shallow waters. |
+| **0** | **Furled Sails (0/5)** | $0.0\text{ knots}$ ($0\%$) | Hydrodynamic drag ($4.0\text{ units/s}^2$) brings vessel smoothly to a coasting stop. |
 
-### Input Mapping:
-- Tapping `W` shifts up one notch: $\text{Reverse} \rightarrow \text{Furled} \rightarrow \text{Battle} \rightarrow \text{Full}$.
-- Tapping `S` shifts down one notch: $\text{Full} \rightarrow \text{Battle} \rightarrow \text{Furled} \rightarrow \text{Reverse}$.
-- The client sends the current notch value in `CmdInputPayload.Throttle` (clamped in $[-1, 2]$).
+### Strict No-Reverse Policy:
+- **No Reverse Course**: Ships cannot sail backwards under any condition. Negative throttle values are rejected at the protocol level.
+- Tapping `W` shifts up one notch ($0 \rightarrow 1 \rightarrow 2 \rightarrow 3 \rightarrow 4 \rightarrow 5$, clamped at $5$).
+- Tapping `S` shifts down one notch ($5 \rightarrow 4 \rightarrow 3 \rightarrow 2 \rightarrow 1 \rightarrow 0$, clamped at $0$).
+- The client sends the current notch value in `CmdInputPayload.Throttle` (clamped in $[0, 5]$).
 
 ---
 
@@ -48,7 +51,7 @@ Instead of continuous gas-pedal holding, the throttle operates via 4 stepped sai
   Where:
   - $\text{SloopMaxTurnRate} = 1.2\text{ rad/s}$.
   - Stationary ships ($v = 0$) cannot turn ($\text{TurnRate} = 0$).
-  - $\text{NotchModifier} = 1.35$ when at Battle Sails (Notch $+1$), and $1.0$ at Full Sails.
+  - $\text{NotchModifier} = 1.35$ when at Battle Sails (Notch $3$), and $1.0$ at Full Sails (Notch $5$).
 
 ---
 
@@ -98,7 +101,7 @@ When a vessel collides with another ship or an island perimeter:
    - Rudder deflection and angular turn rate roll the hull outward:
      $$\text{Roll}_{\text{heel}} = \text{Rudder} \times \left(\frac{v}{v_{\max}}\right) \times 0.15\text{ rad}$$
 2. **Acceleration Squat (Pitch)**:
-   - Positive acceleration pitches the bow slightly upward ($+0.05\text{ rad}$); reverse or drag braking pitches the bow down ($-0.04\text{ rad}$).
+   - Forward propulsion pitches the bow slightly upward ($+0.04\text{ rad}$); drag coasting at neutral returns the hull to natural wave level.
 3. **Gerstner Wave Blend**:
    - Hull heeling and acceleration pitch are added as additive offsets on top of the Gerstner wave normal and height.
 

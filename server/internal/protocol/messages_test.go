@@ -76,48 +76,48 @@ func TestCmdInputCodec(t *testing.T) {
 		t.Fatalf("decoded mismatch: got %+v, want %+v", decoded, input)
 	}
 
-	// Valid Throttle = 2 (Full Sails)
+	// Valid Throttle = 5 (Full Sails)
 	fullInput := *input
-	fullInput.Throttle = 2
+	fullInput.Throttle = 5
 	fullPkt, err := fullInput.Encode()
 	if err != nil {
-		t.Fatalf("unexpected encode error for throttle=2: %v", err)
+		t.Fatalf("unexpected encode error for throttle=5: %v", err)
 	}
 	decodedFull, err := protocol.DecodeCmdInput(fullPkt)
-	if err != nil || decodedFull.Throttle != 2 {
-		t.Fatalf("failed to decode throttle=2: %v", err)
+	if err != nil || decodedFull.Throttle != 5 {
+		t.Fatalf("failed to decode throttle=5: %v", err)
 	}
 
-	// Malformed: Throttle out of range (-2 and 3)
+	// Malformed: Throttle out of range (-1 and 6)
 	badInput := *input
-	badInput.Throttle = -2
+	badInput.Throttle = -1
 	_, err = badInput.Encode()
 	if !errors.Is(err, protocol.ErrInvalidValue) {
-		t.Fatalf("expected ErrInvalidValue for bad throttle encode (-2), got %v", err)
+		t.Fatalf("expected ErrInvalidValue for bad throttle encode (-1), got %v", err)
 	}
 
-	badInput3 := *input
-	badInput3.Throttle = 3
-	_, err = badInput3.Encode()
+	badInput6 := *input
+	badInput6.Throttle = 6
+	_, err = badInput6.Encode()
 	if !errors.Is(err, protocol.ErrInvalidValue) {
-		t.Fatalf("expected ErrInvalidValue for bad throttle encode (3), got %v", err)
+		t.Fatalf("expected ErrInvalidValue for bad throttle encode (6), got %v", err)
 	}
 
 	// Malformed decode: raw packet with bad throttle
 	rawBadThrottle := make([]byte, 16)
 	rawBadThrottle[0] = byte(protocol.CmdInput)
-	rawBadThrottle[5] = 0xFE // -2 as int8
+	rawBadThrottle[5] = 0xFF // -1 as int8
 	_, err = protocol.DecodeCmdInput(rawBadThrottle)
 	if !errors.Is(err, protocol.ErrInvalidValue) {
 		t.Fatalf("expected ErrInvalidValue for bad throttle decode, got %v", err)
 	}
 
-	rawBadThrottle3 := make([]byte, 16)
-	rawBadThrottle3[0] = byte(protocol.CmdInput)
-	rawBadThrottle3[5] = 3
-	_, err = protocol.DecodeCmdInput(rawBadThrottle3)
+	rawBadThrottle6 := make([]byte, 16)
+	rawBadThrottle6[0] = byte(protocol.CmdInput)
+	rawBadThrottle6[5] = 6
+	_, err = protocol.DecodeCmdInput(rawBadThrottle6)
 	if !errors.Is(err, protocol.ErrInvalidValue) {
-		t.Fatalf("expected ErrInvalidValue for bad throttle decode (3), got %v", err)
+		t.Fatalf("expected ErrInvalidValue for bad throttle decode (6), got %v", err)
 	}
 
 	// Malformed: NaN yaw
