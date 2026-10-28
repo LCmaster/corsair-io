@@ -1,0 +1,92 @@
+# Corsair.io Binary Protocol Specification
+
+## 1. Overview
+
+Corsair.io uses a versioned, little-endian binary protocol over WebSocket for low-latency authoritative multiplayer gameplay.
+
+- **Current Version:** `1` (`protocol.Version`)
+- **Byte Order:** Little-Endian for all multi-byte integers and IEEE 754 floating-point values.
+- **Max Packet Size:** `65,536` bytes (64 KB). Packets exceeding this or their opcode-specific limit are rejected with `ErrOversize`.
+- **String Format:** 1-byte length prefix (`uint8`) followed by UTF-8 bytes.
+
+---
+
+## 2. Opcode Registry
+
+### 2.1 Client → Server Commands (0x00 - 0x0F)
+
+| Opcode | Name | Max Size | Description |
+|---|---|---|---|
+| `0x00` | `CmdAuth` | 1024 B | Connection handshake with session/guest token |
+| `0x01` | `CmdInput` | 16 B | Client ship control inputs (exact 15 B payload) |
+| `0x02` | `CmdPortAction` | 10 B | Island market transaction (exact 9 B payload) |
+| `0x03` | `CmdChat` | 256 B | Text chat message (max 120 bytes UTF-8) |
+| `0x04` | `CmdSocial` | 32 B | Crew and helm management (exact 13 B payload) |
+| `0x05` | `CmdAdminMod` | 512 B | Moderation command (kick, ban, mute, broadcast) |
+
+### 2.2 Server → Client Messages (0x10 - 0x1F)
+
+| Opcode | Name | Max Size | Description |
+|---|---|---|---|
+| `0x10` | `MsgWelcome` | 64 KB | World geometry, player & ship identity, static topology |
+| `0x11` | `MsgWorldSnapshot` | 64 KB | Authoritative 20 Hz tick state (self, ships, projectiles, crates) |
+| `0x12` | `MsgCombatEvent` | 32 B | High-impact events: cannon hits, sinkings, hookings (exact 24 B payload) |
+| `0x13` | `MsgLeaderboard` | 4 KB | Session bounty and score standings |
+| `0x14` | `MsgPortMarket` | 4 KB | Dynamic market supply, demand, and prices |
+| `0x15` | `MsgChat` | 512 B | Relayed chat messages |
+| `0x16` | `MsgSocialEvent` | 512 B | Crew notifications, helm delegation requests |
+| `0x17` | `MsgAdminModEvent` | 512 B | Administrative broadcast announcements and notices |
+
+---
+
+## 3. Message Wire Layouts
+
+### 3.1 `CmdAuth` (0x00)
+- `opcode`: `uint8` (`0x00`)
+- `protocolVersion`: `uint16` (LE)
+- `tokenLen`: `uint8`
+- `token`: `[tokenLen]byte` (UTF-8)
+
+### 3.2 `CmdInput` (0x01) — Exact 15B Payload (16B Total)
+- `opcode`: `uint8` (`0x01`)
+- `seq`: `uint32` (LE)
+- `throttle`: `int8` (`-1` = reverse, `0` = neutral, `1` = full forward)
+- `rudder`: `int8` (`-1` = port, `0` = neutral, `1` = starboard)
+- `aimYaw`: `float32` (LE, radians, finite)
+- `aimPitchDist`: `float32` (LE, world units, finite)
+- `flags`: `uint8` bitmask:
+  - bit 0 (`0x01`): `FirePort`
+  - bit 1 (`0x02`): `FireStbd`
+  - bit 2 (`0x04`): `ThrowHook`
+  - bit 3 (`0x08`): `ReelHook`
+  - bit 4 (`0x10`): `ToggleDock`
+  - bit 5 (`0x20`): `ToggleRepair`
+
+### 3.3 `CmdPortAction` (0x02) — Exact 9B Payload (10B Total)
+- `opcode`: `uint8` (`0x02`)
+- `actionType`: `uint8` (`1`=BuyCargo, `2`=SellCargo, `3`=DepositGold, `4`=WithdrawGold, `5`=BuyWood, `6`=RepairHull, `7`=UpgradeShip)
+- `itemIdOrTargetId`: `uint32` (LE)
+- `quantityOrAmount`: `uint32` (LE)
+
+### 3.4 `CmdChat` (0x03)
+- `opcode`: `uint8` (`0x03`)
+- `channel`: `uint8` (`0`=Global, `1`=Crew, `2`=Direct)
+- `msgLen`: `uint8` (<= 120)
+- `text`: `[msgLen]byte` (valid UTF-8)
+
+### 3.5 `CmdSocial` (0x04) — Exact 13B Payload (14B Total)
+- `opcode`: `uint8` (`0x04`)
+- `subType`: `uint8` (`1`=InviteCrew, `2`=AcceptCrew, `3`=LeaveCrew, `4`=KickCrew, `5`=AppointHelmsman, `6`=RespondHelmsman, `7`=ReclaimHelm)
+- `targetId`: `uint32` (LE)
+- `data`: `[8]byte`
+
+### 3.6 `MsgCombatEvent` (0x12) — Exact 24B Payload (25B Total)
+- `opcode`: `uint8` (`0x12`)
+- `eventType`: `uint8` (`1`=CannonHit, `2`=ShipSunk, `3`=HookAttached, `4`=HookDetached, `5`=RepairTick)
+- `sourceId`: `uint32` (LE)
+- `targetId`: `uint32` (LE)
+- `x`: `float32` (LE)
+- `z`: `float32` (LE)
+- `gold`: `uint32` (LE)
+- `wood`: `uint16` (LE)
+- `padding`: `uint8` (`0x00`)

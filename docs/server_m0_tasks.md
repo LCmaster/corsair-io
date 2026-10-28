@@ -70,52 +70,52 @@ Fine-grained breakdown of **Milestone 0** from [roadmap_server_v1.md](../roadmap
 ## Phase C — Protocol Package ⛔ (client depends on the fixtures)
 
 ### C1. Foundations
-- [ ] C1.1 Create `internal/protocol` with `const Version uint16 = 1`.
-- [ ] C1.2 Define `type Opcode uint8` and constants from the plan (§5): `CmdAuth 0x00`, `CmdInput 0x01`, … `MsgAdminModEvent 0x17`.
-- [ ] C1.3 Define `MaxPacketSize` (per direction) and per-opcode max sizes in a table.
-- [ ] C1.4 Define typed errors: `ErrTruncated`, `ErrUnknownOpcode`, `ErrInvalidEnum`, `ErrOversize`, `ErrBadVersion`, `ErrInvalidValue`.
-- [ ] C1.5 **Test:** every opcode constant has a name and a max size (table-driven completeness test).
+- [x] C1.1 Create `internal/protocol` with `const Version uint16 = 1`.
+- [x] C1.2 Define `type Opcode uint8` and constants from the plan (§5): `CmdAuth 0x00`, `CmdInput 0x01`, … `MsgAdminModEvent 0x17`.
+- [x] C1.3 Define `MaxPacketSize` (per direction) and per-opcode max sizes in a table.
+- [x] C1.4 Define typed errors: `ErrTruncated`, `ErrUnknownOpcode`, `ErrInvalidEnum`, `ErrOversize`, `ErrBadVersion`, `ErrInvalidValue`.
+- [x] C1.5 **Test:** every opcode constant has a name and a max size (table-driven completeness test).
 
 ### C2. Reader and writer helpers
-- [ ] C2.1 **Red:** tests for a `Reader` that reads `u8/u16/u32/i8/f32` little-endian and returns `ErrTruncated` instead of panicking.
-- [ ] C2.2 **Green:** implement `Reader` over a `[]byte` with an offset.
-- [ ] C2.3 **Red:** tests for string readers with a length prefix and a max length (`ErrOversize`).
-- [ ] C2.4 **Green:** implement them; validate UTF-8.
-- [ ] C2.5 **Red/Green:** a `Writer` with the same primitives and a pre-sized buffer; test round-trips.
-- [ ] C2.6 **Red/Green:** reject non-finite floats (`NaN`, `±Inf`) in `f32` reads for client messages, with a test.
+- [x] C2.1 **Red:** tests for a `Reader` that reads `u8/u16/u32/i8/f32` little-endian and returns `ErrTruncated` instead of panicking.
+- [x] C2.2 **Green:** implement `Reader` over a `[]byte` with an offset.
+- [x] C2.3 **Red:** tests for string readers with a length prefix and a max length (`ErrOversize`).
+- [x] C2.4 **Green:** implement them; validate UTF-8.
+- [x] C2.5 **Red/Green:** a `Writer` with the same primitives and a pre-sized buffer; test round-trips.
+- [x] C2.6 **Red/Green:** reject non-finite floats (`NaN`, `±Inf`) in `f32` reads for client messages, with a test.
 
 ### C3. Client → server messages (one at a time)
 For each message: **Red** (fixture round-trip + malformed cases), **Green** (encode/decode), **Refactor**.
 
-- [ ] C3.1 `CmdAuth`: `protocolVersion u16`, `tokenLen u8`, `token`. Test: wrong version → `ErrBadVersion`; empty token → `ErrInvalidValue`.
-- [ ] C3.2 `CmdInput` (**15 B**): `seq u32`, `throttle i8`, `rudder i8`, `aimYaw f32`, `aimPitchDist f32`, `flags u8`. Test: exact size 15; throttle/rudder range; NaN rejected; unknown flag bits rejected.
-- [ ] C3.3 `CmdPortAction` (**9 B**): `actionType u8`, `itemIdOrTargetId u32`, `quantityOrAmount u32`. Test: exact size 9; unknown action type rejected.
-- [ ] C3.4 `CmdChat`: `channel u8`, `len u8`, `utf8 ≤120`. Test: invalid channel; 121 bytes rejected; invalid UTF-8 rejected.
-- [ ] C3.5 `CmdSocial` (**14 B**): `subType u8`, `targetId u32`, `data[8]`. Test: all sub-types incl. `appointHelmsman`, `respondHelmsman`, `reclaimHelm`.
-- [ ] C3.6 `CmdAdminMod`: `actionType`, `targetUserId`, `value`, `reasonLen`, `reason`. Test limits.
+- [x] C3.1 `CmdAuth`: `protocolVersion u16`, `tokenLen u8`, `token`. Test: wrong version → `ErrBadVersion`; empty token → `ErrInvalidValue`.
+- [x] C3.2 `CmdInput` (**15 B**): `seq u32`, `throttle i8`, `rudder i8`, `aimYaw f32`, `aimPitchDist f32`, `flags u8`. Test: exact size 15; throttle/rudder range; NaN rejected; unknown flag bits rejected.
+- [x] C3.3 `CmdPortAction` (**9 B**): `actionType u8`, `itemIdOrTargetId u32`, `quantityOrAmount u32`. Test: exact size 9; unknown action type rejected.
+- [x] C3.4 `CmdChat`: `channel u8`, `len u8`, `utf8 ≤120`. Test: invalid channel; 121 bytes rejected; invalid UTF-8 rejected.
+- [x] C3.5 `CmdSocial` (**14 B**): `subType u8`, `targetId u32`, `data[8]`. Test: all sub-types incl. `appointHelmsman`, `respondHelmsman`, `reclaimHelm`.
+- [x] C3.6 `CmdAdminMod`: `actionType`, `targetUserId`, `value`, `reasonLen`, `reason`. Test limits.
 
 ### C4. Server → client messages (decode in tests only to prove round-trips)
-- [ ] C4.1 `MsgWelcome`: ids, role, tick, world size, goods, islands, sandbars. Test: counts bounded; strings bounded (island name 24 B).
-- [ ] C4.2 `MsgWorldSnapshot` header and `selfState`. Start with the M1 fields only; leave extension room via a documented layout version.
-- [ ] C4.3 Snapshot entity lists: ships, projectiles, crates, each with `u16` counts and max-count limits.
-- [ ] C4.4 `MsgCombatEvent` (**24 B**): event type, source, target, x, z, gold, wood. Test exact size and enum range.
-- [ ] C4.5 `MsgLeaderboard`, `MsgPortMarket`, `MsgChat`, `MsgSocialEvent`, `MsgAdminModEvent`: define the byte layout and tests now, implement encoders as stubs returning `ErrNotImplemented` until their milestone.
+- [x] C4.1 `MsgWelcome`: ids, role, tick, world size, goods, islands, sandbars. Test: counts bounded; strings bounded (island name 24 B).
+- [x] C4.2 `MsgWorldSnapshot` header and `selfState`. Start with the M1 fields only; leave extension room via a documented layout version.
+- [x] C4.3 Snapshot entity lists: ships, projectiles, crates, each with `u16` counts and max-count limits.
+- [x] C4.4 `MsgCombatEvent` (**24 B**): event type, source, target, x, z, gold, wood. Test exact size and enum range.
+- [x] C4.5 `MsgLeaderboard`, `MsgPortMarket`, `MsgChat`, `MsgSocialEvent`, `MsgAdminModEvent`: define the byte layout and tests now, implement encoders as stubs returning `ErrNotImplemented` until their milestone.
 
 ### C5. Dispatcher
-- [ ] C5.1 **Red:** `Decode(data []byte) (Message, error)` test table: empty input, 1 byte, unknown opcode, valid packets.
-- [ ] C5.2 **Green:** implement via a switch on opcode and a per-opcode size check before parsing.
-- [ ] C5.3 Test that decoding never allocates more than the packet length (benchmark with `-benchmem`).
+- [x] C5.1 **Red:** `Decode(data []byte) (Message, error)` test table: empty input, 1 byte, unknown opcode, valid packets.
+- [x] C5.2 **Green:** implement via a switch on opcode and a per-opcode size check before parsing.
+- [x] C5.3 Test that decoding never allocates more than the packet length (benchmark with `-benchmem`).
 
 ### C6. Fuzzing
-- [ ] C6.1 Add `FuzzDecode` seeded with all valid fixtures.
-- [ ] C6.2 Run `go test -fuzz=FuzzDecode -fuzztime=60s`; fix any panic or hang.
-- [ ] C6.3 Commit the generated interesting corpus under `testdata/fuzz`.
-- [ ] C6.4 Add a CI step that runs each fuzz target for 20s.
+- [x] C6.1 Add `FuzzDecode` seeded with all valid fixtures.
+- [x] C6.2 Run `go test -fuzz=FuzzDecode -fuzztime=60s`; fix any panic or hang.
+- [x] C6.3 Commit the generated interesting corpus under `testdata/fuzz`.
+- [x] C6.4 Add a CI step that runs each fuzz target for 20s.
 
 ### C7. Fixtures for the client
-- [ ] C7.1 Write a generator test (`go test -run TestWriteFixtures -update`) that writes one `.hex` file per message to `docs/fixtures/` (hex text plus a `.json` describing the field values).
-- [ ] C7.2 Add a test that regenerates in memory and fails if `docs/fixtures/` differs (prevents drift).
-- [ ] C7.3 Add `docs/protocol.md` describing versioning, size limits and every message layout. Commit: `feat(protocol): codecs, fixtures and fuzzing`.
+- [x] C7.1 Write a generator test (`go test -run TestWriteFixtures -update`) that writes one `.hex` file per message to `docs/fixtures/` (hex text plus a `.json` describing the field values).
+- [x] C7.2 Add a test that regenerates in memory and fails if `docs/fixtures/` differs (prevents drift).
+- [x] C7.3 Add `docs/protocol.md` describing versioning, size limits and every message layout. Commit: `feat(protocol): codecs, fixtures and fuzzing`.
 
 ---
 
@@ -261,4 +261,3 @@ Phases C and D are independent and can run in parallel once B is done. E needs D
 2. **World size:** 8000×8000 (v8 default) or smaller for M1 playtests (D1.2).
 3. **WebSocket library:** `coder/websocket` (recommended) or `gorilla/websocket`.
 4. **CI host:** GitHub Actions assumed. There is no remote yet.
-
