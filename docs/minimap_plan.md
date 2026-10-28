@@ -1,7 +1,7 @@
 # Minimap & World-Frame Implementation Plan
 
 > **Decisions taken (user: "proceed"):** detection radius stays **500**; the client mirrors the radius as a constant (no wire change); saved centered-frame sessions are **not** preserved.
-> **Progress:** Phases 0-3 complete. Phases 4-6 pending.
+> **Progress:** Phases 0-4 complete. Phases 5-6 pending.
 
 > **Format:** matches [m1_tasks.md](file:///d:/Workspace/corsair-io/docs/m1_tasks.md) (tandem server/client tracks, strict TDD, one Conventional Commit per phase, author `LCmaster`).
 > **Source of truth:** [implementation_plan.md](file:///d:/Workspace/corsair-io/implementation_plan.md) wins on rule conflicts; this plan only adds a minimap/world-frame addendum.
@@ -80,12 +80,12 @@ flowchart TD
 - [x] **Commit M3:** `feat(client): terrain store and tested minimap projection math`
 
 ## Phase 4: North-up local radar
-- [ ] M4.1: Refactor `Minimap.svelte` to use `minimap_math.ts` and drop `selfHeading` rotation of the world.
-- [ ] M4.2: Draw the player arrow rotated by heading at the centre. The N-up compass tick (N) is fixed at the top.
-- [ ] M4.3: Draw islands as filled parchment-green discs with a thin ring, and sandbars as pale hatched discs. Clip everything to the circle.
-- [ ] M4.4: Ships and crates come from the snapshot, so they already respect the detection radius. Set the radar range equal to `DetectionRadius` so the visible edge matches the data edge.
-- [ ] M4.5: Keep the existing parchment and brass styling from `Minimap.svelte`.
-- [ ] **Commit M4:** `feat(client): north-up minimap with islands, sandbars and detection-range ships`
+- [x] M4.1: Refactor `Minimap.svelte` to use `minimap_math.ts` and drop `selfHeading` rotation of the world.
+- [x] M4.2: Draw the player arrow rotated by heading at the centre. The N-up compass tick (N) is fixed at the top.
+- [x] M4.3: Draw islands as filled parchment-green discs with a thin ring, and sandbars as pale hatched discs. Clip everything to the circle.
+- [x] M4.4: Ships and crates come from the snapshot, so they already respect the detection radius. Set the radar range equal to `DetectionRadius` so the visible edge matches the data edge.
+- [x] M4.5: Keep the existing parchment and brass styling from `Minimap.svelte`.
+- [x] **Commit M4:** `feat(client): north-up minimap with islands, sandbars and detection-range ships`
 
 ## Phase 5: `M` full-world chart
 - [ ] M5.1 (Red): `input.test.ts`: `KeyM` toggles a `chartOpen` state but does not affect rudder, throttle, flags or sequence numbers.

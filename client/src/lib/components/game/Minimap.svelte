@@ -1,5 +1,14 @@
 <script lang="ts">
 	import type { EntityStore } from '$lib/game/entity_store';
+	import { DETECTION_RADIUS } from '$lib/game/constants';
+	import {
+		worldToRadar,
+		worldBorderPoints,
+		worldLengthToRadar,
+		circleIntersectsRadar,
+		headingToDegrees,
+		RADAR_BEZEL
+	} from '$lib/game/minimap_math';
 
 	interface Props {
 		entityStore: EntityStore;
@@ -9,22 +18,49 @@
 
 	let { entityStore, selfPos = { x: 0, z: 0 }, selfHeading = 0 }: Props = $props();
 
-	// Radar range (e.g. 500 units radius)
-	const range = 500;
+	// North-up local radar. Range equals the server detection radius, so the visible edge of the
+	// radar is exactly the edge of the data the server sends (fog of war).
+	const range = DETECTION_RADIUS;
 	const size = 136;
 	const half = size / 2;
+	const clipId = 'radar-clip-local';
 
-	let ships = $derived(Array.from(entityStore.getShips().values()));
-	let crates = $derived(Array.from(entityStore.getCrates().values()));
+	// The entity store is not reactive, so re-read it whenever the player position changes
+	// (which happens with every snapshot).
+	let ships = $derived.by(() => {
+		void selfPos;
+		return Array.from(entityStore.getShips().values());
+	});
+	let crates = $derived.by(() => {
+		void selfPos;
+		return Array.from(entityStore.getCrates().values());
+	});
 	let worldSize = $derived(entityStore.getWorldSize());
+	let islands = $derived(entityStore.getIslands());
+	let sandbars = $derived(entityStore.getSandbars());
 
-	// Border corner radar points
-	let c0 = $derived(worldToRadar(0, 0));
-	let c1 = $derived(worldToRadar(worldSize, 0));
-	let c2 = $derived(worldToRadar(worldSize, worldSize));
-	let c3 = $derived(worldToRadar(0, worldSize));
+	let corners = $derived(worldBorderPoints(worldSize, selfPos, range, size));
+	let headingDeg = $derived(headingToDegrees(selfHeading));
 
-	// Generate boundary buoy dots along border within radar range
+	let visibleIslands = $derived(
+		islands
+			.map((isle) => {
+				const p = worldToRadar(isle.x, isle.z, selfPos, range, size);
+				return { isle, p, r: worldLengthToRadar(isle.radius, range, size) };
+			})
+			.filter((v) => circleIntersectsRadar(v.p.rx, v.p.rz, v.r, half))
+	);
+
+	let visibleSandbars = $derived(
+		sandbars
+			.map((sb) => {
+				const p = worldToRadar(sb.x, sb.z, selfPos, range, size);
+				return { sb, p, r: worldLengthToRadar(sb.radius, range, size) };
+			})
+			.filter((v) => circleIntersectsRadar(v.p.rx, v.p.rz, v.r, half))
+	);
+
+	// Boundary buoy dots along the border within radar range
 	let borderBuoys = $derived.by(() => {
 		const buoys: { rx: number; rz: number }[] = [];
 		const step = 80;
@@ -37,13 +73,13 @@
 		// South (Z = 0) & North (Z = worldSize)
 		if (selfPos.z - range <= 0) {
 			for (let x = minX; x <= maxX; x += step) {
-				const pt = worldToRadar(x, 0);
+				const pt = worldToRadar(x, 0, selfPos, range, size);
 				if (pt.inBounds) buoys.push(pt);
 			}
 		}
 		if (selfPos.z + range >= worldSize) {
 			for (let x = minX; x <= maxX; x += step) {
-				const pt = worldToRadar(x, worldSize);
+				const pt = worldToRadar(x, worldSize, selfPos, range, size);
 				if (pt.inBounds) buoys.push(pt);
 			}
 		}
@@ -51,38 +87,19 @@
 		// West (X = 0) & East (X = worldSize)
 		if (selfPos.x - range <= 0) {
 			for (let z = minZ; z <= maxZ; z += step) {
-				const pt = worldToRadar(0, z);
+				const pt = worldToRadar(0, z, selfPos, range, size);
 				if (pt.inBounds) buoys.push(pt);
 			}
 		}
 		if (selfPos.x + range >= worldSize) {
 			for (let z = minZ; z <= maxZ; z += step) {
-				const pt = worldToRadar(worldSize, z);
+				const pt = worldToRadar(worldSize, z, selfPos, range, size);
 				if (pt.inBounds) buoys.push(pt);
 			}
 		}
 
 		return buoys;
 	});
-
-	function worldToRadar(wx: number, wz: number): { rx: number; rz: number; inBounds: boolean } {
-		const dx = wx - selfPos.x;
-		const dz = wz - selfPos.z;
-
-		// Rotate relative to player ship heading so 'Up' on radar is always ship forward!
-		const cosH = Math.cos(-selfHeading);
-		const sinH = Math.sin(-selfHeading);
-
-		const rotX = dx * cosH - dz * sinH;
-		const rotZ = dx * sinH + dz * cosH;
-
-		const scale = half / range;
-		const rx = half + rotX * scale;
-		const rz = half - rotZ * scale; // invert Z for SVG screen coords
-
-		const distSq = (rx - half) ** 2 + (rz - half) ** 2;
-		return { rx, rz, inBounds: distSq <= (half - 8) ** 2 };
-	}
 </script>
 
 <div
@@ -106,8 +123,8 @@
 				<stop offset="100%" stop-color="#e3cb98" />
 			</radialGradient>
 
-			<clipPath id="radar-clip">
-				<circle cx={half} cy={half} r={half - 7} />
+			<clipPath id={clipId}>
+				<circle cx={half} cy={half} r={half - RADAR_BEZEL + 1} />
 			</clipPath>
 		</defs>
 
@@ -120,7 +137,6 @@
 			stroke="#3e2206"
 			stroke-width="2"
 		/>
-		<!-- Bezel Inset Dark Shadow -->
 		<circle cx={half} cy={half} r={half - 5.5} fill="#241306" />
 
 		<!-- Parchment Chart Base Surface -->
@@ -133,8 +149,8 @@
 			stroke-width="1"
 		/>
 
-		<!-- Navigational Chart Rhumb Lines & Compass Rings -->
-		<g clip-path="url(#radar-clip)">
+		<g clip-path="url(#{clipId})">
+			<!-- Range rings and crosshairs (north-up grid) -->
 			<circle
 				cx={half}
 				cy={half}
@@ -153,14 +169,38 @@
 				stroke-width="0.8"
 				stroke-dasharray="3 3"
 			/>
-
-			<!-- Sea Chart Grid / Crosshairs -->
 			<line x1={half} y1="6" x2={half} y2={size - 6} stroke="#bfa072" stroke-width="0.8" />
 			<line x1="6" y1={half} x2={size - 6} y2={half} stroke="#bfa072" stroke-width="0.8" />
 
+			<!-- Sandbars (shallow water) -->
+			{#each visibleSandbars as v (v.sb.id)}
+				<circle
+					cx={v.p.rx}
+					cy={v.p.rz}
+					r={v.r}
+					fill="#e8cf8a"
+					fill-opacity="0.65"
+					stroke="#b8923f"
+					stroke-width="0.8"
+					stroke-dasharray="2 2"
+				/>
+			{/each}
+
+			<!-- Islands -->
+			{#each visibleIslands as v (v.isle.id)}
+				<circle
+					cx={v.p.rx}
+					cy={v.p.rz}
+					r={v.r}
+					fill="#7f9c52"
+					stroke="#3f5a22"
+					stroke-width="1.2"
+				/>
+			{/each}
+
 			<!-- World Boundary Perimeter Border & Buoy Dots -->
 			<polygon
-				points="{c0.rx},{c0.rz} {c1.rx},{c1.rz} {c2.rx},{c2.rz} {c3.rx},{c3.rz}"
+				points={corners.map((c) => `${c.rx},${c.rz}`).join(' ')}
 				fill="none"
 				stroke="#b91c1c"
 				stroke-width="1.8"
@@ -177,9 +217,9 @@
 				/>
 			{/each}
 
-			<!-- Floating Cargo / Treasure Crates (Golden Chests) -->
+			<!-- Floating Cargo / Treasure Crates -->
 			{#each crates as crate (crate.id)}
-				{@const pos = worldToRadar(crate.x, crate.z)}
+				{@const pos = worldToRadar(crate.x, crate.z, selfPos, range, size)}
 				{#if pos.inBounds}
 					<rect
 						x={pos.rx - 2.5}
@@ -194,9 +234,9 @@
 				{/if}
 			{/each}
 
-			<!-- Rival Vessels (Red Pirate Ships) -->
+			<!-- Hostile Vessels (red) -->
 			{#each ships as ship (ship.id)}
-				{@const pos = worldToRadar(ship.x, ship.z)}
+				{@const pos = worldToRadar(ship.x, ship.z, selfPos, range, size)}
 				{#if pos.inBounds}
 					<circle
 						cx={pos.rx}
@@ -205,20 +245,26 @@
 						fill="#e11d48"
 						stroke="#881337"
 						stroke-width="1"
-						filter="drop-shadow(0 1px 2px rgba(0,0,0,0.4))"
 					/>
 				{/if}
 			{/each}
 
-			<!-- Player Vessel (Center Green Sloop pointing up) -->
-			<polygon
-				points="{half},{half - 7} {half + 4.5},{half + 5} {half},{half + 2} {half - 4.5},{half + 5}"
-				fill="#15803d"
-				stroke="#052e16"
-				stroke-width="1"
-				filter="drop-shadow(0 1px 2px rgba(0,0,0,0.5))"
-			/>
+			<!-- Player vessel: fixed at the centre, arrow rotates with heading (north-up map) -->
+			<g transform="translate({half} {half}) rotate({headingDeg})">
+				<polygon points="0,-7 4.5,5 0,2 -4.5,5" fill="#15803d" stroke="#052e16" stroke-width="1" />
+			</g>
 		</g>
+
+		<!-- Fixed north marker (the map never rotates) -->
+		<text
+			x={half}
+			y="17"
+			text-anchor="middle"
+			font-size="9"
+			font-family="'Cinzel', Georgia, serif"
+			font-weight="900"
+			fill="#8a180b">N</text
+		>
 
 		<!-- Rivets on Brass Outer Bezel Ring (8 Cardinal Points) -->
 		{#each [0, 45, 90, 135, 180, 225, 270, 315] as angle (angle)}
