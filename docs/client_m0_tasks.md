@@ -33,9 +33,9 @@ Fine-grained breakdown of **Client Milestone 0** from [roadmap_client_v1.md](../
 - [x] A3.4 Commit: `chore(client): configure dev proxy for API and WebSocket`.
 
 ### A4. Dev Script Integration (`dev.ps1`)
-- [ ] A4.1 Add `client:test`, `client:lint`, `client:build`, and `client:dev` commands to `dev.ps1`.
-- [ ] A4.2 Verify `powershell -File .\dev.ps1 client:test` runs Vitest.
-- [ ] A4.3 Commit: `chore: integrate client scripts into dev.ps1`.
+- [x] A4.1 Add `client:test`, `client:lint`, `client:build`, and `client:dev` commands to `dev.ps1`.
+- [x] A4.2 Verify `powershell -File .\dev.ps1 client:test` runs Vitest.
+- [x] A4.3 Commit: `chore: integrate client scripts into dev.ps1`.
 
 ### A5. CI Workflow for Client
 - [ ] A5.1 Create `.github/workflows/client.yml` triggered on paths `client/**` and `.github/workflows/client.yml`.

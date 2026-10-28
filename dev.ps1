@@ -1,6 +1,9 @@
 param (
     [Parameter(Position = 0)]
-    [ValidateSet("test", "lint", "build", "run", "watch", "dev")]
+    [ValidateSet(
+        "test", "lint", "build", "run", "watch", "dev",
+        "client:test", "client:lint", "client:build", "client:dev"
+    )]
     [string]$Command = "build",
 
     [Parameter(ValueFromRemainingArguments = $true)]
@@ -10,6 +13,7 @@ param (
 $ErrorActionPreference = "Stop"
 $RootDir = $PSScriptRoot
 $ServerDir = Join-Path $RootDir "server"
+$ClientDir = Join-Path $RootDir "client"
 
 switch ($Command) {
     "test" {
@@ -73,6 +77,43 @@ switch ($Command) {
         Push-Location $ServerDir
         try {
             air @RemainingArgs
+        } finally {
+            Pop-Location
+        }
+    }
+    "client:test" {
+        Write-Host "==> Running client unit tests (Vitest)..." -ForegroundColor Cyan
+        Push-Location $ClientDir
+        try {
+            npm test
+        } finally {
+            Pop-Location
+        }
+    }
+    "client:lint" {
+        Write-Host "==> Checking client types and linting..." -ForegroundColor Cyan
+        Push-Location $ClientDir
+        try {
+            npm run check
+            npm run lint
+        } finally {
+            Pop-Location
+        }
+    }
+    "client:build" {
+        Write-Host "==> Building client static bundle..." -ForegroundColor Cyan
+        Push-Location $ClientDir
+        try {
+            npm run build
+        } finally {
+            Pop-Location
+        }
+    }
+    "client:dev" {
+        Write-Host "==> Starting client Vite dev server..." -ForegroundColor Cyan
+        Push-Location $ClientDir
+        try {
+            npm run dev -- @RemainingArgs
         } finally {
             Pop-Location
         }
