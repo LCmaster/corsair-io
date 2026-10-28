@@ -46,6 +46,7 @@
 - [x] C1.6.2: Build HUD components: Speedometer, Compass Rose, Captain Name badge, Reload/Hook Cooldown bars, 2D Minimap radar
 - [x] C1.6.3: Create `/play` route (`client/src/routes/play/+page.svelte`) orchestrating embark flow, WebSocket connection, Three.js canvas, and input controls
 - [x] C1.6.4: Pirate adventure visual theme styling: dark mahogany wood planking, aged parchment sea charts & commission scroll, burnished nautical brass gimbal compass & rivets, gunpowder fuse battery indicators, and pirate typography (`Pirata One`, `Cinzel`, `IM Fell English`)
+- [x] C1.6.5: North-up local radar with island/sandbar terrain rendering, authoritative server fog-of-war alignment, and `M` key toggleable semi-transparent full-world Carta Marina overlay (`WorldChart.svelte`)
 - [x] **Commit C1.6:** `feat(client): captain name embark screen, ship HUD overlay and main /play game route`
 
 ## Phase C1.7: Playwright Smoke & Acceptance

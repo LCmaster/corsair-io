@@ -326,3 +326,97 @@ func TestBotThrottleRangeNoReverse(t *testing.T) {
 		t.Fatalf("expected error when sending out-of-range negative throttle (-1), got nil")
 	}
 }
+
+func TestTwoBotsDetectionRadiusFogOfWar(t *testing.T) {
+	_, server, wsURL := setupIntegrationServer(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	tok1 := makeToken(t, "p-fog-1", "Navigator")
+	tok2 := makeToken(t, "p-fog-2", "Smuggler")
+
+	bot1, err := testkit.NewBot(ctx, wsURL, tok1)
+	if err != nil {
+		t.Fatalf("failed to create bot 1: %v", err)
+	}
+	defer bot1.Close()
+
+	bot2, err := testkit.NewBot(ctx, wsURL, tok2)
+	if err != nil {
+		t.Fatalf("failed to create bot 2: %v", err)
+	}
+	defer bot2.Close()
+
+	simMgr := server.SimManager()
+	world := simMgr.World()
+	grid := simMgr.Grid()
+
+	e1, ok1 := world.GetEntity(bot1.ShipID)
+	e2, ok2 := world.GetEntity(bot2.ShipID)
+	if !ok1 || !ok2 {
+		t.Fatalf("ships not found in world: e1=%v, e2=%v", ok1, ok2)
+	}
+	ship1 := e1.(*sim.ShipEntity)
+	ship2 := e2.(*sim.ShipEntity)
+
+	// 1. Position bot1 at (2000, 2000) and bot2 at (3000, 2000) -> dist = 1000 > 500 (DetectionRadius)
+	ship1.SetPos(2000.0, 2000.0)
+	grid.Update(ship1.ID(), 2000.0, 2000.0)
+
+	ship2.SetPos(3000.0, 2000.0)
+	grid.Update(ship2.ID(), 3000.0, 2000.0)
+
+	// Drain queued spawn ticks until server snapshot reflects (2000, 2000)
+	var snap1 *protocol.MsgWorldSnapshotPayload
+	for i := 0; i < 10; i++ {
+		bot1.Seq++
+		_ = bot1.Client.Send(&protocol.CmdInputPayload{Seq: bot1.Seq, Throttle: 0})
+		s, err := bot1.Client.RecvSnapshot(500 * time.Millisecond)
+		if err != nil {
+			t.Fatalf("failed to receive snapshot: %v", err)
+		}
+		if s.Self.X == 2000.0 && s.Self.Z == 2000.0 {
+			snap1 = s
+			break
+		}
+	}
+	if snap1 == nil {
+		t.Fatalf("timed out waiting for bot1 position to sync to (2000, 2000)")
+	}
+
+	// Bot2 should NOT be in bot1 snapshot because dist (1000) > DetectionRadius (500)
+	for _, s := range snap1.Ships {
+		if s.Id == bot2.ShipID {
+			t.Fatalf("bot2 (%d) should be hidden by fog of war at distance 1000", bot2.ShipID)
+		}
+	}
+
+	// 2. Move bot2 to (2300, 2000) -> dist = 300 < 500 (inside DetectionRadius)
+	ship2.SetPos(2300.0, 2000.0)
+	grid.Update(ship2.ID(), 2300.0, 2000.0)
+
+	var snap2 *protocol.MsgWorldSnapshotPayload
+	for i := 0; i < 10; i++ {
+		bot1.Seq++
+		_ = bot1.Client.Send(&protocol.CmdInputPayload{Seq: bot1.Seq, Throttle: 0})
+		s, err := bot1.Client.RecvSnapshot(500 * time.Millisecond)
+		if err != nil {
+			t.Fatalf("failed to receive snapshot: %v", err)
+		}
+		found := false
+		for _, ship := range s.Ships {
+			if ship.Id == bot2.ShipID {
+				found = true
+				break
+			}
+		}
+		if found {
+			snap2 = s
+			break
+		}
+	}
+	if snap2 == nil {
+		t.Fatalf("bot2 (%d) should be visible in snapshot at distance 300 <= 500", bot2.ShipID)
+	}
+}

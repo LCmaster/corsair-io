@@ -1,7 +1,7 @@
 # Minimap & World-Frame Implementation Plan
 
 > **Decisions taken (user: "proceed"):** detection radius stays **500**; the client mirrors the radius as a constant (no wire change); saved centered-frame sessions are **not** preserved.
-> **Progress:** Phases 0-5 complete. Phase 6 pending.
+> **Progress:** Phases 0-6 complete. All phases implemented, verified, and tested.
 
 > **Format:** matches [m1_tasks.md](file:///d:/Workspace/corsair-io/docs/m1_tasks.md) (tandem server/client tracks, strict TDD, one Conventional Commit per phase, author `LCmaster`).
 > **Source of truth:** [implementation_plan.md](file:///d:/Workspace/corsair-io/implementation_plan.md) wins on rule conflicts; this plan only adds a minimap/world-frame addendum.
@@ -96,11 +96,11 @@ flowchart TD
 - [x] **Commit M5:** `feat(client): M-toggle full-world sea chart overlay`
 
 ## Phase 6: Acceptance and docs
-- [ ] M6.1: Extend `docs/playtest.md` with a minimap checklist (north-up, islands visible, fog of war hides distant second client, `M` chart toggles, border correct).
-- [ ] M6.2: Update `ship_movement_spec.md` §9.5 (minimap representation) and `docs/client_m1_tasks.md` with the new phases.
-- [ ] M6.3: Two-client integration test in `server/internal/testkit`: client B outside the detection radius does not appear in A's snapshot, and appears after moving into range.
-- [ ] M6.4: Run `dev.ps1 test:all`, `npm run check`, `npm run lint`; update tags `server-m1` and `client-m1`.
-- [ ] **Commit M6:** `docs(test): minimap playtest checklist and two-client fog-of-war integration test`
+- [x] M6.1: Extend `docs/playtest.md` with a minimap checklist (north-up, islands visible, fog of war hides distant second client, `M` chart toggles, border correct).
+- [x] M6.2: Update `ship_movement_spec.md` §9.5 (minimap representation) and `docs/client_m1_tasks.md` with the new phases.
+- [x] M6.3: Two-client integration test in `server/internal/testkit`: client B outside the detection radius does not appear in A's snapshot, and appears after moving into range.
+- [x] M6.4: Run `dev.ps1 test:all`, `npm run check`, `npm run lint`; update tags `server-m1` and `client-m1`.
+- [x] **Commit M6:** `docs(test): minimap playtest checklist and two-client fog-of-war integration test`
 
 ## 4. Risks and notes
 

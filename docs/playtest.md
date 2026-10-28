@@ -66,6 +66,23 @@ Open two browser windows side-by-side (e.g. Chrome and Firefox, or Chrome regula
 
 ---
 
+### Step 2.5: Minimap, World Chart (`M`) & Fog of War
+- [ ] **North-Up Local Radar:**
+  - Verify minimap in upper-right corner is fixed north-up (`N` indicator at the top).
+  - Verify ship icon in center rotates according to current heading.
+  - Verify nearby islands render as green landmasses, sandbars as dashed yellow shallows, and world border as red perimeter.
+- [ ] **Authoritative Fog of War:**
+  - Vessels beyond detection radius ($500\text{ units}$) do not appear on the minimap or in the 3D viewport.
+  - When closing distance to $< 500\text{ units}$, other vessels appear as red blips on the radar and smoothly interpolate in 3D.
+- [ ] **Full-World Sea Chart Overlay (`M`):**
+  - Press `M`: verify semi-transparent Carta Marina overlay opens over the center of the screen while gameplay continues in real-time.
+  - Verify all islands are displayed with names and dashed docking circles.
+  - Verify player vessel arrow reflects current position and heading in `[0, worldSize]` coordinate space.
+  - Verify aiming and firing continue to work with chart open (`pointer-events: none`).
+  - Press `M` again: chart closes smoothly.
+
+---
+
 ### Step 3: Broadside Aiming & Cannons
 - [ ] **Aim Raycaster & Broadside Cones:** Move mouse pointer across the water.
   - [ ] Port/Starboard beams: Green cone overlays highlight active broadside firing sectors ($\pm 50^\circ$ around $90^\circ$ beam).
