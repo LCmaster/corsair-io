@@ -84,23 +84,27 @@ func (m *Manager) UnregisterClient(shipID uint32) {
 	delete(m.clients, shipID)
 }
 
-// P99TickDuration computes the 99th percentile of recorded tick execution durations.
+// P99TickDuration computes the 99th percentile of recorded tick execution durations,
+// excluding initial initialization/warmup ticks.
 func (m *Manager) P99TickDuration() time.Duration {
 	m.tickDurationMu.RLock()
 	defer m.tickDurationMu.RUnlock()
 
 	n := len(m.tickDurations)
-	if n == 0 {
+	if n < 5 {
 		return 0
 	}
 
+	durations := m.tickDurations[3:]
+	n = len(durations)
+
 	cpy := make([]time.Duration, n)
-	copy(cpy, m.tickDurations)
+	copy(cpy, durations)
 	sort.Slice(cpy, func(i, j int) bool {
 		return cpy[i] < cpy[j]
 	})
 
-	idx := int(float64(n) * 0.99)
+	idx := int(float64(n-1) * 0.99)
 	if idx >= n {
 		idx = n - 1
 	}

@@ -41,10 +41,18 @@ Open two browser windows side-by-side (e.g. Chrome and Firefox, or Chrome regula
 ---
 
 ### Step 2: Sloop Kinematics & Controls (Window 1)
-- [ ] **Throttle Forward (`W`):** Press `W`. Throttle engages, vessel accelerates smoothly up to 25.0 knots top speed. Speedometer updates.
-- [ ] **Steering (`A` / `D`):** Steer left/right while at full speed. Turn rate operates smoothly up to $1.2\text{ rad/s}$.
-- [ ] **Stationary Rudder Check:** Release `W` and allow drag to decelerate ship to 0.0 knots. Press `A` or `D`. Vessel does not turn while stationary (speed-scaled rudder).
-- [ ] **Reverse (`S`):** Press `S`. Vessel reverses up to 25% max speed (6.25 knots).
+- [ ] **Stepped Sail Notches (`W` / `S`):**
+  - Tap `W` once: shifts from Furled ($0.0\text{ knots}$) to **Battle Sails** ($15.0\text{ knots}$, green badge). Speedometer updates.
+  - Tap `W` again: shifts to **Full Sails** ($25.0\text{ knots}$, amber badge). Vessel cruises continuously without needing to hold `W`.
+  - Tap `S`: steps down through Battle Sails $\rightarrow$ Furled (coasting) $\rightarrow$ **Backing Sails** ($-6.25\text{ knots}$ reverse, red badge).
+- [ ] **Arcade Snap-to-Center Rudder (`A` / `D`):**
+  - Hold `A` or `D`: vessel steers smoothly.
+  - Release key: rudder snaps back to center ($0.0$) instantly.
+- [ ] **Stationary Rudder Check:** At $0.0\text{ knots}$ (Furled and stopped), press `A` or `D`. Vessel does not turn while stationary.
+- [ ] **Battle Sails Tactical Turn Advantage:** Compare turning circle at Battle Sails (notch 1) vs Full Sails (notch 2). Verify $+35\%$ faster angular turn rate at Battle Sails.
+- [ ] **Dynamic 3D Hull Heeling & Squat:**
+  - In 3D view, observe the hull rolling outward into sharp turns proportional to rudder and speed.
+  - Observe slight bow squat when shifting to Full Sails.
 - [ ] **Compass Sync:** Observe Compass Rose rotating in sync with ship yaw.
 
 ---

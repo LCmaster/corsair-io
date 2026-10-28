@@ -32,6 +32,10 @@ export class SceneManager {
 	private cameraHeight = 22;
 	private cameraYawOffset = 0; // mouse orbit offset
 
+	// Self ship active control inputs for dynamic visual heeling
+	private selfRudder = 0;
+	private selfThrottle = 0;
+
 	constructor(options: SceneManagerOptions) {
 		this.canvas = options.canvas;
 		this.entityStore = options.entityStore;
@@ -115,6 +119,11 @@ export class SceneManager {
 		this.cameraYawOffset += deltaYaw;
 	}
 
+	setSelfControls(rudder: number, throttle: number): void {
+		this.selfRudder = rudder;
+		this.selfThrottle = throttle;
+	}
+
 	zoomCamera(delta: number): void {
 		this.cameraDistance = THREE.MathUtils.clamp(this.cameraDistance + delta, 20, 90);
 		this.cameraHeight = this.cameraDistance * 0.5;
@@ -156,7 +165,16 @@ export class SceneManager {
 			}
 		}
 
-		this.selfShipMesh.updatePose(targetX, targetZ, targetHeading, elapsed);
+		const speed = selfState?.speed ?? 0;
+		this.selfShipMesh.updatePose(
+			targetX,
+			targetZ,
+			targetHeading,
+			elapsed,
+			this.selfRudder,
+			speed,
+			this.selfThrottle
+		);
 
 		// 3. Update Camera follow
 		const camAngle = targetHeading + Math.PI + this.cameraYawOffset;

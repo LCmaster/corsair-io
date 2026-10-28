@@ -6,10 +6,23 @@
 	}
 
 	let { speed = 0, throttle = 0, rudder = 0 }: Props = $props();
+
+	let sailLabel = $derived.by(() => {
+		switch (throttle) {
+			case 2:
+				return { name: 'Full Sails', color: 'text-amber-400' };
+			case 1:
+				return { name: 'Battle Sails', color: 'text-emerald-400' };
+			case -1:
+				return { name: 'Backing (Rev)', color: 'text-rose-400' };
+			default:
+				return { name: 'Furled (Coast)', color: 'text-slate-400' };
+		}
+	});
 </script>
 
 <div
-	class="bg-slate-900/85 backdrop-blur-md border border-slate-700/60 rounded-xl p-3 shadow-xl flex flex-col items-center min-w-[120px] select-none text-white pointer-events-auto"
+	class="bg-slate-900/85 backdrop-blur-md border border-slate-700/60 rounded-xl p-3 shadow-xl flex flex-col items-center min-w-[130px] select-none text-white pointer-events-auto"
 >
 	<span class="text-[10px] tracking-wider uppercase text-slate-400 font-semibold">Speed</span>
 	<div class="flex items-baseline space-x-1 my-0.5">
@@ -20,13 +33,9 @@
 	<div
 		class="w-full flex justify-between items-center text-[10px] text-slate-400 mt-1 border-t border-slate-800 pt-1"
 	>
-		<span>Throttle:</span>
-		<span
-			class="font-bold tabular-nums"
-			class:text-emerald-400={throttle > 0}
-			class:text-rose-400={throttle < 0}
-		>
-			{throttle > 0 ? '+1' : throttle < 0 ? '-1 (Rev)' : '0 (Neutral)'}
+		<span>Sails:</span>
+		<span class="font-bold {sailLabel.color}">
+			{sailLabel.name}
 		</span>
 	</div>
 

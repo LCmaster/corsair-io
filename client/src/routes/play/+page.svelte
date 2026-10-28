@@ -174,6 +174,7 @@
 			const cmd = inputController.sampleCommand(aim);
 			selfThrottle = cmd.throttle;
 			selfRudder = cmd.rudder;
+			sceneManager?.setSelfControls(cmd.rudder, cmd.throttle);
 
 			const packet = encodeCmdInput({
 				seq: cmd.seq,
@@ -367,9 +368,9 @@
 		<div
 			class="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none hidden sm:flex items-center space-x-3 bg-slate-900/70 backdrop-blur-md px-4 py-1.5 rounded-full border border-slate-800 text-[11px] text-slate-300"
 		>
-			<span><strong class="text-amber-400">W/S</strong> Throttle</span>
+			<span><strong class="text-amber-400">W/S</strong> Sail Notches</span>
 			<span>•</span>
-			<span><strong class="text-amber-400">A/D</strong> Steer</span>
+			<span><strong class="text-amber-400">A/D</strong> Rudder</span>
 			<span>•</span>
 			<span><strong class="text-amber-400">LMB / Space</strong> Broadside</span>
 			<span>•</span>

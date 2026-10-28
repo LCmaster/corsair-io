@@ -56,7 +56,15 @@ export class SloopMesh {
 		this.group.add(bowsprit);
 	}
 
-	updatePose(x: number, z: number, heading: number, waveTime: number): void {
+	updatePose(
+		x: number,
+		z: number,
+		heading: number,
+		waveTime: number,
+		rudder = 0,
+		speed = 0,
+		throttle = 0
+	): void {
 		// Sample wave height and normal for pitch/roll bobbing
 		const wave = sampleWaveHeight(x, z, waveTime);
 
@@ -73,8 +81,15 @@ export class SloopMesh {
 		const wavePitch = (wave.normal.x * sinH + wave.normal.z * cosH) * 0.35;
 		const waveRoll = (wave.normal.x * cosH - wave.normal.z * sinH) * 0.45;
 
-		this.group.rotateX(-wavePitch);
-		this.group.rotateZ(waveRoll);
+		// Dynamic 3D Hull Heeling (roll outward based on turn rate and speed)
+		const speedRatio = Math.max(0, Math.min(1.0, speed / 25.0));
+		const rollHeel = -rudder * speedRatio * 0.15;
+
+		// Acceleration Squat (pitch bow up on acceleration, down on braking)
+		const pitchSquat = throttle > 0 ? 0.04 : throttle < 0 ? -0.04 : 0.0;
+
+		this.group.rotateX(-wavePitch + pitchSquat);
+		this.group.rotateZ(waveRoll + rollHeel);
 	}
 
 	dispose(): void {
