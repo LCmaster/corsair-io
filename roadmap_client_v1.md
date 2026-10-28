@@ -81,7 +81,7 @@ Rules:
 - [x] Event queue for `cannonFire`, `hookLatch`, `crateCollected` consumed by VFX.
 
 ### C1.2 Input
-- [x] Input mapper: W/S throttle, A/D rudder, `1/2`/`Q` tool switch, click/space fire, `R` repair, `F` dock (docking UI in M3).
+- [x] Input mapper: W/S stepped sail notches (Reverse [-1], Furled [0], Battle [1], Full [2]), A/D arcade snap rudder, `1/2`/`Q` tool switch, click/space fire, `R` repair, `F` dock (docking UI in M3).
 - [x] Sample input at a fixed rate; sequence numbers; send only on change plus periodic keepalive.
 - [x] Test: key combos, focus loss clears inputs, pointer lock handling.
 - [x] Mouse orbit and zoom independent from game input.
@@ -96,6 +96,7 @@ Rules:
 - [x] `SceneManager`: renderer, resize, render loop decoupled from network ticks, quality settings.
 - [x] Ocean: shader plane following the camera with Gerstner-style vertex displacement (visual only), foam, fog, sky.
 - [x] Sloop mesh (procedural low-poly), wake trail, sails; ships sample the *visual* wave function at their 2D position for bob, pitch and roll.
+- [x] Dynamic 3D hull heeling (outward roll on turns based on speed and rudder) and acceleration squat pitch.
 - [x] Island, sandbar visuals (turquoise shallows), docking radius ring when near.
 - [x] Orbit camera with smoothing and collision-free zoom limits.
 - [x] Object pooling for projectiles and VFX.

@@ -81,9 +81,12 @@ Design rules that apply everywhere:
 
 ### S1.2 Sloop kinematics (TDD)
 - [x] Test: throttle accelerates to max speed; drag decays; reverse is slower.
+- [x] Test: stepped sail notches (Full [2], Battle [1], Furled [0], Backing [-1]) per `docs/ship_movement_spec.md`.
+- [x] Test: Battle Sails (notch 1) +35% tactical angular turn rate bonus over Full Sails.
 - [x] Test: turn rate scales with speed; zero turn at rest.
+- [x] Test: centrifugal keel slip (lateral drift decay) during high-speed turns.
 - [x] Test: determinism: same inputs and ticks → same state.
-- [x] Circle–circle ship collision with separation and velocity damping.
+- [x] Circle–circle ship collision with separation and 40% velocity damping.
 - [x] Island hard boundary push-out; world-bounds clamp.
 - [x] Sandbars: speed modifier by draft (Sloop 100%).
 - [x] Flat 2D model only; no wave height anywhere in this package.

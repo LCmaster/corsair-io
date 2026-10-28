@@ -35,6 +35,7 @@
 | D13 | Hook scope | Crates and chests only, never ships. Range 180, reel 0.5s, cooldown 3s, crate despawn 120s. Earliest server-tick claim wins; a claimed crate cannot be claimed again. |
 | D14 | Helmsman | Captain may delegate the helm. See §4.3. |
 | D15 | Ocean physics | Gameplay is a **2D planar simulation**. 3D waves, pitch, and roll are visual only. |
+| D16 | Ship movement | Stepped sail notches (Full [2], Battle [1], Furled [0], Backing [-1]), arcade snap rudder, Battle Sails +35% turn rate bonus, centrifugal keel slip drift, and stationary-only docking. See `docs/ship_movement_spec.md`. |
 
 ---
 
