@@ -130,10 +130,10 @@ flowchart TD
 - [x] **Commit S1.4:** `feat(sim): crate entity, grappling hook state machine and contention resolution`
 
 ### Client Track: C1.4 Hook Presentation & Rope Geometry
-- [ ] **C1.4.1 (Red):** Write unit tests in `client/src/lib/game/rope.test.ts` for rope line vertex generation between ship hook mount and target crate.
-- [ ] **C1.4.2 (Green):** Implement dynamic Three.js rope line renderer in `client/src/lib/game/rope.ts`.
-- [ ] **C1.4.3:** Add hook range circle indicator and crate latch visual feedback.
-- [ ] **Commit C1.4:** `feat(client): grappling hook range indicator, dynamic rope renderer and crate latch VFX`
+- [x] **C1.4.1 (Red):** Write unit tests in `client/src/lib/game/rope.test.ts` for rope line vertex generation between ship hook mount and target crate.
+- [x] **C1.4.2 (Green):** Implement dynamic Three.js rope line renderer in `client/src/lib/game/rope.ts`.
+- [x] **C1.4.3:** Add hook range circle indicator and crate latch visual feedback.
+- [x] **Commit C1.4:** `feat(client): grappling hook range indicator, dynamic rope renderer and crate latch VFX`
 
 ---
 

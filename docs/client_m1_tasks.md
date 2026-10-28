@@ -29,10 +29,10 @@
 - [x] **Commit C1.3:** `feat(client): broadside cone overlays, landing reticle, cannonball pooling and splash VFX`
 
 ## Phase C1.4: Grappling Hook Presentation & Rope Geometry (TDD)
-- [ ] C1.4.1 (Red): Dynamic rope vertex generation tests (`client/src/lib/game/rope.test.ts`)
-- [ ] C1.4.2 (Green): Implement dynamic Three.js rope renderer (`client/src/lib/game/rope.ts`)
-- [ ] C1.4.3: Implement hook range circle indicator and crate latch visual feedback
-- [ ] **Commit C1.4:** `feat(client): grappling hook range indicator, dynamic rope renderer and crate latch VFX`
+- [x] C1.4.1 (Red): Dynamic rope vertex generation tests (`client/src/lib/game/rope.test.ts`)
+- [x] C1.4.2 (Green): Implement dynamic Three.js rope renderer (`client/src/lib/game/rope.ts`)
+- [x] C1.4.3: Implement hook range circle indicator and crate latch visual feedback
+- [x] **Commit C1.4:** `feat(client): grappling hook range indicator, dynamic rope renderer and crate latch VFX`
 
 ## Phase C1.5: Three.js Viewport, Ocean & Sloop Rendering
 - [ ] C1.5.1: Implement `SceneManager` (`client/src/lib/game/scene/SceneManager.ts`) with requestAnimationFrame decoupled loop
