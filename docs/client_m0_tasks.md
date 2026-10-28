@@ -47,11 +47,11 @@ Fine-grained breakdown of **Client Milestone 0** from [roadmap_client_v1.md](../
 ## Phase B — Protocol Codec & Binary Wire Format (TDD)
 
 ### B1. Binary Reader & Writer Helpers (DataView)
-- [ ] B1.1 **Red:** Unit tests in `client/src/lib/network/binary.test.ts` for little-endian reading/writing of `u8`, `u16`, `u32`, `i8`, `f32`.
-- [ ] B1.2 **Red:** Test string readers with length prefix and bounds checking (`ErrTruncated`, `ErrOversize`).
-- [ ] B1.3 **Green:** Implement `client/src/lib/network/reader.ts` and `writer.ts` using `DataView` and `ArrayBuffer`.
-- [ ] B1.4 **Red/Green:** Test non-finite float rejection (`NaN`, `±Infinity` in `f32`).
-- [ ] B1.5 Commit: `feat(client): little-endian binary reader and writer helpers`.
+- [x] B1.1 **Red:** Unit tests in `client/src/lib/network/binary.test.ts` for little-endian reading/writing of `u8`, `u16`, `u32`, `i8`, `f32`.
+- [x] B1.2 **Red:** Test string readers with length prefix and bounds checking (`ErrTruncated`, `ErrOversize`).
+- [x] B1.3 **Green:** Implement `client/src/lib/network/reader.ts` and `writer.ts` using `DataView` and `ArrayBuffer`.
+- [x] B1.4 **Red/Green:** Test non-finite float rejection (`NaN`, `±Infinity` in `f32`).
+- [x] B1.5 Commit: `feat(client): little-endian binary reader and writer helpers`.
 
 ### B2. Client Message Encoders (Client → Server)
 - [ ] B2.1 **Red:** Test `CmdAuth` (0x00) encoding (`protocolVersion: u16`, `token: string`).
