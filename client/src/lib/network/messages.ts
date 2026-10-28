@@ -132,3 +132,4 @@ export function encodeCmdSocial(payload: CmdSocialPayload): ArrayBuffer {
 	writer.writeBytes(fixed);
 	return writer.toBuffer();
 }
+

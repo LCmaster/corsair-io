@@ -33,36 +33,36 @@ Design rules that apply everywhere:
 **Outcome:** a server that builds, passes CI, answers `/api/health`, loads and validates a session config, and decodes packets safely.
 
 ### S0.1 Repo & tooling
-- [ ] `git init`, `.gitignore` (binaries, `*.db*`, `data/`, logs), conventional commits.
-- [ ] `server/go.mod`, pinned Go version, `gofmt`/`go vet`/`staticcheck` in CI.
-- [ ] Makefile or `dev.ps1` targets: `test`, `lint`, `run`, `build`.
-- [ ] `cmd/server/main.go` with flags: `-config`, `-addr`, `-log-level`.
-- [ ] Graceful shutdown on SIGINT/SIGTERM.
-- [ ] `/api/health` (status, version, protocol version, uptime).
+- [x] `git init`, `.gitignore` (binaries, `*.db*`, `data/`, logs), conventional commits.
+- [x] `server/go.mod`, pinned Go version, `gofmt`/`go vet`/`staticcheck` in CI.
+- [x] Makefile or `dev.ps1` targets: `test`, `lint`, `run`, `build`.
+- [x] `cmd/server/main.go` with flags: `-config`, `-addr`, `-log-level`.
+- [x] Graceful shutdown on SIGINT/SIGTERM.
+- [x] `/api/health` (status, version, protocol version, uptime).
 
 ### S0.2 Protocol (TDD)
-- [ ] Test: round-trip for every opcode in v3 §5 with fixed byte fixtures.
-- [ ] Test: `CmdPortAction` is exactly 9 bytes; `CmdInput` 15; `CmdSocial` 14.
-- [ ] Test: rejects truncated packets, unknown opcodes, invalid enum values, oversize strings, wrong protocol version.
-- [ ] Fuzz target for the decoder (`go test -fuzz`) with a corpus of malformed packets.
-- [ ] Export fixtures to `docs/fixtures/*.hex` so the client tests the same bytes.
-- [ ] Implement `codec.go` using `encoding/binary` with explicit size checks and no panics on bad input.
+- [x] Test: round-trip for every opcode in v3 §5 with fixed byte fixtures.
+- [x] Test: `CmdPortAction` is exactly 9 bytes; `CmdInput` 15; `CmdSocial` 14.
+- [x] Test: rejects truncated packets, unknown opcodes, invalid enum values, oversize strings, wrong protocol version.
+- [x] Fuzz target for the decoder (`go test -fuzz`) with a corpus of malformed packets.
+- [x] Export fixtures to `docs/fixtures/*.hex` so the client tests the same bytes.
+- [x] Implement `codec.go` using `encoding/binary` with explicit size checks and no panics on bad input.
 
 ### S0.3 Session config (TDD)
-- [ ] Schema: islands (id, name, x, z, radius, dockRadius), sandbars, commodities, per-island price matrix, bank cap, shipwreck interval, spawn rules.
-- [ ] Test: valid config loads; invalid configs return precise errors (overlapping islands, duplicate IDs, missing price for a catalogued item, price ≤ 0, island outside world bounds).
-- [ ] Compute **floor price per commodity** (minimum across islands) at load; test determinism.
-- [ ] Reject a commodity that no island trades.
-- [ ] CLI overrides (`-bank-cap`, etc.) with tests for precedence: flag > file > default.
-- [ ] Fallback generator for pirate-lore islands (seeded, deterministic for tests).
-- [ ] `server/config/session.example.json`.
-- [ ] Expose validation as an HTTP endpoint `POST /api/config/validate` (used by the client editor). Same code path as startup validation.
-- [ ] `GET /api/config/current` for the editor to preload the active config.
+- [x] Schema: islands (id, name, x, z, radius, dockRadius), sandbars, commodities, per-island price matrix, bank cap, shipwreck interval, spawn rules.
+- [x] Test: valid config loads; invalid configs return precise errors (overlapping islands, duplicate IDs, missing price for a catalogued item, price ≤ 0, island outside world bounds).
+- [x] Compute **floor price per commodity** (minimum across islands) at load; test determinism.
+- [x] Reject a commodity that no island trades.
+- [x] CLI overrides (`-bank-cap`, etc.) with tests for precedence: flag > file > default.
+- [x] Fallback generator for pirate-lore islands (seeded, deterministic for tests).
+- [x] `server/config/session.example.json`.
+- [x] Expose validation as an HTTP endpoint `POST /api/config/validate` (used by the client editor). Same code path as startup validation.
+- [x] `GET /api/config/current` for the editor to preload the active config.
 
 ### S0.4 WebSocket skeleton
-- [ ] `/ws` upgrade, `CmdAuth` first-message handshake with short-lived guest token (no token in URL).
-- [ ] Connection limits, read size limit, ping/pong, write deadlines.
-- [ ] Test: connection without auth within N seconds is closed; oversized first frame is closed.
+- [x] `/ws` upgrade, `CmdAuth` first-message handshake with short-lived guest token (no token in URL).
+- [x] Connection limits, read size limit, ping/pong, write deadlines.
+- [x] Test: connection without auth within N seconds is closed; oversized first frame is closed.
 
 **Gate:** CI green on a clean checkout; fuzz target runs 60s without crashes; config validation test matrix passes.
 **Contract for client:** protocol spec + hex fixtures, `/api/config/validate`, `/api/config/current`, guest token endpoint, `/api/health`.

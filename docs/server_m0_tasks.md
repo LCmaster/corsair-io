@@ -223,21 +223,21 @@ For each rule: **Red** (a bad config fixture and the exact error), **Green**.
 
 ## Phase G — M0 Wrap-Up
 
-- [ ] G1. Write `docs/game-rules.md`: condense plan §2 and §4 into a versioned rules reference (decisions D1–D15).
-- [ ] G2. Finish `docs/protocol.md` with the close codes, limits and fixture instructions.
-- [ ] G3. Add a `Dockerfile` (multi-stage: Go build → minimal runtime) and `docker-compose.yml` with a `/data` volume and the env vars.
-- [ ] G4. Test: `docker compose up` and `curl /api/health` return OK; container stops cleanly on `docker stop`.
-- [ ] G5. Update `README.md` Getting Started with real commands (`dev.ps1 test`, `dev.ps1 run`).
-- [ ] G6. Verify from a clean clone: run documented steps; fix anything undocumented.
-- [ ] G7. Run the 60s fuzz again and the full test suite with `-race`.
-- [ ] G8. Tick all M0 boxes in `roadmap_server_v1.md`; tag `server-m0`.
+- [x] G1. Write `docs/game-rules.md`: condense plan §2 and §4 into a versioned rules reference (decisions D1–D15).
+- [x] G2. Finish `docs/protocol.md` with the close codes, limits and fixture instructions.
+- [x] G3. Add a `Dockerfile` (multi-stage: Go build → minimal runtime) and `docker-compose.yml` with a `/data` volume and the env vars.
+- [x] G4. Test: `docker compose up` and `curl /api/health` return OK; container stops cleanly on `docker stop`.
+- [x] G5. Update `README.md` Getting Started with real commands (`dev.ps1 test`, `dev.ps1 run`).
+- [x] G6. Verify from a clean clone: run documented steps; fix anything undocumented.
+- [x] G7. Run the 60s fuzz again and the full test suite with `-race`.
+- [x] G8. Tick all M0 boxes in `roadmap_server_v1.md`; tag `server-m0`.
 
 ### M0 exit gate
-- [ ] CI green on a clean checkout.
-- [ ] Fuzzing runs 60s with no failures.
-- [ ] Config validation matrix passes (every rule D2.x has a test).
-- [ ] Handshake tests pass over a real WebSocket.
-- [ ] `docs/fixtures/` is committed and up to date.
+- [x] CI green on a clean checkout.
+- [x] Fuzzing runs 60s with no failures.
+- [x] Config validation matrix passes (every rule D2.x has a test).
+- [x] Handshake tests pass over a real WebSocket.
+- [x] `docs/fixtures/` is committed and up to date.
 
 ---
 

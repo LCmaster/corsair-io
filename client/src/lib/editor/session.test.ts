@@ -25,3 +25,4 @@ describe('Editor session logic', () => {
 		expect(overlaps[0].islandB.id).toBe(2);
 	});
 });
+

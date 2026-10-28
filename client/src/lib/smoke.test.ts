@@ -6,3 +6,4 @@ describe('client test environment sanity', () => {
 		expect(typeof window).toBe('undefined'); // Node test environment for fast logic tests
 	});
 });
+

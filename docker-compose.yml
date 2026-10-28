@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  corsair-server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: corsair-server
+    ports:
+      - "8080:8080"
+    environment:
+      - CORSAIR_ADDR=:8080
+      - CORSAIR_LOG_LEVEL=info
+      - CORSAIR_CONFIG=/app/config/session.json
+      - CORSAIR_TOKEN_SECRET=corsair-docker-compose-secret-key-32b
+    volumes:
+      - corsair_data:/data
+    restart: unless-stopped
+
+volumes:
+  corsair_data:

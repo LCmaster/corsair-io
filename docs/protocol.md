@@ -127,4 +127,13 @@ Client                              Server
   | =======> Client Controls =======> | (CmdInput)
 ```
 
+---
+
+## 6. Binary Fixtures & Cross-Language Testing
+
+Hex fixtures are stored under `docs/fixtures/` and verified across both Go (`server/internal/protocol/fixtures_test.go`) and TypeScript (`client/src/lib/network/fixtures.test.ts`).
+
+- `cmd_port_action.hex`: Validates little-endian decoding of `CmdPortAction` (`0x02`, action `0x01` BuyCargo, itemId `3`, quantity `20`).
+
+
 

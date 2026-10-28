@@ -100,3 +100,13 @@ Prerequisites: Node.js 20+ and npm.
 # Run both server (Go) and client (Vitest) test suites
 .\dev.ps1 test:all
 ```
+
+## Docker Deployment
+
+```powershell
+# Build and run server via docker compose
+docker compose up -d --build
+
+# Verify health
+curl http://localhost:8080/api/health
+```
