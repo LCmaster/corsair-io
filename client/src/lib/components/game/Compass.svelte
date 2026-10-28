@@ -36,7 +36,7 @@
 
 	<!-- Compass needle graphic -->
 	<div class="relative w-12 h-12 mt-1 flex items-center justify-center">
-		<svg viewBox="-24 -24 48 48" class="w-12 h-12">
+		<svg viewBox="-24 -24 48 48" width="48" height="48" class="w-12 h-12">
 			<!-- Outer dial -->
 			<circle cx="0" cy="0" r="22" fill="none" stroke="#334155" stroke-width="2" />
 			<!-- Needle pointing North -->

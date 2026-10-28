@@ -41,7 +41,7 @@
 	class="bg-slate-900/90 backdrop-blur-md border border-slate-700/60 rounded-full p-1 shadow-2xl overflow-hidden pointer-events-auto select-none"
 	style="width: {size}px; height: {size}px;"
 >
-	<svg viewBox="0 0 {size} {size}" class="w-full h-full">
+	<svg viewBox="0 0 {size} {size}" width={size} height={size} class="w-full h-full">
 		<!-- Radar background & rings -->
 		<circle cx={half} cy={half} r={half - 2} fill="#0a192f" stroke="#1e293b" stroke-width="2" />
 		<circle

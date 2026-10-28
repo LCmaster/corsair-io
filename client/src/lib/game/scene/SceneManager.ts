@@ -40,13 +40,16 @@ export class SceneManager {
 		this.canvas = options.canvas;
 		this.entityStore = options.entityStore;
 
+		const width = this.canvas.clientWidth || window.innerWidth || 800;
+		const height = this.canvas.clientHeight || window.innerHeight || 600;
+
 		// 1. Renderer setup
 		this.renderer = new THREE.WebGLRenderer({
 			canvas: this.canvas,
 			antialias: true,
 			powerPreference: 'high-performance'
 		});
-		this.renderer.setSize(this.canvas.clientWidth, this.canvas.clientHeight, false);
+		this.renderer.setSize(width, height, false);
 		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 		this.renderer.shadowMap.enabled = true;
 		this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -57,12 +60,7 @@ export class SceneManager {
 		this.scene.fog = new THREE.FogExp2(0x87ceeb, 0.0012);
 
 		// 3. Camera
-		this.camera = new THREE.PerspectiveCamera(
-			55,
-			this.canvas.clientWidth / this.canvas.clientHeight,
-			0.5,
-			2500
-		);
+		this.camera = new THREE.PerspectiveCamera(55, width / height, 0.5, 2500);
 
 		// 4. Lighting
 		const ambient = new THREE.AmbientLight(0xffffff, 0.65);

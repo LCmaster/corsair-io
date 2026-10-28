@@ -257,11 +257,15 @@
 	<title>Play Corsair.io — Authoritative 3D Naval Combat</title>
 </svelte:head>
 
-<div class="relative w-screen h-screen overflow-hidden bg-slate-950 font-sans select-none">
+<div
+	class="relative w-screen h-screen overflow-hidden bg-slate-950 font-sans select-none"
+	style="width: 100vw; height: 100vh; position: relative; overflow: hidden;"
+>
 	<!-- Canvas Viewport -->
 	<canvas
 		bind:this={canvas}
 		class="w-full h-full block touch-none"
+		style="width: 100%; height: 100%; display: block;"
 		onclick={triggerFire}
 		oncontextmenu={(e) => {
 			e.preventDefault();
