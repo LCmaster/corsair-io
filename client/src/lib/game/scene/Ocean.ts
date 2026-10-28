@@ -49,9 +49,14 @@ export function sampleWaveHeight(x: number, z: number, time: number): WaveSample
 export class Ocean {
 	public readonly mesh: THREE.Mesh;
 	private readonly material: THREE.ShaderMaterial;
+	private readonly size: number;
+	private readonly segments: number;
 
-	constructor(size = 3000) {
-		const geometry = new THREE.PlaneGeometry(size, size, 128, 128);
+	constructor(size = 6000, segments = 150) {
+		this.size = size;
+		this.segments = segments;
+
+		const geometry = new THREE.PlaneGeometry(size, size, segments, segments);
 		geometry.rotateX(-Math.PI / 2);
 
 		this.material = new THREE.ShaderMaterial({
@@ -59,7 +64,9 @@ export class Ocean {
 				uTime: { value: 0 },
 				uDeepColor: { value: new THREE.Color(0x061e38) },
 				uShallowColor: { value: new THREE.Color(0x136b8a) },
-				uFoamColor: { value: new THREE.Color(0x8ee3ff) }
+				uFoamColor: { value: new THREE.Color(0x8ee3ff) },
+				uFogColor: { value: new THREE.Color(0x87ceeb) },
+				uFogDensity: { value: 0.00085 }
 			},
 			vertexShader: `
 				uniform float uTime;
@@ -67,21 +74,22 @@ export class Ocean {
 				varying float vElevation;
 
 				void main() {
-					vec3 pos = position;
+					// Transform vertex into world space first
+					vec4 worldPosition = modelMatrix * vec4(position, 1.0);
 					
-					float k1 = 6.28318 / 35.0;
-					float phase1 = k1 * (0.8 * pos.x + 0.6 * pos.z) + 1.2 * uTime;
+					// Gerstner wave displacement based on world coordinates (stays fixed in world space)
+					float k1 = 6.2831853 / 35.0;
+					float phase1 = k1 * (0.8 * worldPosition.x + 0.6 * worldPosition.z) + 1.2 * uTime;
 					float h1 = 1.2 * sin(phase1);
 
-					float k2 = 6.28318 / 18.0;
-					float phase2 = k2 * (-0.5 * pos.x + 0.866 * pos.z) + 1.8 * uTime;
+					float k2 = 6.2831853 / 18.0;
+					float phase2 = k2 * (-0.5 * worldPosition.x + 0.866 * worldPosition.z) + 1.8 * uTime;
 					float h2 = 0.6 * sin(phase2);
 
-					pos.y = h1 + h2;
-					vElevation = pos.y;
-
-					vec4 worldPosition = modelMatrix * vec4(pos, 1.0);
+					worldPosition.y = h1 + h2;
+					vElevation = worldPosition.y;
 					vWorldPos = worldPosition.xyz;
+
 					gl_Position = projectionMatrix * viewMatrix * worldPosition;
 				}
 			`,
@@ -89,6 +97,8 @@ export class Ocean {
 				uniform vec3 uDeepColor;
 				uniform vec3 uShallowColor;
 				uniform vec3 uFoamColor;
+				uniform vec3 uFogColor;
+				uniform float uFogDensity;
 				varying vec3 vWorldPos;
 				varying float vElevation;
 
@@ -102,17 +112,29 @@ export class Ocean {
 						waterColor = mix(waterColor, uFoamColor, foam * 0.7);
 					}
 
-					gl_FragColor = vec4(waterColor, 0.92);
+					// Atmospheric horizon fog blending (seamlessly fades ocean into sky)
+					float dist = length(vWorldPos - cameraPosition);
+					float fogFactor = 1.0 - exp(-pow(uFogDensity * dist, 2.0));
+					fogFactor = clamp(fogFactor, 0.0, 1.0);
+
+					vec3 finalColor = mix(waterColor, uFogColor, fogFactor);
+
+					gl_FragColor = vec4(finalColor, 1.0);
 				}
-			`,
-			transparent: true
+			`
 		});
 
 		this.mesh = new THREE.Mesh(geometry, this.material);
 	}
 
-	update(time: number): void {
+	update(time: number, centerX = 0, centerZ = 0): void {
 		this.material.uniforms.uTime.value = time;
+
+		// Snap mesh position to vertex grid spacing to prevent vertex swimming
+		const gridStep = this.size / this.segments;
+		const snappedX = Math.floor(centerX / gridStep) * gridStep;
+		const snappedZ = Math.floor(centerZ / gridStep) * gridStep;
+		this.mesh.position.set(snappedX, 0, snappedZ);
 	}
 
 	dispose(): void {

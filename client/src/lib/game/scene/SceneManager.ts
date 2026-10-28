@@ -65,10 +65,10 @@ export class SceneManager {
 		// 2. Scene & Fog
 		this.scene = new THREE.Scene();
 		this.scene.background = new THREE.Color(0x87ceeb); // Caribbean sky
-		this.scene.fog = new THREE.FogExp2(0x87ceeb, 0.0012);
+		this.scene.fog = new THREE.FogExp2(0x87ceeb, 0.00085);
 
 		// 3. Camera
-		this.camera = new THREE.PerspectiveCamera(55, width / height, 0.5, 2500);
+		this.camera = new THREE.PerspectiveCamera(55, width / height, 0.5, 3500);
 
 		// 4. Lighting
 		const ambient = new THREE.AmbientLight(0xffffff, 0.65);
@@ -80,7 +80,7 @@ export class SceneManager {
 		this.scene.add(sun);
 
 		// 5. Ocean & Perimeter Buoys
-		this.ocean = new Ocean(4000);
+		this.ocean = new Ocean(6000, 150);
 		this.scene.add(this.ocean.mesh);
 
 		this.buoyPerimeter = new BuoyPerimeter({
@@ -151,7 +151,6 @@ export class SceneManager {
 
 	private render(): void {
 		const elapsed = this.clock.getElapsedTime();
-		this.ocean.update(elapsed);
 
 		// 1. Sample interpolated poses for remote ships (~100ms in past)
 		const nowMs = performance.now();
@@ -198,11 +197,14 @@ export class SceneManager {
 		this.camera.position.set(camX, camY, camZ);
 		this.camera.lookAt(targetX, this.selfShipMesh.group.position.y + 4, targetZ);
 
+		// Update infinite ocean mesh center around camera with grid-snapped alignment
+		this.ocean.update(elapsed, camX, camZ);
+
 		// 4. Update Remote Ships
 		const activeRemoteIds = new Set<number>();
 		if (sampled) {
 			for (const shipPose of sampled.ships) {
-				if (selfState && shipPose.id === selfState.controlledShipId) {
+				if (selfState && shipPose.id === selfState.shipId) {
 					continue;
 				}
 
