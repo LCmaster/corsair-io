@@ -1,0 +1,62 @@
+param (
+    [Parameter(Position = 0)]
+    [ValidateSet("test", "lint", "build", "run")]
+    [string]$Command = "build",
+
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]]$RemainingArgs
+)
+
+$ErrorActionPreference = "Stop"
+$RootDir = $PSScriptRoot
+$ServerDir = Join-Path $RootDir "server"
+
+switch ($Command) {
+    "test" {
+        Write-Host "==> Running server tests..." -ForegroundColor Cyan
+        Push-Location $ServerDir
+        try {
+            $hasGcc = (Get-Command gcc -ErrorAction SilentlyContinue) -ne $null
+            if ($hasGcc -and $env:CGO_ENABLED -ne "0") {
+                go test ./... -race -count=1
+            } else {
+                go test ./... -count=1
+            }
+        } finally {
+            Pop-Location
+        }
+    }
+    "lint" {
+        Write-Host "==> Running format and vet checks..." -ForegroundColor Cyan
+        Push-Location $ServerDir
+        try {
+            $unformatted = gofmt -l .
+            if ($unformatted) {
+                Write-Error "Files need formatting:`n$unformatted"
+                exit 1
+            }
+            go vet ./...
+            Write-Host "All lint checks passed." -ForegroundColor Green
+        } finally {
+            Pop-Location
+        }
+    }
+    "build" {
+        Write-Host "==> Building server binary..." -ForegroundColor Cyan
+        Push-Location $ServerDir
+        try {
+            if (-not (Test-Path "bin")) {
+                New-Item -ItemType Directory -Path "bin" | Out-Null
+            }
+            go build -ldflags "-X github.com/corsair-io/server/internal/version.Version=dev -X github.com/corsair-io/server/internal/version.Commit=$(git rev-parse --short HEAD 2>$null)" -o bin/corsair-server.exe ./cmd/server
+            Write-Host "Built: server/bin/corsair-server.exe" -ForegroundColor Green
+        } finally {
+            Pop-Location
+        }
+    }
+    "run" {
+        & "$PSScriptRoot\dev.ps1" build
+        Write-Host "==> Running server..." -ForegroundColor Cyan
+        & "$ServerDir\bin\corsair-server.exe" @RemainingArgs
+    }
+}
