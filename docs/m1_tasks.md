@@ -140,14 +140,14 @@ flowchart TD
 ## Phase 5: Spatial Grid (AOI), Broadcast & Three.js Viewport
 
 ### Server Track: S1.5 Spatial Grid (AOI) & Snapshot Broadcast
-- [ ] **S1.5.1 (Red):** Write unit tests and benchmarks in `server/internal/sim/grid_test.go` for 2D spatial hash grid: insertion, updates, removals, and radius queries across cell borders.
-- [ ] **S1.5.2 (Green):** Implement `SpatialGrid` in `server/internal/sim/grid.go`.
-- [ ] **S1.5.3 (Red):** Write unit tests in `server/internal/sim/snapshot_builder_test.go`:
+- [x] **S1.5.1 (Red):** Write unit tests and benchmarks in `server/internal/sim/grid_test.go` for 2D spatial hash grid: insertion, updates, removals, and radius queries across cell borders.
+- [x] **S1.5.2 (Green):** Implement `SpatialGrid` in `server/internal/sim/grid.go`.
+- [x] **S1.5.3 (Red):** Write unit tests in `server/internal/sim/snapshot_builder_test.go`:
   - Verifies entities outside client AOI radius (500 units) are excluded from `MsgWorldSnapshot`.
   - Verifies `ackInputSeq`, self state (gold, wood, cooldowns), and nearby entities are properly packaged.
-- [ ] **S1.5.4 (Green):** Implement `SnapshotBuilder` in `server/internal/sim/snapshot_builder.go`.
-- [ ] **S1.5.5:** Connect `SnapshotBuilder` to 20 Hz tick loop and WebSocket connection broadcast.
-- [ ] **Commit S1.5:** `feat(sim): spatial hash grid AOI, snapshot builder and 20 Hz WebSocket broadcaster`
+- [x] **S1.5.4 (Green):** Implement `SnapshotBuilder` in `server/internal/sim/snapshot_builder.go`.
+- [x] **S1.5.5:** Connect `SnapshotBuilder` to 20 Hz tick loop and WebSocket connection broadcast in `server/internal/sim/manager.go`.
+- [x] **Commit S1.5:** `feat(sim): spatial hash grid AOI, snapshot builder and 20 Hz WebSocket broadcaster`
 
 ### Client Track: C1.5 Three.js Scene, Ocean & Sloop Rendering
 - [ ] **C1.5.1:** Create `SceneManager` (`client/src/lib/game/scene/SceneManager.ts`): WebGLRenderer, requestAnimationFrame render loop decoupled from network ticks, resize observer.

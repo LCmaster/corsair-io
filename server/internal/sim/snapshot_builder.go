@@ -1,0 +1,95 @@
+package sim
+
+import (
+	"github.com/LCmaster/corsair-io/server/internal/protocol"
+)
+
+// SnapshotBuilder constructs per-client MsgWorldSnapshot payloads based on AOI.
+type SnapshotBuilder struct {
+	grid      *SpatialGrid
+	aoiRadius float32
+}
+
+// NewSnapshotBuilder creates a SnapshotBuilder with the given spatial grid and AOI query radius.
+func NewSnapshotBuilder(grid *SpatialGrid, aoiRadius float32) *SnapshotBuilder {
+	if aoiRadius <= 0 {
+		aoiRadius = 500.0
+	}
+	return &SnapshotBuilder{
+		grid:      grid,
+		aoiRadius: aoiRadius,
+	}
+}
+
+// BuildSnapshot constructs a MsgWorldSnapshotPayload tailored for the given player's ship.
+func (b *SnapshotBuilder) BuildSnapshot(world *World, self *ShipEntity, tick uint32) *protocol.MsgWorldSnapshotPayload {
+	// Query nearby entity IDs in AOI radius
+	nearbyIDs := b.grid.QueryRadius(self.X(), self.Z(), b.aoiRadius)
+	idSet := make(map[uint32]struct{}, len(nearbyIDs))
+	for _, id := range nearbyIDs {
+		idSet[id] = struct{}{}
+	}
+
+	snap := &protocol.MsgWorldSnapshotPayload{
+		ServerTick: tick,
+		Self: protocol.SelfStateSnapshot{
+			ShipId:    self.ID(),
+			X:         self.X(),
+			Z:         self.Z(),
+			Yaw:       self.Heading(),
+			Speed:     self.Speed(),
+			Health:    200,
+			MaxHealth: 200,
+			Wood:      self.Wood(),
+			Gold:      self.Gold(),
+			Flags:     0,
+		},
+	}
+
+	// Filter other ships in AOI
+	for _, s := range world.Ships() {
+		if s.ID() == self.ID() {
+			continue // self is in SelfState
+		}
+		if _, inAOI := idSet[s.ID()]; inAOI {
+			snap.Ships = append(snap.Ships, protocol.ShipSnapshot{
+				Id:        s.ID(),
+				X:         s.X(),
+				Z:         s.Z(),
+				Yaw:       s.Heading(),
+				Speed:     s.Speed(),
+				Health:    200,
+				MaxHealth: 200,
+				Flags:     0,
+			})
+		}
+	}
+
+	// Filter projectiles in AOI
+	for _, p := range world.Projectiles() {
+		if _, inAOI := idSet[p.ID()]; inAOI {
+			snap.Projectiles = append(snap.Projectiles, protocol.ProjectileSnapshot{
+				Id:      p.ID(),
+				X:       p.X(),
+				Z:       p.Z(),
+				Vx:      0,
+				Vz:      0,
+				OwnerId: p.SourceID(),
+			})
+		}
+	}
+
+	// Filter crates in AOI
+	for _, c := range world.Crates() {
+		if _, inAOI := idSet[c.ID()]; inAOI {
+			snap.Crates = append(snap.Crates, protocol.CrateSnapshot{
+				Id:    c.ID(),
+				X:     c.X(),
+				Z:     c.Z(),
+				Value: c.Gold(),
+			})
+		}
+	}
+
+	return snap
+}

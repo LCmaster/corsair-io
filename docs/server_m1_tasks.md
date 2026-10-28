@@ -37,12 +37,12 @@
 - [x] **Commit S1.4:** `feat(sim): crate entity, grappling hook state machine and contention resolution`
 
 ## Phase S1.5: Spatial Grid (AOI) & Snapshot Broadcaster
-- [ ] S1.5.1 (Red): Spatial hash grid tests & benchmarks (insert, move, remove, radius query) (`server/internal/sim/grid_test.go`)
-- [ ] S1.5.2 (Green): Implement `SpatialGrid` (`server/internal/sim/grid.go`)
-- [ ] S1.5.3 (Red): Snapshot builder tests (AOI radius 500 filtering, self-state packaging, `ackInputSeq`) (`server/internal/sim/snapshot_builder_test.go`)
-- [ ] S1.5.4 (Green): Implement `SnapshotBuilder` (`server/internal/sim/snapshot_builder.go`)
-- [ ] S1.5.5: Connect snapshot builder to 20 Hz tick loop and WebSocket connection broadcast
-- [ ] **Commit S1.5:** `feat(sim): spatial hash grid AOI, snapshot builder and 20 Hz WebSocket broadcaster`
+- [x] S1.5.1 (Red): Spatial hash grid tests & benchmarks (insert, move, remove, radius query) (`server/internal/sim/grid_test.go`)
+- [x] S1.5.2 (Green): Implement `SpatialGrid` (`server/internal/sim/grid.go`)
+- [x] S1.5.3 (Red): Snapshot builder tests (AOI radius 500 filtering, self-state packaging, `ackInputSeq`) (`server/internal/sim/snapshot_builder_test.go`)
+- [x] S1.5.4 (Green): Implement `SnapshotBuilder` (`server/internal/sim/snapshot_builder.go`)
+- [x] S1.5.5: Connect snapshot builder to 20 Hz tick loop and WebSocket connection broadcast (`server/internal/sim/manager.go`)
+- [x] **Commit S1.5:** `feat(sim): spatial hash grid AOI, snapshot builder and 20 Hz WebSocket broadcaster`
 
 ## Phase S1.6: Session Lifecycle & Disconnect Hulk
 - [ ] S1.6.1 (Red): Session lifecycle tests (`CmdAuth` spawn with chosen Captain Name, helm controller, disconnect hulk 30s/60s, reconnect restore, hulk expiry) (`server/internal/sim/session_test.go`)

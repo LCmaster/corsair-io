@@ -114,6 +114,11 @@ func (w *World) DrainEvents() []protocol.MsgCombatEventPayload {
 	return evs
 }
 
+// NewShip constructs a new ShipEntity in the world context.
+func (w *World) NewShip(id uint32, captain string, x, z float32) *ShipEntity {
+	return NewShipEntity(id, captain, x, z)
+}
+
 // Ships returns a snapshot slice of all active ships.
 func (w *World) Ships() []*ShipEntity {
 	w.mu.RLock()
