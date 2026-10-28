@@ -50,7 +50,7 @@
 - [x] **Commit S1.6:** `feat(sim): player session spawning, helm assignment, disconnect hulk timer and re-attachment`
 
 ## Phase S1.7: Multi-Client Integration & Soak
-- [ ] S1.7.1: Multi-client headless test harness (`server/internal/testkit/`) with two autonomous ships
-- [ ] S1.7.2: 10-minute soak test with memory and tick-time assertions (p99 $< 5\text{ms}$)
-- [ ] **Commit S1.7:** `test(sim): two-client headless harness and 10-minute soak test`
+- [x] S1.7.1: Multi-client headless test harness (`server/internal/testkit/`) with two autonomous ships
+- [x] S1.7.2: 10-minute soak test with memory and tick-time assertions (p99 $< 5\text{ms}$)
+- [x] **Commit S1.7:** `test(sim): two-client headless harness and 10-minute soak test`
 

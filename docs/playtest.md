@@ -1,0 +1,85 @@
+# Corsair.io — Milestone 1 Playtest Guide & Verification Checklist
+
+> **Target Milestone:** Milestone 1 — Sailing, Cannon & Hook  
+> **Author:** `LCmaster` (`github.com/LCmaster/corsair-io`)
+
+---
+
+## 1. Quickstart Launch
+
+To start the local stack for manual playtesting:
+
+### Terminal 1: Authoritative Go Server
+```powershell
+powershell -File .\dev.ps1 run
+```
+*Listens on `http://localhost:8080` (HTTP API & WebSocket gateway).*
+
+### Terminal 2: SvelteKit Frontend
+```powershell
+powershell -File .\dev.ps1 client:dev
+```
+*Listens on `http://localhost:5173` (Vite dev server).*
+
+---
+
+## 2. Two-Player Manual Playtest Checklist
+
+Open two browser windows side-by-side (e.g. Chrome and Firefox, or Chrome regular and Incognito).
+
+### Step 1: Embark & Captain Name Selection
+1. In Window 1, navigate to [http://localhost:5173/play](http://localhost:5173/play).
+2. Enter Captain Name: `Captain Blackbeard` and click **"Set Sail & Embark"**.
+   - [ ] Verify HTTP `POST /api/auth/guest` issues signed JWT token.
+   - [ ] Verify WebSocket connects, sends binary `CmdAuth`, and receives `MsgWelcome` with assigned Ship ID.
+   - [ ] Verify Three.js viewport initializes with procedural low-poly Sloop bobbing on the Gerstner ocean.
+   - [ ] Verify HUD overlays appear: Speedometer (0.0 knots), Compass Rose, Captain Badge (`Captain Blackbeard`), Cooldown meters, and Minimap radar.
+3. In Window 2, navigate to [http://localhost:5173/play](http://localhost:5173/play).
+4. Enter Captain Name: `Anne Bonny` and click **"Set Sail & Embark"**.
+   - [ ] Verify independent session spawns with unique Ship ID and badge `Anne Bonny`.
+
+---
+
+### Step 2: Sloop Kinematics & Controls (Window 1)
+- [ ] **Throttle Forward (`W`):** Press `W`. Throttle engages, vessel accelerates smoothly up to 25.0 knots top speed. Speedometer updates.
+- [ ] **Steering (`A` / `D`):** Steer left/right while at full speed. Turn rate operates smoothly up to $1.2\text{ rad/s}$.
+- [ ] **Stationary Rudder Check:** Release `W` and allow drag to decelerate ship to 0.0 knots. Press `A` or `D`. Vessel does not turn while stationary (speed-scaled rudder).
+- [ ] **Reverse (`S`):** Press `S`. Vessel reverses up to 25% max speed (6.25 knots).
+- [ ] **Compass Sync:** Observe Compass Rose rotating in sync with ship yaw.
+
+---
+
+### Step 3: Broadside Aiming & Cannons
+- [ ] **Aim Raycaster & Broadside Cones:** Move mouse pointer across the water.
+  - [ ] Port/Starboard beams: Green cone overlays highlight active broadside firing sectors ($\pm 50^\circ$ around $90^\circ$ beam).
+  - [ ] Bow / Stern deadzones: Cones turn red or disappear when aiming into bow ($0^\circ \pm 40^\circ$) or stern ($180^\circ \pm 40^\circ$).
+- [ ] **Firing (`Left Click` / `Q` / `E`):**
+  - [ ] Broadside fires with muzzle flash and smoke particle puff.
+  - [ ] Cannonball follows 3D parabolic trajectory towards reticle landing spot.
+  - [ ] Water splash VFX triggers upon impact.
+  - [ ] 3.0s cannon reload cooldown bar depletes and refills before next shot is permitted.
+
+---
+
+### Step 4: Grappling Hook & Floating Crates
+- [ ] **Crate Sighting:** Look for golden crate blips on the 2D Minimap radar and floating wooden crate meshes on the ocean.
+- [ ] **Range Indicator:** Move cursor near crate. Verify 180 unit hook range circle indicator.
+- [ ] **Launch Hook (`F` / `Right Click`):**
+  - [ ] Dynamic catenary rope extends from bow to target crate.
+  - [ ] Crate is pulled smoothly towards vessel over 0.5s reel duration.
+  - [ ] Upon arrival, collection sparkle VFX triggers, crate despawns, and hold cargo increases.
+  - [ ] 3.0s hook cooldown activates on HUD.
+
+---
+
+### Step 5: Multi-Player Interaction & Collisions
+- [ ] **Mutual Visibility:** Navigate Window 1 and Window 2 toward each other. Verify both vessels appear in each other's 3D viewports and on the Minimap radar with smooth snapshot interpolation.
+- [ ] **Hull Collision:** Gently ram vessels into each other. Verify circle-circle collision solver smoothly resolves hull overlap without clipping or destabilizing simulation.
+- [ ] **Combat Event Synchronization:** Fire broadside from Window 1 toward Window 2. Verify cannonball trajectory, splash, and combat events render on Window 2.
+
+---
+
+### Step 6: Disconnect & Hulk State
+- [ ] Close Window 2 tab.
+- [ ] In Window 1, observe Anne Bonny's vessel transition to unpiloted `Hulk` state for 30 seconds.
+- [ ] Within 30 seconds, reopen [http://localhost:5173/play](http://localhost:5173/play) in Window 2 and log in with the same name. Verify control re-attaches to the vessel seamlessly.

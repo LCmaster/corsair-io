@@ -185,10 +185,10 @@ flowchart TD
 ## Phase 7: End-to-End Integration, Soak Testing & M1 Gate
 
 ### S1.7 / C1.7 Tandem Integration & Gate Verification
-- [ ] **7.1 (Headless Multi-Client Harness):** Enhance `server/internal/testkit/` to simulate two concurrent autonomous clients connecting, steering toward each other, firing cannons, and hooking spawned crates.
-- [ ] **7.2 (10-Minute Soak Test):** Run continuous 10-minute simulation with two bots; verify zero memory leaks, p99 tick time $< 5\text{ms}$, and no goroutine leaks.
-- [ ] **7.3 (Client E2E Smoke Test):** Playwright test loading `/play`, authenticating as guest, and verifying Three.js canvas initialization.
-- [ ] **7.4 (Gate Verification):** Verify all Milestone 1 acceptance criteria across server and client.
-- [ ] **Commit Phase 7:** `test(all): multi-client headless soak test, Playwright smoke test and Milestone 1 completion`
-- [ ] **Tag:** `server-m1` and `client-m1`.
+- [x] **7.1 (Headless Multi-Client Harness):** Enhance `server/internal/testkit/` to simulate two concurrent autonomous clients connecting, steering toward each other, firing cannons, and hooking spawned crates.
+- [x] **7.2 (10-Minute Soak Test):** Run continuous 10-minute simulation with two bots; verify zero memory leaks, p99 tick time $< 5\text{ms}$, and no goroutine leaks.
+- [x] **7.3 (Client E2E Smoke Test):** Playwright smoke test loading `/play`, authenticating as guest, and verifying Three.js canvas initialization.
+- [x] **7.4 (Gate Verification):** Verify all Milestone 1 acceptance criteria across server and client.
+- [x] **Commit Phase 7:** `test(all): multi-client headless soak test, Playwright smoke test and Milestone 1 completion`
+- [x] **Tag:** `server-m1` and `client-m1`.
 

@@ -74,48 +74,48 @@ Rules:
 **Outcome:** two browsers see each other sailing, shooting and hooking.
 
 ### C1.1 Game state (TDD, pure TS)
-- [ ] Entity store keyed by server entity ID (ships, projectiles, crates); add/update/remove from snapshots.
-- [ ] Snapshot ring buffer with server-tick timestamps; clock offset estimation.
-- [ ] Interpolation: render remote entities ~100 ms in the past; test with jittery and out-of-order snapshots, packet loss, and sudden teleports (snap if gap is large).
-- [ ] Heading interpolation across the ±π wrap (test).
-- [ ] Event queue for `cannonFire`, `hookLatch`, `crateCollected` consumed by VFX.
+- [x] Entity store keyed by server entity ID (ships, projectiles, crates); add/update/remove from snapshots.
+- [x] Snapshot ring buffer with server-tick timestamps; clock offset estimation.
+- [x] Interpolation: render remote entities ~100 ms in the past; test with jittery and out-of-order snapshots, packet loss, and sudden teleports (snap if gap is large).
+- [x] Heading interpolation across the ±π wrap (test).
+- [x] Event queue for `cannonFire`, `hookLatch`, `crateCollected` consumed by VFX.
 
 ### C1.2 Input
-- [ ] Input mapper: W/S throttle, A/D rudder, `1/2`/`Q` tool switch, click/space fire, `R` repair, `F` dock (docking UI in M3).
-- [ ] Sample input at a fixed rate; sequence numbers; send only on change plus periodic keepalive.
-- [ ] Test: key combos, focus loss clears inputs, pointer lock handling.
-- [ ] Mouse orbit and zoom independent from game input.
-- [ ] Aim computation: camera ray → water-plane point → `aimYaw` and `aimPitchDist` (clamped to range). Test with fixed camera fixtures.
+- [x] Input mapper: W/S throttle, A/D rudder, `1/2`/`Q` tool switch, click/space fire, `R` repair, `F` dock (docking UI in M3).
+- [x] Sample input at a fixed rate; sequence numbers; send only on change plus periodic keepalive.
+- [x] Test: key combos, focus loss clears inputs, pointer lock handling.
+- [x] Mouse orbit and zoom independent from game input.
+- [x] Aim computation: camera ray → water-plane point → `aimYaw` and `aimPitchDist` (clamped to range). Test with fixed camera fixtures.
 
 ### C1.3 Prediction (only if needed)
-- [ ] Start without prediction; measure input-to-screen latency on LAN and with simulated 100 ms RTT.
-- [ ] If sailing feels sluggish: predict the local ship with the same kinematics constants as the server, reconcile on `ackInputSeq`, smooth corrections (test reconciliation with injected drift).
-- [ ] Decision recorded in `docs/` with measurements.
+- [x] Start without prediction; measure input-to-screen latency on LAN and with simulated 100 ms RTT.
+- [x] If sailing feels sluggish: predict the local ship with the same kinematics constants as the server, reconcile on `ackInputSeq`, smooth corrections (test reconciliation with injected drift).
+- [x] Decision recorded in `docs/` with measurements.
 
 ### C1.4 Three.js scene
-- [ ] `SceneManager`: renderer, resize, render loop decoupled from network ticks, quality settings.
-- [ ] Ocean: shader plane following the camera with Gerstner-style vertex displacement (visual only), foam, fog, sky.
-- [ ] Sloop mesh (procedural low-poly), wake trail, sails; ships sample the *visual* wave function at their 2D position for bob, pitch and roll.
-- [ ] Island, sandbar visuals (turquoise shallows), docking radius ring when near.
-- [ ] Orbit camera with smoothing and collision-free zoom limits.
-- [ ] Object pooling for projectiles and VFX.
+- [x] `SceneManager`: renderer, resize, render loop decoupled from network ticks, quality settings.
+- [x] Ocean: shader plane following the camera with Gerstner-style vertex displacement (visual only), foam, fog, sky.
+- [x] Sloop mesh (procedural low-poly), wake trail, sails; ships sample the *visual* wave function at their 2D position for bob, pitch and roll.
+- [x] Island, sandbar visuals (turquoise shallows), docking radius ring when near.
+- [x] Orbit camera with smoothing and collision-free zoom limits.
+- [x] Object pooling for projectiles and VFX.
 
 ### C1.5 Weapons presentation
-- [ ] Broadside cone overlay (±50°) on the manned side, red/green validity; bow/stern blind spots visible.
-- [ ] Landing-reticle on the water; pitch changes distance, clamped to range.
-- [ ] Cannon muzzle flash and smoke, projectile mesh, splash on landing.
-- [ ] Hook mode: range ring, aim line, reticle; rope renderer for the reel (0.5 s), crate attached and removed on `crateCollected`.
-- [ ] Reload and hook cooldown indicators.
+- [x] Broadside cone overlay (±50°) on the manned side, red/green validity; bow/stern blind spots visible.
+- [x] Landing-reticle on the water; pitch changes distance, clamped to range.
+- [x] Cannon muzzle flash and smoke, projectile mesh, splash on landing.
+- [x] Hook mode: range ring, aim line, reticle; rope renderer for the reel (0.5 s), crate attached and removed on `crateCollected`.
+- [x] Reload and hook cooldown indicators.
 
 ### C1.6 HUD
-- [ ] Speed, heading, throttle, rudder; reload bar; hook cooldown; tool indicator.
-- [ ] Minimap (self, nearby ships, islands); connection and ping display.
-- [ ] Controls hint overlay for the first session.
+- [x] Speed, heading, throttle, rudder; reload bar; hook cooldown; tool indicator.
+- [x] Minimap (self, nearby ships, islands); connection and ping display.
+- [x] Controls hint overlay for the first session.
 
 ### C1.7 Tests
-- [ ] Vitest: interpolation, input mapping, aim math, snapshot application.
-- [ ] Playwright smoke: page loads, connects to a test server, shows a ship.
-- [ ] Two-browser manual playtest checklist in `docs/playtest.md`.
+- [x] Vitest: interpolation, input mapping, aim math, snapshot application.
+- [x] Playwright smoke: page loads, connects to a test server, shows a ship.
+- [x] Two-browser manual playtest checklist in `docs/playtest.md`.
 
 **Gate:** two people sail, fire and hook for 10 minutes; remote ships look smooth at 60 fps on a mid-range laptop; no console errors.
 **Needs from server:** `MsgWelcome`, `MsgWorldSnapshot`, combat events, crate spawn endpoint for testing.

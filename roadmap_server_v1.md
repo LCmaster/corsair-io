@@ -74,58 +74,58 @@ Design rules that apply everywhere:
 **Outcome:** two clients share a world, sail Sloops, fire cannons (no damage yet) and hook crates.
 
 ### S1.1 Simulation core
-- [ ] Test: tick loop advances exactly one step per `dt` using a fake clock; overruns are logged and do not spiral.
-- [ ] Tick scheduler with metrics (tick duration histogram, overrun counter).
-- [ ] World struct: entity registry, ID allocator, add/remove during tick safely.
-- [ ] Command queue per connection with bounded size; drop policy tested.
+- [x] Test: tick loop advances exactly one step per `dt` using a fake clock; overruns are logged and do not spiral.
+- [x] Tick scheduler with metrics (tick duration histogram, overrun counter).
+- [x] World struct: entity registry, ID allocator, add/remove during tick safely.
+- [x] Command queue per connection with bounded size; drop policy tested.
 
 ### S1.2 Sloop kinematics (TDD)
-- [ ] Test: throttle accelerates to max speed; drag decays; reverse is slower.
-- [ ] Test: turn rate scales with speed; zero turn at rest.
-- [ ] Test: determinism: same inputs and ticks → same state.
-- [ ] Circle–circle ship collision with separation and velocity damping.
-- [ ] Island hard boundary push-out; world-bounds clamp.
-- [ ] Sandbars: speed modifier by draft (Sloop 100%).
-- [ ] Flat 2D model only; no wave height anywhere in this package.
+- [x] Test: throttle accelerates to max speed; drag decays; reverse is slower.
+- [x] Test: turn rate scales with speed; zero turn at rest.
+- [x] Test: determinism: same inputs and ticks → same state.
+- [x] Circle–circle ship collision with separation and velocity damping.
+- [x] Island hard boundary push-out; world-bounds clamp.
+- [x] Sandbars: speed modifier by draft (Sloop 100%).
+- [x] Flat 2D model only; no wave height anywhere in this package.
 
 ### S1.3 Input handling
-- [ ] Test: stale `seq` ignored; duplicates ignored; gaps handled; `ackInputSeq` reported.
-- [ ] Test: inputs clamped (throttle/rudder in range, NaN/Inf aim rejected).
-- [ ] Rate limit on inputs per second per connection.
-- [ ] Only the controller of a ship's helm can move it.
+- [x] Test: stale `seq` ignored; duplicates ignored; gaps handled; `ackInputSeq` reported.
+- [x] Test: inputs clamped (throttle/rudder in range, NaN/Inf aim rejected).
+- [x] Rate limit on inputs per second per connection.
+- [x] Only the controller of a ship's helm can move it.
 
 ### S1.4 Sessions & lifecycle
-- [ ] Player session: guest identity, assigned ship, spawn point (random, away from others).
-- [ ] Disconnect → hulk state per plan D11 (30s / 60s with combat tag), reconnect restores control. Test with fake clock.
-- [ ] Hulk expiry removes the ship; entity IDs not reused.
-- [ ] Duplicate login for the same identity replaces or rejects the old connection (decide and test).
+- [x] Player session: guest identity, assigned ship, spawn point (random, away from others).
+- [x] Disconnect → hulk state per plan D11 (30s / 60s with combat tag), reconnect restores control. Test with fake clock.
+- [x] Hulk expiry removes the ship; entity IDs not reused.
+- [x] Duplicate login for the same identity replaces or rejects the old connection (decide and test).
 
 ### S1.5 AOI & snapshots
-- [ ] Spatial grid: insert, move, remove, radius query (tests for edges and cell boundaries).
-- [ ] Benchmarks at several densities and entity counts; record allocations; set a budget from measurements (not a fixed 0.2 ms).
-- [ ] Per-client snapshot builder: self state, ships, projectiles, crates in AOI only.
-- [ ] Test: entity outside view radius never appears in a snapshot.
-- [ ] Snapshot encoding with the M0 codec; measure bytes per snapshot.
+- [x] Spatial grid: insert, move, remove, radius query (tests for edges and cell boundaries).
+- [x] Benchmarks at several densities and entity counts; record allocations; set a budget from measurements (not a fixed 0.2 ms).
+- [x] Per-client snapshot builder: self state, ships, projectiles, crates in AOI only.
+- [x] Test: entity outside view radius never appears in a snapshot.
+- [x] Snapshot encoding with the M0 codec; measure bytes per snapshot.
 
 ### S1.6 Cannon (TDD)
-- [ ] Test: shot allowed only within ±50° of the manned side's beam; bow/stern rejected.
-- [ ] Test: per-player reload cooldown; rapid repeated fire flags cannot bypass it.
-- [ ] Projectile entity: ballistic travel to aim distance (clamped to range), lifetime, removal on landing.
-- [ ] Combat events emitted (`cannonFire`) for client VFX.
-- [ ] No damage yet (arrives in M2), but hit detection plumbing stubbed with tests.
+- [x] Test: shot allowed only within ±50° of the manned side's beam; bow/stern rejected.
+- [x] Test: per-player reload cooldown; rapid repeated fire flags cannot bypass it.
+- [x] Projectile entity: ballistic travel to aim distance (clamped to range), lifetime, removal on landing.
+- [x] Combat events emitted (`cannonFire`) for client VFX.
+- [x] No damage yet (arrives in M2), but hit detection plumbing stubbed with tests.
 
 ### S1.7 Hook & crates (TDD)
-- [ ] Crate entity with 120s lifetime; spawn API used by tests and later by sinking.
-- [ ] Hook state machine: Idle → Reeling (0.5s) → Cooldown (3s).
-- [ ] Test: range 180 enforced; targets only crates/chests.
-- [ ] Test: two hooks on one crate in the same tick → earliest in deterministic order wins; loser's reel is cancelled.
-- [ ] Test: claimed crate cannot be claimed again; despawn mid-reel cancels cleanly.
-- [ ] Debug endpoint/admin command to spawn crates for playtests.
+- [x] Crate entity with 120s lifetime; spawn API used by tests and later by sinking.
+- [x] Hook state machine: Idle → Reeling (0.5s) → Cooldown (3s).
+- [x] Test: range 180 enforced; targets only crates/chests.
+- [x] Test: two hooks on one crate in the same tick → earliest in deterministic order wins; loser's reel is cancelled.
+- [x] Test: claimed crate cannot be claimed again; despawn mid-reel cancels cleanly.
+- [x] Debug endpoint/admin command to spawn crates for playtests.
 
 ### S1.8 Integration tests
-- [ ] Headless client harness (Go) that speaks the real protocol over WebSocket.
-- [ ] Two simulated clients: join, sail, collide, fire, hook.
-- [ ] Disconnect/reconnect during movement; 10-minute soak with memory and tick-time assertions.
+- [x] Headless client harness (Go) that speaks the real protocol over WebSocket.
+- [x] Two simulated clients: join, sail, collide, fire, hook.
+- [x] Disconnect/reconnect during movement; 10-minute soak with memory and tick-time assertions.
 
 **Gate (gate):** two harness clients plus two browser clients run 10 minutes; p99 tick time within budget; no goroutine or memory growth.
 **Contract for client:** `MsgWelcome`, `MsgWorldSnapshot`, `MsgCombatEvent` (`cannonFire`, `hookLatch`, `crateCollected`), `CmdInput` flags, entity ID semantics, hulk/reconnect behavior.

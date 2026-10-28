@@ -68,21 +68,7 @@ func (c *Client) Handshake(token string) (*protocol.MsgWelcomePayload, error) {
 
 // Send encodes and writes a protocol message.
 func (c *Client) Send(msg protocol.Message) error {
-	var pkt []byte
-	var err error
-
-	switch m := msg.(type) {
-	case *protocol.CmdInputPayload:
-		pkt, err = m.Encode()
-	case *protocol.CmdPortActionPayload:
-		pkt, err = m.Encode()
-	case *protocol.CmdChatPayload:
-		pkt, err = m.Encode()
-	case *protocol.CmdSocialPayload:
-		pkt, err = m.Encode()
-	default:
-		return fmt.Errorf("unsupported message type %T", msg)
-	}
+	pkt, err := msg.Encode()
 	if err != nil {
 		return err
 	}
@@ -103,6 +89,22 @@ func (c *Client) Recv(timeout time.Duration) (protocol.Message, error) {
 	}
 
 	return protocol.Decode(data)
+}
+
+// RecvSnapshot reads messages until a MsgWorldSnapshotPayload is received or timeout expires.
+func (c *Client) RecvSnapshot(timeout time.Duration) (*protocol.MsgWorldSnapshotPayload, error) {
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		remaining := time.Until(deadline)
+		msg, err := c.Recv(remaining)
+		if err != nil {
+			return nil, err
+		}
+		if snap, ok := msg.(*protocol.MsgWorldSnapshotPayload); ok {
+			return snap, nil
+		}
+	}
+	return nil, fmt.Errorf("timeout waiting for snapshot")
 }
 
 // Close closes the WebSocket connection.

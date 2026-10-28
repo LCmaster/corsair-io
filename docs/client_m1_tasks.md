@@ -48,7 +48,7 @@
 - [x] **Commit C1.6:** `feat(client): captain name embark screen, ship HUD overlay and main /play game route`
 
 ## Phase C1.7: Playwright Smoke & Acceptance
-- [ ] C1.7.1: Playwright smoke test loading `/play`, joining world, verifying canvas rendering
-- [ ] C1.7.2: Playtest verification checklist in `docs/playtest.md`
-- [ ] **Commit C1.7:** `test(client): Playwright smoke test and playtest checklist`
+- [x] C1.7.1: Playwright smoke test loading `/play`, joining world, verifying canvas rendering
+- [x] C1.7.2: Playtest verification checklist in `docs/playtest.md`
+- [x] **Commit C1.7:** `test(client): Playwright smoke test and playtest checklist`
 

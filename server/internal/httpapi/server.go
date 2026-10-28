@@ -379,3 +379,8 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	}
 	return nil
 }
+
+// SimManager returns the simulation manager instance.
+func (s *Server) SimManager() *sim.Manager {
+	return s.simManager
+}

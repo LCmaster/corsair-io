@@ -1,7 +1,9 @@
 package sim
 
 import (
+	"sort"
 	"sync"
+	"time"
 
 	"github.com/LCmaster/corsair-io/server/internal/protocol"
 )
@@ -11,14 +13,16 @@ type SnapshotSink func(snap *protocol.MsgWorldSnapshotPayload)
 
 // Manager coordinates the world, spatial indexing, tick loop, and client snapshot streaming.
 type Manager struct {
-	world      *World
-	grid       *SpatialGrid
-	builder    *SnapshotBuilder
-	loop       *Loop
-	sessionMgr *SessionManager
-	mu         sync.RWMutex
-	clients    map[uint32]SnapshotSink
-	worldSize  float32
+	world          *World
+	grid           *SpatialGrid
+	builder        *SnapshotBuilder
+	loop           *Loop
+	sessionMgr     *SessionManager
+	mu             sync.RWMutex
+	clients        map[uint32]SnapshotSink
+	worldSize      float32
+	tickDurations  []time.Duration
+	tickDurationMu sync.RWMutex
 }
 
 // NewManager constructs a simulation Manager with the given world size and Clock.
@@ -28,11 +32,12 @@ func NewManager(worldSize float32, clock Clock) *Manager {
 	world := NewWorld(worldSize)
 
 	m := &Manager{
-		world:     world,
-		grid:      grid,
-		builder:   builder,
-		clients:   make(map[uint32]SnapshotSink),
-		worldSize: worldSize,
+		world:         world,
+		grid:          grid,
+		builder:       builder,
+		clients:       make(map[uint32]SnapshotSink),
+		worldSize:     worldSize,
+		tickDurations: make([]time.Duration, 0, 1024),
 	}
 
 	m.sessionMgr = NewSessionManager(m)
@@ -79,7 +84,48 @@ func (m *Manager) UnregisterClient(shipID uint32) {
 	delete(m.clients, shipID)
 }
 
+// P99TickDuration computes the 99th percentile of recorded tick execution durations.
+func (m *Manager) P99TickDuration() time.Duration {
+	m.tickDurationMu.RLock()
+	defer m.tickDurationMu.RUnlock()
+
+	n := len(m.tickDurations)
+	if n == 0 {
+		return 0
+	}
+
+	cpy := make([]time.Duration, n)
+	copy(cpy, m.tickDurations)
+	sort.Slice(cpy, func(i, j int) bool {
+		return cpy[i] < cpy[j]
+	})
+
+	idx := int(float64(n) * 0.99)
+	if idx >= n {
+		idx = n - 1
+	}
+	return cpy[idx]
+}
+
+// Loop returns the underlying simulation loop.
+func (m *Manager) Loop() *Loop {
+	return m.loop
+}
+
+// TickCount returns the total ticks executed by the loop.
+func (m *Manager) TickCount() uint64 {
+	return m.loop.Tick()
+}
+
 func (m *Manager) step(tick uint64, dt float32) {
+	start := time.Now()
+	defer func() {
+		dur := time.Since(start)
+		m.tickDurationMu.Lock()
+		m.tickDurations = append(m.tickDurations, dur)
+		m.tickDurationMu.Unlock()
+	}()
+
 	ships := m.world.Ships()
 
 	// 1. Ship kinematics integration & boundary clamping
