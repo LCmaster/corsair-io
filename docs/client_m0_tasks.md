@@ -38,9 +38,9 @@ Fine-grained breakdown of **Client Milestone 0** from [roadmap_client_v1.md](../
 - [x] A4.3 Commit: `chore: integrate client scripts into dev.ps1`.
 
 ### A5. CI Workflow for Client
-- [ ] A5.1 Create `.github/workflows/client.yml` triggered on paths `client/**` and `.github/workflows/client.yml`.
-- [ ] A5.2 Configure jobs: Node setup, dependency install with `npm ci`, linting, `svelte-check`, and `npm test`.
-- [ ] A5.3 Commit: `ci(client): add GitHub Actions workflow`.
+- [x] A5.1 Create `.github/workflows/client.yml` triggered on paths `client/**` and `.github/workflows/client.yml`.
+- [x] A5.2 Configure jobs: Node setup, dependency install with `npm ci`, linting, `svelte-check`, and `npm test`.
+- [x] A5.3 Commit: `ci(client): add GitHub Actions workflow`.
 
 ---
 
