@@ -41,29 +41,29 @@ Fine-grained breakdown of **Milestone 0** from [roadmap_server_v1.md](../roadmap
 ## Phase B — Logging, Flags & Health ⛔ (needed by everything)
 
 ### B1. Flags and config bootstrap
-- [ ] B1.1 **Red:** test `ParseFlags` returns defaults (`-addr :8080`, `-log-level info`, `-config ""`).
-- [ ] B1.2 **Green:** implement `internal/app/flags.go` using the `flag` package, taking `args []string` so it is testable.
-- [ ] B1.3 **Red:** test environment fallback (`CORSAIR_ADDR`, etc.) with precedence flag > env > default.
-- [ ] B1.4 **Green:** implement it. **Refactor:** keep one `Options` struct.
+- [x] B1.1 **Red:** test `ParseFlags` returns defaults (`-addr :8080`, `-log-level info`, `-config ""`).
+- [x] B1.2 **Green:** implement `internal/app/flags.go` using the `flag` package, taking `args []string` so it is testable.
+- [x] B1.3 **Red:** test environment fallback (`CORSAIR_ADDR`, etc.) with precedence flag > env > default.
+- [x] B1.4 **Green:** implement it. **Refactor:** keep one `Options` struct.
 
 ### B2. Logging
-- [ ] B2.1 Use `log/slog` with a JSON handler for production and a text handler for dev.
-- [ ] B2.2 **Red/Green:** test that `-log-level` accepts `debug|info|warn|error` and rejects other values.
-- [ ] B2.3 Add a redaction helper for values named `token`, `password`, `secret` and test it.
+- [x] B2.1 Use `log/slog` with a JSON handler for production and a text handler for dev.
+- [x] B2.2 **Red/Green:** test that `-log-level` accepts `debug|info|warn|error` and rejects other values.
+- [x] B2.3 Add a redaction helper for values named `token`, `password`, `secret` and test it.
 
 ### B3. HTTP server and health
-- [ ] B3.1 **Red:** `httptest` test: `GET /api/health` returns `200` and JSON with `status`, `version`, `protocolVersion`, `uptimeSeconds`.
-- [ ] B3.2 **Green:** implement `internal/httpapi/server.go` with `http.ServeMux` and the health handler.
-- [ ] B3.3 Set read, write and idle timeouts, and a max header size.
-- [ ] B3.4 **Red:** test that non-GET methods return `405`.
-- [ ] B3.5 Add a request logging middleware; test it does not log query strings containing `token`.
-- [ ] B3.6 Add panic-recovery middleware; test a panicking handler returns `500` and the server stays up.
+- [x] B3.1 **Red:** `httptest` test: `GET /api/health` returns `200` and JSON with `status`, `version`, `protocolVersion`, `uptimeSeconds`.
+- [x] B3.2 **Green:** implement `internal/httpapi/server.go` with `http.ServeMux` and the health handler.
+- [x] B3.3 Set read, write and idle timeouts, and a max header size.
+- [x] B3.4 **Red:** test that non-GET methods return `405`.
+- [x] B3.5 Add a request logging middleware; test it does not log query strings containing `token`.
+- [x] B3.6 Add panic-recovery middleware; test a panicking handler returns `500` and the server stays up.
 
 ### B4. Graceful shutdown
-- [ ] B4.1 In `main.go`, listen for SIGINT and SIGTERM with `signal.NotifyContext`.
-- [ ] B4.2 On signal, call `http.Server.Shutdown` with a 10s timeout.
-- [ ] B4.3 **Test:** start the server on `:0`, cancel the context, assert `Run` returns without error and the port is closed.
-- [ ] B4.4 Manual check: `dev.ps1 run`, press Ctrl+C, confirm a clean log line. Commit: `feat(server): health endpoint and graceful shutdown`.
+- [x] B4.1 In `main.go`, listen for SIGINT and SIGTERM with `signal.NotifyContext`.
+- [x] B4.2 On signal, call `http.Server.Shutdown` with a 10s timeout.
+- [x] B4.3 **Test:** start the server on `:0`, cancel the context, assert `Run` returns without error and the port is closed.
+- [x] B4.4 Manual check: `dev.ps1 run`, press Ctrl+C, confirm a clean log line. Commit: `feat(server): health endpoint and graceful shutdown`.
 
 ---
 
