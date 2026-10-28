@@ -1,7 +1,7 @@
 # Minimap & World-Frame Implementation Plan
 
 > **Decisions taken (user: "proceed"):** detection radius stays **500**; the client mirrors the radius as a constant (no wire change); saved centered-frame sessions are **not** preserved.
-> **Progress:** Phases 0-4 complete. Phases 5-6 pending.
+> **Progress:** Phases 0-5 complete. Phase 6 pending.
 
 > **Format:** matches [m1_tasks.md](file:///d:/Workspace/corsair-io/docs/m1_tasks.md) (tandem server/client tracks, strict TDD, one Conventional Commit per phase, author `LCmaster`).
 > **Source of truth:** [implementation_plan.md](file:///d:/Workspace/corsair-io/implementation_plan.md) wins on rule conflicts; this plan only adds a minimap/world-frame addendum.
@@ -88,12 +88,12 @@ flowchart TD
 - [x] **Commit M4:** `feat(client): north-up minimap with islands, sandbars and detection-range ships`
 
 ## Phase 5: `M` full-world chart
-- [ ] M5.1 (Red): `input.test.ts`: `KeyM` toggles a `chartOpen` state but does not affect rudder, throttle, flags or sequence numbers.
-- [ ] M5.2 (Green): handle `KeyM` in `play/+page.svelte` and `InputController`'s sibling UI state (not the sim input).
-- [ ] M5.3: New `WorldChart.svelte`: a large semi-transparent parchment overlay, with the whole `[0, worldSize]²` square, island names, dock-radius rings, sandbars, border, own ship arrow and in-range ships and crates.
-- [ ] M5.4: The overlay is `pointer-events: none` so aiming and firing keep working. Do not capture mouse input.
-- [ ] M5.5: Add `M` Chart to the controls placard.
-- [ ] **Commit M5:** `feat(client): M-toggle full-world sea chart overlay`
+- [x] M5.1 (Red): `input.test.ts`: `KeyM` toggles a `chartOpen` state but does not affect rudder, throttle, flags or sequence numbers.
+- [x] M5.2 (Green): handle `KeyM` in `play/+page.svelte` and `InputController`'s sibling UI state (not the sim input).
+- [x] M5.3: New `WorldChart.svelte`: a large semi-transparent parchment overlay, with the whole `[0, worldSize]²` square, island names, dock-radius rings, sandbars, border, own ship arrow and in-range ships and crates.
+- [x] M5.4: The overlay is `pointer-events: none` so aiming and firing keep working. Do not capture mouse input.
+- [x] M5.5: Add `M` Chart to the controls placard.
+- [x] **Commit M5:** `feat(client): M-toggle full-world sea chart overlay`
 
 ## Phase 6: Acceptance and docs
 - [ ] M6.1: Extend `docs/playtest.md` with a minimap checklist (north-up, islands visible, fog of war hides distant second client, `M` chart toggles, border correct).

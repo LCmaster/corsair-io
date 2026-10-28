@@ -13,10 +13,14 @@
 	import Cooldowns from '$lib/components/game/Cooldowns.svelte';
 	import CaptainBadge from '$lib/components/game/CaptainBadge.svelte';
 	import Minimap from '$lib/components/game/Minimap.svelte';
+	import WorldChart from '$lib/components/game/WorldChart.svelte';
+	import { ChartToggle } from '$lib/game/chart_toggle';
 
 	let canvas: HTMLCanvasElement | null = $state(null);
 	let sceneManager: SceneManager | null = null;
 	let inputController = new InputController();
+	let chartToggle = new ChartToggle();
+	let chartOpen = $state(false);
 	let entityStore = new EntityStore();
 
 	let socket: WebSocket | null = null;
@@ -204,6 +208,12 @@
 
 	function onKeyDown(e: KeyboardEvent) {
 		if (!embarked) return;
+
+		if (chartToggle.handleKeyDown(e.code, e.repeat)) {
+			chartOpen = chartToggle.isOpen;
+			return;
+		}
+
 		inputController.handleKeyDown(e.code);
 
 		if (e.code === 'Space') {
@@ -227,6 +237,8 @@
 
 	function onBlur() {
 		inputController.reset();
+		chartToggle.reset();
+		chartOpen = false;
 	}
 
 	function onResize() {
@@ -405,6 +417,9 @@
 			<Cooldowns cannonReloadMs={cannonCooldownMs} {hookCooldownMs} />
 		</div>
 
+		<!-- Full-World Carta Marina Overlay (Toggled via M) -->
+		<WorldChart {entityStore} {selfPos} {selfHeading} isOpen={chartOpen} />
+
 		<!-- Controls Hint Wooden Placard -->
 		<div
 			class="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none hidden sm:flex items-center space-x-3 bg-wood-dark px-4 py-1.5 rounded-lg border-2 border-[#5c351b] text-[11px] font-nautical text-amber-100 shadow-xl"
@@ -417,6 +432,8 @@
 			<span><strong class="text-amber-300">LMB / Space</strong> Broadsides</span>
 			<span class="text-amber-600">•</span>
 			<span><strong class="text-amber-300">RMB / Q</strong> Grapple</span>
+			<span class="text-amber-600">•</span>
+			<span><strong class="text-amber-300">M</strong> Carta</span>
 			<span class="brass-rivet inline-block"></span>
 		</div>
 	{/if}
