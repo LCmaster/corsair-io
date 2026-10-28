@@ -23,10 +23,10 @@
 - [x] **Commit C1.2:** `feat(client): input sampler, sequence numbering and water plane aim raycasting`
 
 ## Phase C1.3: Weapons Visuals & Reticle (TDD)
-- [ ] C1.3.1 (Red): Broadside cone tests ($\pm 50^\circ$ port/stbd arcs) (`client/src/lib/game/aim_arc.test.ts`)
-- [ ] C1.3.2 (Green): Implement broadside cone geometry and water landing reticle (`client/src/lib/game/reticle.ts`)
-- [ ] C1.3.3: Implement cannonball projectile object pooling, muzzle flash/smoke, and water splash VFX
-- [ ] **Commit C1.3:** `feat(client): broadside cone overlays, landing reticle, cannonball pooling and splash VFX`
+- [x] C1.3.1 (Red): Broadside cone tests ($\pm 50^\circ$ port/stbd arcs) (`client/src/lib/game/aim_arc.test.ts`)
+- [x] C1.3.2 (Green): Implement broadside cone geometry and water landing reticle (`client/src/lib/game/aim_arc.ts`)
+- [x] C1.3.3: Implement cannonball projectile object pooling, muzzle flash/smoke, and water splash VFX (`client/src/lib/game/projectiles.ts`)
+- [x] **Commit C1.3:** `feat(client): broadside cone overlays, landing reticle, cannonball pooling and splash VFX`
 
 ## Phase C1.4: Grappling Hook Presentation & Rope Geometry (TDD)
 - [ ] C1.4.1 (Red): Dynamic rope vertex generation tests (`client/src/lib/game/rope.test.ts`)

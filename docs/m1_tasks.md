@@ -109,10 +109,10 @@ flowchart TD
 - [x] **Commit S1.3:** `feat(sim): broadside cannon cones, reload cooldowns, ballistic flight and events`
 
 ### Client Track: C1.3 Weapons Visuals & Reticle
-- [ ] **C1.3.1 (Red):** Write unit tests in `client/src/lib/game/aim_arc.test.ts` to verify broadside arc geometry and valid/invalid targeting sectors.
-- [ ] **C1.3.2 (Green):** Implement broadside cone overlay calculation and landing reticle shader/geometry in `client/src/lib/game/reticle.ts`.
-- [ ] **C1.3.3:** Implement cannonball projectile object pooling, muzzle flash/smoke particle emitter, and water splash VFX.
-- [ ] **Commit C1.3:** `feat(client): broadside cone overlays, landing reticle, cannonball pooling and splash VFX`
+- [x] **C1.3.1 (Red):** Write unit tests in `client/src/lib/game/aim_arc.test.ts` to verify broadside arc geometry and valid/invalid targeting sectors.
+- [x] **C1.3.2 (Green):** Implement broadside cone overlay calculation and landing reticle shader/geometry in `client/src/lib/game/aim_arc.ts`.
+- [x] **C1.3.3:** Implement cannonball projectile object pooling, muzzle flash/smoke particle emitter, and water splash VFX in `client/src/lib/game/projectiles.ts`.
+- [x] **Commit C1.3:** `feat(client): broadside cone overlays, landing reticle, cannonball pooling and splash VFX`
 
 ---
 
