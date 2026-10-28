@@ -26,7 +26,8 @@
 >
 	<span class="text-[10px] tracking-wider uppercase text-slate-400 font-semibold">Speed</span>
 	<div class="flex items-baseline space-x-1 my-0.5">
-		<span class="text-2xl font-black text-amber-400 tabular-nums">{speed.toFixed(1)}</span>
+		<span class="text-2xl font-black text-amber-400 tabular-nums">{Math.abs(speed).toFixed(1)}</span
+		>
 		<span class="text-xs font-medium text-slate-400">knots</span>
 	</div>
 

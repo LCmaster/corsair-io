@@ -38,6 +38,11 @@ export class InputController {
 	private port = false;
 	private starboard = false;
 	private flags = 0;
+	private currentSpeed = 0;
+
+	setCurrentSpeed(speed: number): void {
+		this.currentSpeed = speed;
+	}
 
 	handleKeyDown(code: string): void {
 		switch (code) {
@@ -45,7 +50,9 @@ export class InputController {
 			case 'ArrowUp':
 				if (!this.forwardKeyDown) {
 					this.forwardKeyDown = true;
-					if (this.sailNotch < 2) {
+					if (this.sailNotch === -1) {
+						this.sailNotch = 0;
+					} else if (this.sailNotch < 2) {
 						this.sailNotch++;
 					}
 				}
@@ -54,8 +61,10 @@ export class InputController {
 			case 'ArrowDown':
 				if (!this.backwardKeyDown) {
 					this.backwardKeyDown = true;
-					if (this.sailNotch > -1) {
+					if (this.sailNotch > 0) {
 						this.sailNotch--;
+					} else {
+						this.sailNotch = -1;
 					}
 				}
 				break;
@@ -79,6 +88,10 @@ export class InputController {
 			case 'KeyS':
 			case 'ArrowDown':
 				this.backwardKeyDown = false;
+				// Releasing reverse automatically returns sails to Furled (0)
+				if (this.sailNotch === -1) {
+					this.sailNotch = 0;
+				}
 				break;
 			case 'KeyA':
 			case 'ArrowLeft':
@@ -128,10 +141,20 @@ export class InputController {
 		this.port = false;
 		this.starboard = false;
 		this.flags = 0;
+		this.currentSpeed = 0;
 	}
 
 	sampleCommand(aim: AimState): SampledCommand {
 		this.seq++;
+
+		// Continuous braking into reverse: if holding S while ship was cruising,
+		// once the vessel has decelerated to a stop (< 1.0 knot), shift into reverse (-1)
+		if (this.backwardKeyDown) {
+			if (Math.abs(this.currentSpeed) < 1.0) {
+				this.sailNotch = -1;
+			}
+		}
+
 		const cmd: SampledCommand = {
 			seq: this.seq,
 			throttle: this.getThrottle(),

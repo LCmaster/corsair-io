@@ -164,6 +164,8 @@
 		inputInterval = window.setInterval(() => {
 			if (!socket || socket.readyState !== WebSocket.OPEN) return;
 
+			inputController.setCurrentSpeed(selfSpeed);
+
 			const ray = sceneManager?.getCameraRay(mouseNormalized.x, mouseNormalized.y);
 			const currentPos = sceneManager?.getSelfPosition() ?? { x: 0, z: 0 };
 

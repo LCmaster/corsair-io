@@ -250,3 +250,58 @@ func TestMultiClientSoak(t *testing.T) {
 		t.Errorf("goroutine leak detected: leaked %d goroutines", delta)
 	}
 }
+
+func TestBotReverse(t *testing.T) {
+	_, _, wsURL := setupIntegrationServer(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	tok := makeToken(t, "player-rev", "Captain Reverser")
+	bot, err := testkit.NewBot(ctx, wsURL, tok)
+	if err != nil {
+		t.Fatalf("failed to create bot: %v", err)
+	}
+	defer bot.Close()
+
+	startZ := bot.Z
+	// Send Throttle = -1 for 20 ticks (1 second)
+	for i := 0; i < 20; i++ {
+		bot.Seq++
+		input := &protocol.CmdInputPayload{
+			Seq:      bot.Seq,
+			Throttle: -1,
+			Rudder:   0,
+		}
+		if err := bot.Client.Send(input); err != nil {
+			t.Fatalf("failed to send: %v", err)
+		}
+		snap, err := bot.Client.RecvSnapshot(500 * time.Millisecond)
+		if err != nil {
+			t.Fatalf("failed to recv snap: %v", err)
+		}
+		bot.X = snap.Self.X
+		bot.Z = snap.Self.Z
+		bot.Heading = snap.Self.Yaw
+		bot.Speed = snap.Self.Speed
+	}
+
+	t.Logf("Start Z: %f, End Z: %f, Speed: %f", startZ, bot.Z, bot.Speed)
+	if bot.Speed >= 0 {
+		t.Fatalf("expected speed to be negative in reverse, got %f", bot.Speed)
+	}
+	if bot.Z >= startZ {
+		t.Fatalf("expected Z to decrease when reversing heading 0, got startZ=%f, endZ=%f", startZ, bot.Z)
+	}
+
+	// Now send Throttle = 2
+	bot.Seq++
+	inputFull := &protocol.CmdInputPayload{
+		Seq:      bot.Seq,
+		Throttle: 2,
+		Rudder:   0,
+	}
+	if err := bot.Client.Send(inputFull); err != nil {
+		t.Fatalf("failed to send Throttle=2: %v", err)
+	}
+}

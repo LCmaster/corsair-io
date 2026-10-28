@@ -76,12 +76,31 @@ func TestCmdInputCodec(t *testing.T) {
 		t.Fatalf("decoded mismatch: got %+v, want %+v", decoded, input)
 	}
 
-	// Malformed: Throttle out of range (-2)
+	// Valid Throttle = 2 (Full Sails)
+	fullInput := *input
+	fullInput.Throttle = 2
+	fullPkt, err := fullInput.Encode()
+	if err != nil {
+		t.Fatalf("unexpected encode error for throttle=2: %v", err)
+	}
+	decodedFull, err := protocol.DecodeCmdInput(fullPkt)
+	if err != nil || decodedFull.Throttle != 2 {
+		t.Fatalf("failed to decode throttle=2: %v", err)
+	}
+
+	// Malformed: Throttle out of range (-2 and 3)
 	badInput := *input
 	badInput.Throttle = -2
 	_, err = badInput.Encode()
 	if !errors.Is(err, protocol.ErrInvalidValue) {
-		t.Fatalf("expected ErrInvalidValue for bad throttle encode, got %v", err)
+		t.Fatalf("expected ErrInvalidValue for bad throttle encode (-2), got %v", err)
+	}
+
+	badInput3 := *input
+	badInput3.Throttle = 3
+	_, err = badInput3.Encode()
+	if !errors.Is(err, protocol.ErrInvalidValue) {
+		t.Fatalf("expected ErrInvalidValue for bad throttle encode (3), got %v", err)
 	}
 
 	// Malformed decode: raw packet with bad throttle
@@ -91,6 +110,14 @@ func TestCmdInputCodec(t *testing.T) {
 	_, err = protocol.DecodeCmdInput(rawBadThrottle)
 	if !errors.Is(err, protocol.ErrInvalidValue) {
 		t.Fatalf("expected ErrInvalidValue for bad throttle decode, got %v", err)
+	}
+
+	rawBadThrottle3 := make([]byte, 16)
+	rawBadThrottle3[0] = byte(protocol.CmdInput)
+	rawBadThrottle3[5] = 3
+	_, err = protocol.DecodeCmdInput(rawBadThrottle3)
+	if !errors.Is(err, protocol.ErrInvalidValue) {
+		t.Fatalf("expected ErrInvalidValue for bad throttle decode (3), got %v", err)
 	}
 
 	// Malformed: NaN yaw

@@ -41,10 +41,14 @@ Open two browser windows side-by-side (e.g. Chrome and Firefox, or Chrome regula
 ---
 
 ### Step 2: Sloop Kinematics & Controls (Window 1)
-- [ ] **Stepped Sail Notches (`W` / `S`):**
+- [ ] **Stepped Sail Notches & Reverse (`W` / `S`):**
   - Tap `W` once: shifts from Furled ($0.0\text{ knots}$) to **Battle Sails** ($15.0\text{ knots}$, green badge). Speedometer updates.
   - Tap `W` again: shifts to **Full Sails** ($25.0\text{ knots}$, amber badge). Vessel cruises continuously without needing to hold `W`.
-  - Tap `S`: steps down through Battle Sails $\rightarrow$ Furled (coasting) $\rightarrow$ **Backing Sails** ($-6.25\text{ knots}$ reverse, red badge).
+  - Tap `S`: steps down through Battle Sails $\rightarrow$ Furled (coasting to a smooth stop).
+  - Hold `S` (or press `S` while stopped): engages **Backing Sails** ($6.25\text{ knots}$ reverse, rose badge). The ship backs up smoothly.
+  - Release `S` from reverse: vessel automatically returns to **Furled Sails** ($0.0\text{ knots}$) and stops backing up.
+  - Tap `W` while in reverse: immediately cancels reverse and returns to Furled ($0.0\text{ knots}$).
+  - Hold `S` while cruising: decelerates the vessel smoothly to a stop, then seamlessly engages reverse once stopped.
 - [ ] **Arcade Snap-to-Center Rudder (`A` / `D`):**
   - Hold `A` or `D`: vessel steers smoothly.
   - Release key: rudder snaps back to center ($0.0$) instantly.
