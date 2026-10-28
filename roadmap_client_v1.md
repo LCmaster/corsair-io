@@ -81,7 +81,7 @@ Rules:
 - [x] Event queue for `cannonFire`, `hookLatch`, `crateCollected` consumed by VFX.
 
 ### C1.2 Input
-- [x] Input mapper: W/S stepped sail notches (Reverse [-1], Furled [0], Battle [1], Full [2]), A/D arcade snap rudder, `1/2`/`Q` tool switch, click/space fire, `R` repair, `F` dock (docking UI in M3).
+- [x] Input mapper: W/S stepped sail notches (Furled [0], Slow [1], Cruising [2], Battle [3], Fast [4], Full [5]; no reverse), A/D arcade snap rudder, `1/2`/`Q` tool switch, click/space fire, `R` repair, `F` dock (docking UI in M3).
 - [x] Sample input at a fixed rate; sequence numbers; send only on change plus periodic keepalive.
 - [x] Test: key combos, focus loss clears inputs, pointer lock handling.
 - [x] Mouse orbit and zoom independent from game input.
@@ -110,7 +110,7 @@ Rules:
 
 ### C1.6 HUD
 - [x] Speed, heading, throttle, rudder; reload bar; hook cooldown; tool indicator.
-- [x] Minimap (self, nearby ships, islands); connection and ping display.
+- [ ] Minimap: north-up local radar (self, in-range ships/crates, islands, sandbars, border) plus `M` full-world chart (see docs/minimap_plan.md); connection and ping display.
 - [x] Controls hint overlay for the first session.
 
 ### C1.7 Tests
