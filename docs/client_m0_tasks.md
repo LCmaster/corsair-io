@@ -27,10 +27,10 @@ Fine-grained breakdown of **Client Milestone 0** from [roadmap_client_v1.md](../
 - [x] A2.6 Commit: `chore(client): configure Vitest and quality scripts`.
 
 ### A3. Vite Dev Proxy to Go Server
-- [ ] A3.1 Configure Vite proxy in `vite.config.ts` forwarding `/api` and `/ws` to `http://localhost:8080`.
-- [ ] A3.2 Ensure WebSocket upgrade (`ws: true`) is enabled on the proxy for `/ws`.
-- [ ] A3.3 Test API proxying against the running Go `/api/health` endpoint.
-- [ ] A3.4 Commit: `chore(client): configure dev proxy for API and WebSocket`.
+- [x] A3.1 Configure Vite proxy in `vite.config.ts` forwarding `/api` and `/ws` to `http://localhost:8080`.
+- [x] A3.2 Ensure WebSocket upgrade (`ws: true`) is enabled on the proxy for `/ws`.
+- [x] A3.3 Test API proxying against the running Go `/api/health` endpoint.
+- [x] A3.4 Commit: `chore(client): configure dev proxy for API and WebSocket`.
 
 ### A4. Dev Script Integration (`dev.ps1`)
 - [ ] A4.1 Add `client:test`, `client:lint`, `client:build`, and `client:dev` commands to `dev.ps1`.
