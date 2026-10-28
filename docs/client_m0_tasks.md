@@ -54,15 +54,15 @@ Fine-grained breakdown of **Client Milestone 0** from [roadmap_client_v1.md](../
 - [x] B1.5 Commit: `feat(client): little-endian binary reader and writer helpers`.
 
 ### B2. Client Message Encoders (Client → Server)
-- [ ] B2.1 **Red:** Test `CmdAuth` (0x00) encoding (`protocolVersion: u16`, `token: string`).
-- [ ] B2.2 **Green:** Implement `encodeCmdAuth`.
-- [ ] B2.3 **Red:** Test `CmdInput` (0x01) encoding (exact 15 bytes: `seq: u32`, `throttle: i8`, `rudder: i8`, `aimYaw: f32`, `aimPitchDist: f32`, `flags: u8`).
-- [ ] B2.4 **Green:** Implement `encodeCmdInput`.
-- [ ] B2.5 **Red:** Test `CmdPortAction` (0x02) encoding (exact 9 bytes: `actionType: u8`, `itemIdOrTargetId: u32`, `quantityOrAmount: u32`).
-- [ ] B2.6 **Green:** Implement `encodeCmdPortAction`.
-- [ ] B2.7 **Red:** Test `CmdChat` (0x03) and `CmdSocial` (0x04, 14 bytes) encoding.
-- [ ] B2.8 **Green:** Implement `encodeCmdChat` and `encodeCmdSocial`.
-- [ ] B2.9 Commit: `feat(client): client-to-server binary message encoders`.
+- [x] B2.1 **Red:** Test `CmdAuth` (0x00) encoding (`protocolVersion: u16`, `token: string`).
+- [x] B2.2 **Green:** Implement `encodeCmdAuth`.
+- [x] B2.3 **Red:** Test `CmdInput` (0x01) encoding (exact 15 bytes: `seq: u32`, `throttle: i8`, `rudder: i8`, `aimYaw: f32`, `aimPitchDist: f32`, `flags: u8`).
+- [x] B2.4 **Green:** Implement `encodeCmdInput`.
+- [x] B2.5 **Red:** Test `CmdPortAction` (0x02) encoding (exact 9 bytes: `actionType: u8`, `itemIdOrTargetId: u32`, `quantityOrAmount: u32`).
+- [x] B2.6 **Green:** Implement `encodeCmdPortAction`.
+- [x] B2.7 **Red:** Test `CmdChat` (0x03) and `CmdSocial` (0x04, 14 bytes) encoding.
+- [x] B2.8 **Green:** Implement `encodeCmdChat` and `encodeCmdSocial`.
+- [x] B2.9 Commit: `feat(client): client-to-server binary message encoders`.
 
 ### B3. Server Message Decoders (Server → Client)
 - [ ] B3.1 **Red:** Test `MsgWelcome` (0x10) decoder with islands, sandbars, and commodity names.
