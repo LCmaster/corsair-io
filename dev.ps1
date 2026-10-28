@@ -1,7 +1,7 @@
 param (
     [Parameter(Position = 0)]
     [ValidateSet(
-        "test", "lint", "build", "run", "watch", "dev",
+        "test", "test:all", "lint", "build", "run", "watch", "dev",
         "client:test", "client:lint", "client:build", "client:dev"
     )]
     [string]$Command = "build",
@@ -29,6 +29,10 @@ switch ($Command) {
         } finally {
             Pop-Location
         }
+    }
+    "test:all" {
+        & "$PSScriptRoot\dev.ps1" test
+        & "$PSScriptRoot\dev.ps1" client:test
     }
     "lint" {
         Write-Host "==> Running format and vet checks..." -ForegroundColor Cyan

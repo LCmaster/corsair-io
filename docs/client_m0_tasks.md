@@ -101,37 +101,37 @@ Fine-grained breakdown of **Client Milestone 0** from [roadmap_client_v1.md](../
 ## Phase D — Session Config Editor (Route `/editor`)
 
 ### D1. Route & Navigation Shell
-- [ ] D1.1 Create route `client/src/routes/editor/+page.svelte`.
-- [ ] D1.2 Add clean navigation header between `/` (Game) and `/editor` (Session Editor).
-- [ ] D1.3 Add template config loader initializing default 2-island 3-commodity session.
-- [ ] D1.4 Commit: `feat(client): session editor route and template loader`.
+- [x] D1.1 Create route `client/src/routes/editor/+page.svelte`.
+- [x] D1.2 Add clean navigation header between `/` (Game) and `/editor` (Session Editor).
+- [x] D1.3 Add template config loader initializing default 2-island 3-commodity session.
+- [x] D1.4 Commit: `feat(client): session editor route and template loader`.
 
 ### D2. 2D Interactive Map Canvas
-- [ ] D2.1 Implement `client/src/lib/components/editor/MapCanvas.svelte` (SVG or 2D Canvas).
-- [ ] D2.2 Render world boundary (`8000 x 8000`), islands with radii and docking rings, and sandbars.
-- [ ] D2.3 Add pan and zoom controls to the map view.
-- [ ] D2.4 Add click-to-select and drag-to-reposition for islands and sandbars with coordinate snapping.
-- [ ] D2.5 Highlight overlapping islands or out-of-bounds entities in warning red.
-- [ ] D2.6 Commit: `feat(client): 2D interactive session map canvas`.
+- [x] D2.1 Implement `client/src/lib/components/editor/MapCanvas.svelte` (SVG or 2D Canvas).
+- [x] D2.2 Render world boundary (`8000 x 8000`), islands with radii and docking rings, and sandbars.
+- [x] D2.3 Add pan and zoom controls to the map view.
+- [x] D2.4 Add click-to-select and drag-to-reposition for islands and sandbars with coordinate snapping.
+- [x] D2.5 Highlight overlapping islands or out-of-bounds entities in warning red.
+- [x] D2.6 Commit: `feat(client): 2D interactive session map canvas`.
 
 ### D3. Configuration Form Controls
-- [ ] D3.1 World & Server settings form: world size, bank cap, shipwreck intervals.
-- [ ] D3.2 Island manager list: add, rename, adjust radius and dock radius, delete island.
-- [ ] D3.3 Commodity & Price matrix table: manage catalog prices per island.
-- [ ] D3.4 Sandbar placement controls: add, reposition, resize shallow water hazards.
-- [ ] D3.5 Commit: `feat(client): session editor form controls`.
+- [x] D3.1 World & Server settings form: world size, bank cap, shipwreck intervals.
+- [x] D3.2 Island manager list: add, rename, adjust radius and dock radius, delete island.
+- [x] D3.3 Commodity & Price matrix table: manage catalog prices per island.
+- [x] D3.4 Sandbar placement controls: add, reposition, resize shallow water hazards.
+- [x] D3.5 Commit: `feat(client): session editor form controls`.
 
 ### D4. Live Server Validation & Floor Price Preview
-- [ ] D4.1 Connect editor to `POST /api/config/validate` with debounced input.
-- [ ] D4.2 Display inline validation error badges matching error paths (e.g. `/islands/0/radius`).
-- [ ] D4.3 Display server-computed floor prices per commodity in real-time.
-- [ ] D4.4 Commit: `feat(client): live config validation and floor price preview`.
+- [x] D4.1 Connect editor to `POST /api/config/validate` with debounced input.
+- [x] D4.2 Display inline validation error badges matching error paths (e.g. `/islands/0/radius`).
+- [x] D4.3 Display server-computed floor prices per commodity in real-time.
+- [x] D4.4 Commit: `feat(client): live config validation and floor price preview`.
 
 ### D5. Config Import/Export & CLI Launch Helper
-- [ ] D5.1 Add "Export JSON" button downloading valid `session.json`.
-- [ ] D5.2 Add "Import JSON" file upload loading external configurations.
-- [ ] D5.3 Add "Copy Server Launch Command" helper button (`.\dev.ps1 run -config session.json`).
-- [ ] D5.4 Commit: `feat(client): config export, import and CLI launch helper`.
+- [x] D5.1 Add "Export JSON" button downloading valid `session.json`.
+- [x] D5.2 Add "Import JSON" file upload loading external configurations.
+- [x] D5.3 Add "Copy Server Launch Command" helper button (`.\dev.ps1 run -config session.json`).
+- [x] D5.4 Commit: `feat(client): config export, import and CLI launch helper`.
 
 ---
 

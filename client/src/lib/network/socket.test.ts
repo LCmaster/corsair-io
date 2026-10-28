@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ConnectionState, calculateBackoff, SocketManager, type SocketOptions } from './socket.js';
+import { ConnectionState, calculateBackoff, SocketManager } from './socket.js';
 import { Opcode } from './messages.js';
 
 describe('calculateBackoff', () => {

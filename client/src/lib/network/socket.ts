@@ -1,4 +1,4 @@
-import { encodeCmdAuth, Opcode } from './messages.js';
+import { encodeCmdAuth } from './messages.js';
 import { decodeServerMessage, type ServerMessage } from './decoders.js';
 
 export const ConnectionState = {
@@ -116,7 +116,7 @@ export class SocketManager {
 				}
 				this.scheduleReconnect();
 			};
-		} catch (err) {
+		} catch {
 			this.scheduleReconnect();
 		}
 	}
