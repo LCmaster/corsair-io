@@ -8,6 +8,7 @@ import (
 
 	"github.com/LCmaster/corsair-io/server/internal/config"
 	"github.com/LCmaster/corsair-io/server/internal/protocol"
+	"github.com/LCmaster/corsair-io/server/internal/sim"
 	"github.com/coder/websocket"
 )
 
@@ -15,6 +16,7 @@ import (
 type ManagerConfig struct {
 	TokenSecret   []byte
 	SessionConfig *config.Session
+	SimManager    *sim.Manager
 	Logger        *slog.Logger
 	AllowedOrigin string
 	MaxConns      int
@@ -25,6 +27,7 @@ type ManagerConfig struct {
 type Manager struct {
 	tokenSecret   []byte
 	sessionConfig *config.Session
+	simManager    *sim.Manager
 	logger        *slog.Logger
 	allowedOrigin string
 	maxConns      int
@@ -51,6 +54,7 @@ func NewManager(cfg ManagerConfig) *Manager {
 	return &Manager{
 		tokenSecret:   cfg.TokenSecret,
 		sessionConfig: cfg.SessionConfig,
+		simManager:    cfg.SimManager,
 		logger:        cfg.Logger,
 		allowedOrigin: cfg.AllowedOrigin,
 		maxConns:      cfg.MaxConns,
@@ -120,6 +124,11 @@ func (m *Manager) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m *Manager) removeConnection(c *Connection) {
+	if m.simManager != nil && c.shipId != 0 {
+		m.simManager.UnregisterClient(c.shipId)
+		m.simManager.SessionManager().HandlePlayerDisconnect(c.playerSub)
+	}
+
 	host, _, err := net.SplitHostPort(c.remoteAddr)
 	if err != nil {
 		host = c.remoteAddr
@@ -137,7 +146,27 @@ func (m *Manager) removeConnection(c *Connection) {
 func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
 	switch msg.Opcode() {
 	case protocol.CmdInput:
-		// Will route to physics simulation in M1
+		if m.simManager != nil && c.shipId != 0 {
+			if entity, ok := m.simManager.World().GetEntity(c.shipId); ok && entity.Type() == sim.EntityShip {
+				ship := entity.(*sim.ShipEntity)
+				input := msg.(*protocol.CmdInputPayload)
+				ship.SetThrottle(input.Throttle)
+				ship.SetRudder(input.Rudder)
+				if input.Flags&0x01 != 0 || input.Flags&0x02 != 0 {
+					_, _ = sim.FireBroadside(m.simManager.World(), ship, input.AimYaw, input.AimPitchDist)
+				}
+				if input.Flags&0x04 != 0 {
+					for _, cr := range m.simManager.World().Crates() {
+						dx := cr.X() - ship.X()
+						dz := cr.Z() - ship.Z()
+						if dx*dx+dz*dz <= sim.HookMaxRange*sim.HookMaxRange {
+							_ = sim.LaunchHook(m.simManager.World(), ship, cr.ID())
+							break
+						}
+					}
+				}
+			}
+		}
 	case protocol.CmdChat:
 		// Echo/relay in future milestone
 	case protocol.CmdPortAction:

@@ -38,6 +38,7 @@ type Connection struct {
 	playerId   uint32
 	shipId     uint32
 	playerName string
+	playerSub  string
 }
 
 func newConnection(ctx context.Context, ws *websocket.Conn, mgr *Manager, remoteAddr string) *Connection {
@@ -170,8 +171,20 @@ func (c *Connection) handleAuth(data []byte) error {
 	}
 
 	c.playerName = claims.Name
+	c.playerSub = claims.Sub
 	c.state.Store(int32(StateAuthenticated))
 	c.logger.Info("client authenticated successfully", "player", claims.Name, "sub", claims.Sub)
+
+	// Bind player to Sloop in simulation
+	if c.manager.simManager != nil {
+		ship, err := c.manager.simManager.SessionManager().HandlePlayerJoin(claims.Sub, claims.Name)
+		if err == nil {
+			c.shipId = ship.ID()
+			c.manager.simManager.RegisterClient(c.shipId, func(snap *protocol.MsgWorldSnapshotPayload) {
+				_ = c.SendMessage(snap)
+			})
+		}
+	}
 
 	// Send MsgWelcome
 	welcome := c.manager.buildWelcomeMessage(c.playerId, c.shipId)
@@ -182,6 +195,18 @@ func (c *Connection) handleAuth(data []byte) error {
 		return err
 	}
 	c.Send(pkt)
+	return nil
+}
+
+// SendMessage encodes and queues a protocol message for transmission.
+func (c *Connection) SendMessage(msg protocol.Message) error {
+	data, err := msg.Encode()
+	if err != nil {
+		return err
+	}
+	if !c.Send(data) {
+		return errors.New("failed to enqueue message: buffer full")
+	}
 	return nil
 }
 

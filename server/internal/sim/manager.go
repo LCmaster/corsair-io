@@ -11,13 +11,14 @@ type SnapshotSink func(snap *protocol.MsgWorldSnapshotPayload)
 
 // Manager coordinates the world, spatial indexing, tick loop, and client snapshot streaming.
 type Manager struct {
-	world     *World
-	grid      *SpatialGrid
-	builder   *SnapshotBuilder
-	loop      *Loop
-	mu        sync.RWMutex
-	clients   map[uint32]SnapshotSink
-	worldSize float32
+	world      *World
+	grid       *SpatialGrid
+	builder    *SnapshotBuilder
+	loop       *Loop
+	sessionMgr *SessionManager
+	mu         sync.RWMutex
+	clients    map[uint32]SnapshotSink
+	worldSize  float32
 }
 
 // NewManager constructs a simulation Manager with the given world size and Clock.
@@ -34,6 +35,7 @@ func NewManager(worldSize float32, clock Clock) *Manager {
 		worldSize: worldSize,
 	}
 
+	m.sessionMgr = NewSessionManager(m)
 	m.loop = NewLoop(clock, m.step)
 	return m
 }
@@ -46,6 +48,11 @@ func (m *Manager) World() *World {
 // Grid returns the spatial hash grid.
 func (m *Manager) Grid() *SpatialGrid {
 	return m.grid
+}
+
+// SessionManager returns the session manager.
+func (m *Manager) SessionManager() *SessionManager {
+	return m.sessionMgr
 }
 
 // Start launches the simulation tick loop.
@@ -97,7 +104,10 @@ func (m *Manager) step(tick uint64, dt float32) {
 	ResolveHookContention(m.world, ships)
 	StepHooks(m.world, dt)
 
-	// 5. Broadcast snapshots to registered clients
+	// 5. Hulk timers and disconnect cleanup
+	m.sessionMgr.StepHulks(dt)
+
+	// 6. Broadcast snapshots to registered clients
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 

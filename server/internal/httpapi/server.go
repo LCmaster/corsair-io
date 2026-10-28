@@ -15,6 +15,7 @@ import (
 
 	"github.com/LCmaster/corsair-io/server/internal/auth"
 	"github.com/LCmaster/corsair-io/server/internal/config"
+	"github.com/LCmaster/corsair-io/server/internal/sim"
 	"github.com/LCmaster/corsair-io/server/internal/version"
 	"github.com/LCmaster/corsair-io/server/internal/wsapi"
 )
@@ -93,6 +94,7 @@ type Server struct {
 	allowedOrigin string
 	tokenSecret   []byte
 	wsManager     *wsapi.Manager
+	simManager    *sim.Manager
 	limiter       *rateLimiter
 }
 
@@ -108,9 +110,17 @@ func NewServer(cfg Config) *Server {
 		cfg.TokenSecret = []byte("corsair-dev-insecure-secret-key-32b")
 	}
 
+	var worldSize float32 = 8000
+	if cfg.SessionConfig != nil && cfg.SessionConfig.WorldSize > 0 {
+		worldSize = cfg.SessionConfig.WorldSize
+	}
+	simMgr := sim.NewManager(worldSize, sim.NewRealClock())
+	simMgr.Start()
+
 	wsMgr := wsapi.NewManager(wsapi.ManagerConfig{
 		TokenSecret:   cfg.TokenSecret,
 		SessionConfig: cfg.SessionConfig,
+		SimManager:    simMgr,
 		Logger:        cfg.Logger,
 		AllowedOrigin: cfg.AllowedOrigin,
 	})
@@ -124,6 +134,7 @@ func NewServer(cfg Config) *Server {
 		allowedOrigin: cfg.AllowedOrigin,
 		tokenSecret:   cfg.TokenSecret,
 		wsManager:     wsMgr,
+		simManager:    simMgr,
 		limiter:       newRateLimiter(5.0, 30.0), // 5 req/sec, burst 30
 	}
 
@@ -357,6 +368,9 @@ func (s *Server) Start() error {
 
 // Shutdown gracefully shuts down the server.
 func (s *Server) Shutdown(ctx context.Context) error {
+	if s.simManager != nil {
+		s.simManager.Stop()
+	}
 	if s.wsManager != nil {
 		s.wsManager.CloseAll()
 	}

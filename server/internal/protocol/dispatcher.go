@@ -7,6 +7,7 @@ import (
 // Message is the common interface implemented by all decoded protocol messages.
 type Message interface {
 	Opcode() Opcode
+	Encode() ([]byte, error)
 }
 
 func (p *CmdAuthPayload) Opcode() Opcode          { return CmdAuth }

@@ -161,13 +161,13 @@ flowchart TD
 ## Phase 6: Session Lifecycle, HUD & Main Play Route
 
 ### Server Track: S1.6 Session Lifecycle & Hulk State
-- [ ] **S1.6.1 (Red):** Write unit tests in `server/internal/sim/session_test.go`:
+- [x] **S1.6.1 (Red):** Write unit tests in `server/internal/sim/session_test.go`:
   - Player joins via `CmdAuth` with verified token claims $\rightarrow$ Sloop entity spawns with player's chosen `CaptainName` at safe open-water coordinate $\rightarrow$ player assigned as helm controller.
   - Client disconnect $\rightarrow$ ship transitions to unpiloted `Hulk` state for 30s (or 60s in combat).
   - Reconnect within window restores ship control seamlessly.
   - Hulk timeout despawns ship without reusing entity ID.
-- [ ] **S1.6.2 (Green):** Implement session management and hulk transition in `server/internal/sim/session.go`.
-- [ ] **Commit S1.6:** `feat(sim): player session spawning, helm assignment, disconnect hulk timer and re-attachment`
+- [x] **S1.6.2 (Green):** Implement session management and hulk transition in `server/internal/sim/session.go`.
+- [x] **Commit S1.6:** `feat(sim): player session spawning, helm assignment, disconnect hulk timer and re-attachment`
 
 ### Client Track: C1.6 Captain Name Embark Screen, Ship HUD & /play Route
 - [ ] **C1.6.1:** Build Captain Name embark screen/modal:
