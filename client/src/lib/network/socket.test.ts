@@ -101,7 +101,10 @@ describe('SocketManager State Machine', () => {
 			0,
 			0,
 			0, // worldSize
-			0, // goodCount
+			0,
+			0,
+			0,
+			0, // bankCap
 			0, // islandCount
 			0 // sandbarCount
 		]).buffer;

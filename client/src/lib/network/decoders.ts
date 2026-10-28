@@ -3,14 +3,15 @@ import { Opcode } from './messages.js';
 
 export interface IslandData {
 	id: number;
+	name: string;
 	x: number;
 	z: number;
 	radius: number;
 	dockRadius: number;
-	name: string;
 }
 
 export interface SandbarData {
+	id: number;
 	x: number;
 	z: number;
 	radius: number;
@@ -23,7 +24,7 @@ export interface MsgWelcome {
 	role: number;
 	tick: number;
 	worldSize: number;
-	commodities: string[];
+	bankCap: number;
 	islands: IslandData[];
 	sandbars: SandbarData[];
 }
@@ -40,21 +41,17 @@ export interface MsgCombatEvent {
 }
 
 export interface SelfState {
-	controlledShipId: number;
-	role: number;
-	canFireCannon: number;
-	personalGold: number;
-	bankedGold: number;
-	myBounty: number;
-	shipGoldChest: number;
-	sharedWood: number;
-	holdUsed: number;
-	holdMax: number;
-	vesselClass: number;
-	anchorState: number;
-	anchorTimerMs: number;
-	myCannonReloadMs: number;
-	myHookCooldownMs: number;
+	shipId: number;
+	x: number;
+	z: number;
+	yaw: number;
+	speed: number;
+	health: number;
+	maxHealth: number;
+	wood: number;
+	gold: number;
+	flags: number;
+	controlledShipId?: number;
 }
 
 export interface ShipSnapshot {
@@ -63,36 +60,37 @@ export interface ShipSnapshot {
 	z: number;
 	yaw: number;
 	speed: number;
-	hp: number;
-	maxHp: number;
-	vesselClass: number;
-	anchorState: number;
+	health: number;
+	maxHealth: number;
+	flags: number;
 }
 
 export interface ProjectileSnapshot {
 	id: number;
 	x: number;
 	z: number;
-	targetX: number;
-	targetZ: number;
+	vx: number;
+	vz: number;
+	ownerId: number;
 }
 
 export interface CrateSnapshot {
 	id: number;
 	x: number;
 	z: number;
-	gold: number;
-	wood: number;
+	value: number;
+	gold?: number;
+	wood?: number;
 }
 
 export interface MsgWorldSnapshot {
 	type: 'worldSnapshot';
 	tick: number;
-	ackInputSeq: number;
 	selfState: SelfState;
 	ships: ShipSnapshot[];
 	projectiles: ProjectileSnapshot[];
 	crates: CrateSnapshot[];
+	ackInputSeq?: number;
 }
 
 export type ServerMessage = MsgWelcome | MsgCombatEvent | MsgWorldSnapshot;
@@ -118,35 +116,29 @@ function decodeMsgWelcome(reader: BinaryReader): MsgWelcome {
 	const shipId = reader.readU32();
 	const role = reader.readU8();
 	const tick = reader.readU32();
-	const worldSize = reader.readF32();
-
-	const goodCount = reader.readU8();
-	const commodities: string[] = [];
-	for (let i = 0; i < goodCount; i++) {
-		commodities.push(reader.readStringU8());
-	}
+	const worldSize = reader.readU32();
+	const bankCap = reader.readU32();
 
 	const islandCount = reader.readU8();
 	const islands: IslandData[] = [];
 	for (let i = 0; i < islandCount; i++) {
-		islands.push({
-			id: reader.readU8(),
-			x: reader.readF32(),
-			z: reader.readF32(),
-			radius: reader.readF32(),
-			dockRadius: reader.readF32(),
-			name: reader.readFixedString(24)
-		});
+		const id = reader.readU8();
+		const name = reader.readStringU8();
+		const x = reader.readF32();
+		const z = reader.readF32();
+		const radius = reader.readF32();
+		const dockRadius = reader.readF32();
+		islands.push({ id, name, x, z, radius, dockRadius });
 	}
 
 	const sandbarCount = reader.readU8();
 	const sandbars: SandbarData[] = [];
 	for (let i = 0; i < sandbarCount; i++) {
-		sandbars.push({
-			x: reader.readF32(),
-			z: reader.readF32(),
-			radius: reader.readF32()
-		});
+		const id = reader.readU8();
+		const x = reader.readF32();
+		const z = reader.readF32();
+		const radius = reader.readF32();
+		sandbars.push({ id, x, z, radius });
 	}
 
 	return {
@@ -156,7 +148,7 @@ function decodeMsgWelcome(reader: BinaryReader): MsgWelcome {
 		role,
 		tick,
 		worldSize,
-		commodities,
+		bankCap,
 		islands,
 		sandbars
 	};
@@ -177,24 +169,30 @@ function decodeMsgCombatEvent(reader: BinaryReader): MsgCombatEvent {
 
 function decodeMsgWorldSnapshot(reader: BinaryReader): MsgWorldSnapshot {
 	const tick = reader.readU32();
-	const ackInputSeq = reader.readU32();
+
+	const shipId = reader.readU32();
+	const x = reader.readF32();
+	const z = reader.readF32();
+	const yaw = reader.readF32();
+	const speed = reader.readF32();
+	const health = reader.readU16();
+	const maxHealth = reader.readU16();
+	const wood = reader.readU16();
+	const gold = reader.readU32();
+	const flags = reader.readU8();
 
 	const selfState: SelfState = {
-		controlledShipId: reader.readU32(),
-		role: reader.readU8(),
-		canFireCannon: reader.readU8(),
-		personalGold: reader.readU32(),
-		bankedGold: reader.readU32(),
-		myBounty: reader.readU32(),
-		shipGoldChest: reader.readU32(),
-		sharedWood: reader.readU16(),
-		holdUsed: reader.readU16(),
-		holdMax: reader.readU16(),
-		vesselClass: reader.readU8(),
-		anchorState: reader.readU8(),
-		anchorTimerMs: reader.readU16(),
-		myCannonReloadMs: reader.readU16(),
-		myHookCooldownMs: reader.readU16()
+		shipId,
+		x,
+		z,
+		yaw,
+		speed,
+		health,
+		maxHealth,
+		wood,
+		gold,
+		flags,
+		controlledShipId: shipId
 	};
 
 	const shipCount = reader.readU16();
@@ -206,10 +204,9 @@ function decodeMsgWorldSnapshot(reader: BinaryReader): MsgWorldSnapshot {
 			z: reader.readF32(),
 			yaw: reader.readF32(),
 			speed: reader.readF32(),
-			hp: reader.readU16(),
-			maxHp: reader.readU16(),
-			vesselClass: reader.readU8(),
-			anchorState: reader.readU8()
+			health: reader.readU16(),
+			maxHealth: reader.readU16(),
+			flags: reader.readU8()
 		});
 	}
 
@@ -220,8 +217,9 @@ function decodeMsgWorldSnapshot(reader: BinaryReader): MsgWorldSnapshot {
 			id: reader.readU32(),
 			x: reader.readF32(),
 			z: reader.readF32(),
-			targetX: reader.readF32(),
-			targetZ: reader.readF32()
+			vx: reader.readF32(),
+			vz: reader.readF32(),
+			ownerId: reader.readU32()
 		});
 	}
 
@@ -232,15 +230,13 @@ function decodeMsgWorldSnapshot(reader: BinaryReader): MsgWorldSnapshot {
 			id: reader.readU32(),
 			x: reader.readF32(),
 			z: reader.readF32(),
-			gold: reader.readU32(),
-			wood: reader.readU16()
+			value: reader.readU32()
 		});
 	}
 
 	return {
 		type: 'worldSnapshot',
 		tick,
-		ackInputSeq,
 		selfState,
 		ships,
 		projectiles,

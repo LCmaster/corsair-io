@@ -83,3 +83,4 @@ Open two browser windows side-by-side (e.g. Chrome and Firefox, or Chrome regula
 - [ ] Close Window 2 tab.
 - [ ] In Window 1, observe Anne Bonny's vessel transition to unpiloted `Hulk` state for 30 seconds.
 - [ ] Within 30 seconds, reopen [http://localhost:5173/play](http://localhost:5173/play) in Window 2 and log in with the same name. Verify control re-attaches to the vessel seamlessly.
+

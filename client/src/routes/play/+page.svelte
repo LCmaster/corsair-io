@@ -38,6 +38,10 @@
 	// Mouse screen position for raycast aiming [-1, 1]
 	let mouseNormalized = { x: 0, y: 0 };
 
+	// Weapon Cooldown Timers
+	let cannonCooldownMs = $state(0);
+	let hookCooldownMs = $state(0);
+
 	onMount(() => {
 		const savedName = localStorage.getItem('corsair_captain_name');
 		if (savedName) {
@@ -123,12 +127,9 @@
 
 					// Update HUD reactive variables
 					if (msg.selfState) {
-						const matchingShip = msg.ships.find((s) => s.id === msg.selfState.controlledShipId);
-						if (matchingShip) {
-							selfSpeed = matchingShip.speed;
-							selfHeading = matchingShip.yaw;
-							selfPos = { x: matchingShip.x, z: matchingShip.z };
-						}
+						selfSpeed = msg.selfState.speed;
+						selfHeading = msg.selfState.yaw;
+						selfPos = { x: msg.selfState.x, z: msg.selfState.z };
 					}
 				}
 			};
@@ -183,6 +184,9 @@
 				flags: cmd.flags
 			});
 
+			cannonCooldownMs = Math.max(0, cannonCooldownMs - 50);
+			hookCooldownMs = Math.max(0, hookCooldownMs - 50);
+
 			socket.send(packet);
 		}, 50);
 	}
@@ -221,6 +225,7 @@
 	}
 
 	function triggerFire() {
+		if (cannonCooldownMs > 0) return;
 		const ray = sceneManager?.getCameraRay(mouseNormalized.x, mouseNormalized.y);
 		const currentPos = sceneManager?.getSelfPosition() ?? { x: 0, z: 0 };
 		if (!ray) return;
@@ -229,6 +234,7 @@
 		const arc = checkBroadsideArc(selfHeading, aim.aimYaw);
 
 		if (arc.valid) {
+			cannonCooldownMs = 3000;
 			if (arc.side === 'port') {
 				inputController.setFlag(InputFlag.FirePort, true);
 			} else {
@@ -238,6 +244,8 @@
 	}
 
 	function triggerHook() {
+		if (hookCooldownMs > 0) return;
+		hookCooldownMs = 3000;
 		inputController.setFlag(InputFlag.ThrowHook, true);
 	}
 </script>
@@ -332,10 +340,10 @@
 		<div class="absolute top-4 left-4 z-40">
 			<CaptainBadge
 				captainName={captainName || 'Captain'}
-				gold={entityStore.getSelfState()?.personalGold ?? 0}
-				wood={entityStore.getSelfState()?.sharedWood ?? 0}
-				hp={200}
-				maxHp={200}
+				gold={entityStore.getSelfState()?.gold ?? 0}
+				wood={entityStore.getSelfState()?.wood ?? 0}
+				hp={entityStore.getSelfState()?.health ?? 200}
+				maxHp={entityStore.getSelfState()?.maxHealth ?? 200}
 			/>
 		</div>
 
@@ -352,10 +360,7 @@
 
 		<!-- Bottom Right: Cooldowns -->
 		<div class="absolute bottom-4 right-4 z-40">
-			<Cooldowns
-				cannonReloadMs={entityStore.getSelfState()?.myCannonReloadMs ?? 0}
-				hookCooldownMs={entityStore.getSelfState()?.myHookCooldownMs ?? 0}
-			/>
+			<Cooldowns cannonReloadMs={cannonCooldownMs} {hookCooldownMs} />
 		</div>
 
 		<!-- Controls Hint Pill -->

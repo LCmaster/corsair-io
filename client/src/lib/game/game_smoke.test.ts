@@ -40,46 +40,29 @@ describe('Milestone 1 Game Integration & Smoke Test', () => {
 			{
 				type: 'worldSnapshot',
 				tick: 100,
-				ackInputSeq: 1,
 				selfState: {
-					controlledShipId: 42,
-					role: 1,
-					canFireCannon: 1,
-					personalGold: 150,
-					bankedGold: 500,
-					myBounty: 0,
-					shipGoldChest: 100,
-					sharedWood: 20,
-					holdUsed: 2,
-					holdMax: 10,
-					vesselClass: 1,
-					anchorState: 0,
-					anchorTimerMs: 0,
-					myCannonReloadMs: 0,
-					myHookCooldownMs: 0
+					shipId: 42,
+					x: 500,
+					z: 600,
+					yaw: 0.5,
+					speed: 12.5,
+					health: 200,
+					maxHealth: 200,
+					wood: 20,
+					gold: 150,
+					flags: 0,
+					controlledShipId: 42
 				},
 				ships: [
-					{
-						id: 42,
-						x: 500,
-						z: 600,
-						yaw: 0.5,
-						speed: 12.5,
-						hp: 100,
-						maxHp: 100,
-						vesselClass: 1,
-						anchorState: 0
-					},
 					{
 						id: 88,
 						x: 550,
 						z: 650,
 						yaw: 1.0,
 						speed: 15.0,
-						hp: 80,
-						maxHp: 100,
-						vesselClass: 1,
-						anchorState: 0
+						health: 80,
+						maxHealth: 100,
+						flags: 0
 					}
 				],
 				projectiles: [],
@@ -88,8 +71,7 @@ describe('Milestone 1 Game Integration & Smoke Test', () => {
 						id: 999,
 						x: 520,
 						z: 620,
-						gold: 10,
-						wood: 5
+						value: 10
 					}
 				]
 			},
@@ -97,15 +79,14 @@ describe('Milestone 1 Game Integration & Smoke Test', () => {
 		);
 
 		const self = store.getSelfState();
-		expect(self?.controlledShipId).toBe(42);
-		expect(self?.personalGold).toBe(150);
-		expect(self?.sharedWood).toBe(20);
+		expect(self?.shipId).toBe(42);
+		expect(self?.gold).toBe(150);
+		expect(self?.wood).toBe(20);
 
-		expect(store.getShips().size).toBe(2);
-		expect(store.getShips().get(42)?.speed).toBe(12.5);
+		expect(store.getShips().size).toBe(1);
 		expect(store.getShips().get(88)?.speed).toBe(15.0);
 
 		expect(store.getCrates().size).toBe(1);
-		expect(store.getCrates().get(999)?.gold).toBe(10);
+		expect(store.getCrates().get(999)?.value).toBe(10);
 	});
 });

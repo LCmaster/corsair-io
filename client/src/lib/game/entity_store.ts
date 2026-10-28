@@ -24,17 +24,26 @@ export class EntityStore {
 
 	applySnapshot(snapshot: MsgWorldSnapshot, arrivalTimeMs: number): void {
 		this.currentTick = snapshot.tick;
-		this.lastAckInputSeq = snapshot.ackInputSeq;
+		this.lastAckInputSeq = snapshot.ackInputSeq ?? 0;
 		this.selfState = snapshot.selfState;
 
-		// Feed snapshot buffer for smooth interpolated rendering
-		const poses = snapshot.ships.map((s) => ({
-			id: s.id,
-			x: s.x,
-			z: s.z,
-			heading: s.yaw,
-			speed: s.speed
-		}));
+		// Feed snapshot buffer for smooth interpolated rendering (including self and other ships)
+		const poses = [
+			{
+				id: snapshot.selfState.shipId,
+				x: snapshot.selfState.x,
+				z: snapshot.selfState.z,
+				heading: snapshot.selfState.yaw,
+				speed: snapshot.selfState.speed
+			},
+			...snapshot.ships.map((s) => ({
+				id: s.id,
+				x: s.x,
+				z: s.z,
+				heading: s.yaw,
+				speed: s.speed
+			}))
+		];
 		this.snapshotBuffer.push({
 			tick: snapshot.tick,
 			timeMs: arrivalTimeMs,

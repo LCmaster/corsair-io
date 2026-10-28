@@ -16,24 +16,21 @@ describe('Server to Client Message Decoders', () => {
 		writer.writeU32(505); // shipId
 		writer.writeU8(1); // role (1=Player)
 		writer.writeU32(1000); // tick
-		writer.writeF32(8000.0); // worldSize
-
-		// Commodity count + names
-		writer.writeU8(2);
-		writer.writeStringU8('Molasses');
-		writer.writeStringU8('Rum');
+		writer.writeU32(8000); // worldSize
+		writer.writeU32(50000); // bankCap
 
 		// Island count + islands
 		writer.writeU8(1);
 		writer.writeU8(1); // id
+		writer.writeStringU8('Tortuga');
 		writer.writeF32(200.0); // x
 		writer.writeF32(300.0); // z
 		writer.writeF32(60.0); // radius
 		writer.writeF32(150.0); // dockRadius
-		writer.writeFixedString('Tortuga', 24);
 
 		// Sandbar count + sandbars
 		writer.writeU8(1);
+		writer.writeU8(1); // id
 		writer.writeF32(100.0); // x
 		writer.writeF32(150.0); // z
 		writer.writeF32(80.0); // radius
@@ -44,8 +41,8 @@ describe('Server to Client Message Decoders', () => {
 		expect(msg.shipId).toBe(505);
 		expect(msg.role).toBe(1);
 		expect(msg.tick).toBe(1000);
-		expect(msg.worldSize).toBe(8000.0);
-		expect(msg.commodities).toEqual(['Molasses', 'Rum']);
+		expect(msg.worldSize).toBe(8000);
+		expect(msg.bankCap).toBe(50000);
 		expect(msg.islands.length).toBe(1);
 		expect(msg.islands[0].name).toBe('Tortuga');
 		expect(msg.sandbars.length).toBe(1);
@@ -78,36 +75,29 @@ describe('Server to Client Message Decoders', () => {
 		const writer = new BinaryWriter();
 		writer.writeU8(Opcode.MsgWorldSnapshot);
 		writer.writeU32(500); // tick
-		writer.writeU32(42); // ackInputSeq
 
 		// Self State
-		writer.writeU32(505); // controlledShipId
-		writer.writeU8(1); // role
-		writer.writeU8(1); // canFireCannon
-		writer.writeU32(150); // personalGold
-		writer.writeU32(1000); // bankedGold
-		writer.writeU32(0); // myBounty
-		writer.writeU32(200); // shipGoldChest
-		writer.writeU16(5); // sharedWood
-		writer.writeU16(10); // holdUsed
-		writer.writeU16(25); // holdMax
-		writer.writeU8(1); // vesselClass (Sloop)
-		writer.writeU8(0); // anchorState (Sailing)
-		writer.writeU16(0); // anchorTimerMs
-		writer.writeU16(0); // myCannonReloadMs
-		writer.writeU16(0); // myHookCooldownMs
-
-		// Ships count + 1 ship
-		writer.writeU16(1);
-		writer.writeU32(505); // id
+		writer.writeU32(505); // shipId
 		writer.writeF32(100.0); // x
 		writer.writeF32(200.0); // z
 		writer.writeF32(0.5); // yaw
 		writer.writeF32(8.5); // speed
-		writer.writeU16(180); // hp
-		writer.writeU16(200); // maxHp
-		writer.writeU8(1); // vesselClass
-		writer.writeU8(0); // anchorState
+		writer.writeU16(180); // health
+		writer.writeU16(200); // maxHealth
+		writer.writeU16(5); // wood
+		writer.writeU32(150); // gold
+		writer.writeU8(0); // flags
+
+		// Ships count + 1 ship
+		writer.writeU16(1);
+		writer.writeU32(606); // id
+		writer.writeF32(150.0); // x
+		writer.writeF32(250.0); // z
+		writer.writeF32(1.2); // yaw
+		writer.writeF32(10.0); // speed
+		writer.writeU16(200); // health
+		writer.writeU16(200); // maxHealth
+		writer.writeU8(0); // flags
 
 		// Projectiles count + 0
 		writer.writeU16(0);
@@ -118,11 +108,11 @@ describe('Server to Client Message Decoders', () => {
 		const msg = decodeServerMessage(writer.toBuffer()) as MsgWorldSnapshot;
 		expect(msg.type).toBe('worldSnapshot');
 		expect(msg.tick).toBe(500);
-		expect(msg.ackInputSeq).toBe(42);
-		expect(msg.selfState.controlledShipId).toBe(505);
-		expect(msg.selfState.holdUsed).toBe(10);
+		expect(msg.selfState.shipId).toBe(505);
+		expect(msg.selfState.wood).toBe(5);
+		expect(msg.selfState.gold).toBe(150);
 		expect(msg.ships.length).toBe(1);
-		expect(msg.ships[0].hp).toBe(180);
+		expect(msg.ships[0].health).toBe(200);
 	});
 
 	it('returns null on unknown opcode without throwing', () => {

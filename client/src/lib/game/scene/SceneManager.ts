@@ -144,11 +144,15 @@ export class SceneManager {
 		let targetHeading = 0;
 
 		if (selfState) {
-			const selfPose = sampled?.ships.find((s) => s.id === selfState.controlledShipId);
+			const selfPose = sampled?.ships.find((s) => s.id === selfState.shipId);
 			if (selfPose) {
 				targetX = selfPose.x;
 				targetZ = selfPose.z;
 				targetHeading = selfPose.heading;
+			} else {
+				targetX = selfState.x;
+				targetZ = selfState.z;
+				targetHeading = selfState.yaw;
 			}
 		}
 

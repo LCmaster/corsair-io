@@ -9,23 +9,18 @@ describe('EntityStore', () => {
 		const snapshot: MsgWorldSnapshot = {
 			type: 'worldSnapshot',
 			tick: 1,
-			ackInputSeq: 42,
 			selfState: {
-				controlledShipId: 100,
-				role: 1,
-				canFireCannon: 1,
-				personalGold: 500,
-				bankedGold: 1000,
-				myBounty: 0,
-				shipGoldChest: 50,
-				sharedWood: 25,
-				holdUsed: 3,
-				holdMax: 10,
-				vesselClass: 1,
-				anchorState: 0,
-				anchorTimerMs: 0,
-				myCannonReloadMs: 0,
-				myHookCooldownMs: 0
+				shipId: 100,
+				x: 10,
+				z: 20,
+				yaw: 0,
+				speed: 5,
+				health: 200,
+				maxHealth: 200,
+				wood: 25,
+				gold: 500,
+				flags: 0,
+				controlledShipId: 100
 			},
 			ships: [
 				{
@@ -34,22 +29,21 @@ describe('EntityStore', () => {
 					z: 120,
 					yaw: 1.57,
 					speed: 15,
-					hp: 200,
-					maxHp: 200,
-					vesselClass: 1,
-					anchorState: 0
+					health: 200,
+					maxHealth: 200,
+					flags: 0
 				}
 			],
-			projectiles: [{ id: 201, x: 55, z: 122, targetX: 60, targetZ: 130 }],
-			crates: [{ id: 301, x: 200, z: 300, gold: 50, wood: 10 }]
+			projectiles: [{ id: 201, x: 55, z: 122, vx: 10, vz: 20, ownerId: 100 }],
+			crates: [{ id: 301, x: 200, z: 300, value: 50 }]
 		};
 
 		store.applySnapshot(snapshot, 1000);
 
 		const self = store.getSelfState();
-		expect(self?.controlledShipId).toBe(100);
-		expect(self?.personalGold).toBe(500);
-		expect(self?.sharedWood).toBe(25);
+		expect(self?.shipId).toBe(100);
+		expect(self?.gold).toBe(500);
+		expect(self?.wood).toBe(25);
 
 		expect(store.getShips().size).toBe(1);
 		expect(store.getShips().get(101)?.speed).toBe(15);
@@ -64,27 +58,22 @@ describe('EntityStore', () => {
 		const snap1: MsgWorldSnapshot = {
 			type: 'worldSnapshot',
 			tick: 1,
-			ackInputSeq: 1,
 			selfState: {
-				controlledShipId: 100,
-				role: 1,
-				canFireCannon: 1,
-				personalGold: 0,
-				bankedGold: 0,
-				myBounty: 0,
-				shipGoldChest: 0,
-				sharedWood: 0,
-				holdUsed: 0,
-				holdMax: 10,
-				vesselClass: 1,
-				anchorState: 0,
-				anchorTimerMs: 0,
-				myCannonReloadMs: 0,
-				myHookCooldownMs: 0
+				shipId: 100,
+				x: 0,
+				z: 0,
+				yaw: 0,
+				speed: 0,
+				health: 200,
+				maxHealth: 200,
+				wood: 0,
+				gold: 0,
+				flags: 0,
+				controlledShipId: 100
 			},
 			ships: [],
-			projectiles: [{ id: 201, x: 10, z: 10, targetX: 20, targetZ: 20 }],
-			crates: [{ id: 301, x: 50, z: 50, gold: 10, wood: 5 }]
+			projectiles: [{ id: 201, x: 10, z: 10, vx: 5, vz: 5, ownerId: 100 }],
+			crates: [{ id: 301, x: 50, z: 50, value: 15 }]
 		};
 
 		store.applySnapshot(snap1, 1000);
