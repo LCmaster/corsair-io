@@ -162,6 +162,10 @@ func (s *ShipEntity) CaptainName() string  { return s.captainName }
 func (s *ShipEntity) SetPos(x, z float32)  { s.x, s.z = x, z }
 func (s *ShipEntity) SetHeading(h float32) { s.heading = h }
 func (s *ShipEntity) SetSpeed(sp float32)  { s.speed = sp }
+func (s *ShipEntity) Throttle() int8       { return s.throttle }
+func (s *ShipEntity) Rudder() int8         { return s.rudder }
+func (s *ShipEntity) SetThrottle(t int8)   { s.throttle = t }
+func (s *ShipEntity) SetRudder(r int8)     { s.rudder = r }
 
 // ProjectileEntity represents an in-flight cannonball.
 type ProjectileEntity struct {

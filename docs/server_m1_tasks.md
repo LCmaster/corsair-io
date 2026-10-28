@@ -16,11 +16,11 @@
 - [x] **Commit S1.1:** `feat(sim): simulation loop, fake clock and entity registry`
 
 ## Phase S1.2: Sloop Kinematics (TDD)
-- [ ] S1.2.1 (Red): Kinematics test (throttle, drag decay, reverse, speed-scaled rudder, determinism) (`server/internal/sim/kinematics_test.go`)
-- [ ] S1.2.2 (Green): Implement Sloop 2D kinematics (`server/internal/sim/kinematics.go`)
-- [ ] S1.2.3 (Red): Collision tests (ship-ship circles, island push-out, sandbar draft modifier, world clamp) (`server/internal/sim/collision_test.go`)
-- [ ] S1.2.4 (Green): Implement collision solver and boundary constraints (`server/internal/sim/collision.go`)
-- [ ] **Commit S1.2:** `feat(sim): sloop kinematics, speed-scaled rudder, collision response and sandbars`
+- [x] S1.2.1 (Red): Kinematics test (throttle, drag decay, reverse, speed-scaled rudder, determinism) (`server/internal/sim/kinematics_test.go`)
+- [x] S1.2.2 (Green): Implement Sloop 2D kinematics (`server/internal/sim/kinematics.go`)
+- [x] S1.2.3 (Red): Collision tests (ship-ship circles, island push-out, sandbar draft modifier, world clamp) (`server/internal/sim/collision_test.go`)
+- [x] S1.2.4 (Green): Implement collision solver and boundary constraints (`server/internal/sim/collision.go`)
+- [x] **Commit S1.2:** `feat(sim): sloop kinematics, speed-scaled rudder, collision response and sandbars`
 
 ## Phase S1.3: Broadside Cannons (TDD)
 - [ ] S1.3.1 (Red): Broadside cone tests ($\pm 50^\circ$ beam arcs, bow/stern deadzone rejection, 3s reload cooldown, ballistic flight) (`server/internal/sim/cannon_test.go`)

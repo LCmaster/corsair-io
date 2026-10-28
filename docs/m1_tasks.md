@@ -72,19 +72,19 @@ flowchart TD
 ## Phase 2: Sloop Kinematics & Client Input Sampling
 
 ### Server Track: S1.2 Sloop Kinematics
-- [ ] **S1.2.1 (Red):** Write unit tests in `server/internal/sim/kinematics_test.go`:
+- [x] **S1.2.1 (Red):** Write unit tests in `server/internal/sim/kinematics_test.go`:
   - Throttle acceleration up to `MaxSpeed` (25 knots / units/s) and linear drag decay to 0 at neutral throttle.
   - Reverse throttle produces backwards motion capped at 25% max speed.
   - Turn rate scales proportionally with forward speed; turn rate is exactly 0 when ship is stationary.
   - Determinism test: identical input sequence across $N$ ticks yields bit-exact matching $(x, z, \text{heading}, \text{speed})$.
-- [ ] **S1.2.2 (Green):** Implement Sloop kinematic integration in `server/internal/sim/kinematics.go`.
-- [ ] **S1.2.3 (Red):** Write unit tests in `server/internal/sim/collision_test.go`:
+- [x] **S1.2.2 (Green):** Implement Sloop kinematic integration in `server/internal/sim/kinematics.go`.
+- [x] **S1.2.3 (Red):** Write unit tests in `server/internal/sim/collision_test.go`:
   - Ship-to-ship circle collision separation and momentum damping.
   - Island perimeter hard boundary push-out (radial velocity zeroed, position clamped).
   - Sandbar speed penalty: ship speed multiplied by draft modifier.
   - World boundary clamping ($[0, \text{WorldSize}]$).
-- [ ] **S1.2.4 (Green):** Implement collision solvers and boundary constraints in `server/internal/sim/collision.go`.
-- [ ] **Commit S1.2:** `feat(sim): sloop kinematics, speed-scaled rudder, collision response and sandbars`
+- [x] **S1.2.4 (Green):** Implement collision solvers and boundary constraints in `server/internal/sim/collision.go`.
+- [x] **Commit S1.2:** `feat(sim): sloop kinematics, speed-scaled rudder, collision response and sandbars`
 
 ### Client Track: C1.2 Input Sampler & Aim Raycaster
 - [ ] **C1.2.1 (Red):** Write unit tests in `client/src/lib/game/input.test.ts` for keyboard mapping (W/S throttle, A/D rudder), sequence numbering incrementation, and blur/focus-loss input reset.
