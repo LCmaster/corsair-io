@@ -14,10 +14,16 @@
 			<span class="text-xl font-bold tracking-wider text-amber-400">CORSAIR.IO</span>
 			<span
 				class="text-xs bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded"
-				>Milestone 0</span
+				>Milestone 1</span
 			>
 		</div>
 		<div class="flex items-center space-x-4">
+			<a
+				href="/play"
+				class="text-xs font-semibold px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors"
+			>
+				Play Game ⚔
+			</a>
 			<a
 				href="/editor"
 				class="text-xs font-semibold px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
@@ -37,10 +43,16 @@
 		</p>
 		<div class="pt-4 flex flex-col sm:flex-row items-center gap-3">
 			<a
-				href="/editor"
-				class="px-5 py-2.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow transition-colors"
+				href="/play"
+				class="px-6 py-3 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-base shadow-lg shadow-amber-500/20 transition-all transform hover:-translate-y-0.5"
 			>
-				Launch Session Config Editor
+				⚔ Set Sail & Play
+			</a>
+			<a
+				href="/editor"
+				class="px-5 py-2.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-sm border border-slate-700 transition-colors"
+			>
+				Session Config Editor
 			</a>
 			<a
 				href="http://localhost:8080/api/health"

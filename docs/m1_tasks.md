@@ -170,15 +170,15 @@ flowchart TD
 - [x] **Commit S1.6:** `feat(sim): player session spawning, helm assignment, disconnect hulk timer and re-attachment`
 
 ### Client Track: C1.6 Captain Name Embark Screen, Ship HUD & /play Route
-- [ ] **C1.6.1:** Build Captain Name embark screen/modal:
+- [x] **C1.6.1:** Build Captain Name embark screen/modal:
   - Text input for username with 3-16 char validation and `localStorage` persistence.
   - "Set Sail" action: calls `POST /api/auth/guest` with chosen name, acquires token, connects WebSocket with `CmdAuth`.
-- [ ] **C1.6.2:** Build HUD components (`client/src/lib/components/game/`):
+- [x] **C1.6.2:** Build HUD components (`client/src/lib/components/game/`):
   - Speedometer (knots), Compass Rose (heading in degrees/cardinals), Captain Name badge.
   - Cannon reload countdown meter & Hook cooldown indicator.
   - 2D Minimap radar displaying ship orientation, nearby ships, and island outlines.
-- [ ] **C1.6.3:** Create `/play` route (`client/src/routes/play/+page.svelte`) orchestrating embark flow, Three.js canvas initialization, and input controls.
-- [ ] **Commit C1.6:** `feat(client): captain name embark screen, ship HUD overlay and main /play game route`
+- [x] **C1.6.3:** Create `/play` route (`client/src/routes/play/+page.svelte`) orchestrating embark flow, Three.js canvas initialization, and input controls.
+- [x] **Commit C1.6:** `feat(client): captain name embark screen, ship HUD overlay and main /play game route`
 
 ---
 
