@@ -83,18 +83,18 @@ Fine-grained breakdown of **Client Milestone 0** from [roadmap_client_v1.md](../
 ## Phase C — Socket Manager & Handshake State Machine (TDD)
 
 ### C1. Connection State Machine
-- [ ] C1.1 **Red:** Test state transitions: `idle -> connecting -> authenticating -> connected -> reconnecting -> closed`.
-- [ ] C1.2 **Green:** Implement `client/src/lib/network/socket.ts` managing WebSocket lifecycle and event dispatching.
-- [ ] C1.3 **Red:** Test reconnection backoff with jitter and max attempt limits.
-- [ ] C1.4 **Green:** Implement exponential backoff in `socket.ts`.
-- [ ] C1.5 Commit: `feat(client): WebSocket connection state machine and backoff`.
+- [x] C1.1 **Red:** Test state transitions: `idle -> connecting -> authenticating -> connected -> reconnecting -> closed`.
+- [x] C1.2 **Green:** Implement `client/src/lib/network/socket.ts` managing WebSocket lifecycle and event dispatching.
+- [x] C1.3 **Red:** Test reconnection backoff with jitter and max attempt limits.
+- [x] C1.4 **Green:** Implement exponential backoff in `socket.ts`.
+- [x] C1.5 Commit: `feat(client): WebSocket connection state machine and backoff`.
 
 ### C2. Handshake & Auth Protocol
-- [ ] C2.1 **Red:** Test sending `CmdAuth` immediately upon WebSocket open.
-- [ ] C2.2 **Red:** Test handling server auth rejection / close codes.
-- [ ] C2.3 **Green:** Implement handshake protocol in `socket.ts`.
-- [ ] C2.4 **Red/Green:** Reactive Svelte store `connectionStatus` exposing status, ping, and last error.
-- [ ] C2.5 Commit: `feat(client): auth handshake and connection status store`.
+- [x] C2.1 **Red:** Test sending `CmdAuth` immediately upon WebSocket open.
+- [x] C2.2 **Red:** Test handling server auth rejection / close codes.
+- [x] C2.3 **Green:** Implement handshake protocol in `socket.ts`.
+- [x] C2.4 **Red/Green:** Reactive Svelte store `connectionStatus` exposing status, ping, and last error.
+- [x] C2.5 Commit: `feat(client): auth handshake and connection status store`.
 
 ---
 
