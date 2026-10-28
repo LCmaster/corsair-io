@@ -3,6 +3,8 @@ package sim
 import (
 	"sync"
 	"sync/atomic"
+
+	"github.com/LCmaster/corsair-io/server/internal/protocol"
 )
 
 // EntityType identifies the kind of entity in the simulation world.
@@ -31,6 +33,7 @@ type World struct {
 	ships       map[uint32]*ShipEntity
 	projectiles map[uint32]*ProjectileEntity
 	crates      map[uint32]*CrateEntity
+	events      []protocol.MsgCombatEventPayload
 }
 
 // NewWorld constructs a new World instance.
@@ -92,6 +95,25 @@ func (w *World) GetEntity(id uint32) (Entity, bool) {
 	return e, ok
 }
 
+// RecordEvent buffers a combat event to be dispatched in snapshots.
+func (w *World) RecordEvent(ev protocol.MsgCombatEventPayload) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.events = append(w.events, ev)
+}
+
+// DrainEvents retrieves all buffered events and resets the buffer.
+func (w *World) DrainEvents() []protocol.MsgCombatEventPayload {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if len(w.events) == 0 {
+		return nil
+	}
+	evs := w.events
+	w.events = nil
+	return evs
+}
+
 // Ships returns a snapshot slice of all active ships.
 func (w *World) Ships() []*ShipEntity {
 	w.mu.RLock()
@@ -130,15 +152,17 @@ func (w *World) Crates() []*CrateEntity {
 
 // ShipEntity represents a sailing vessel.
 type ShipEntity struct {
-	id          uint32
-	captainName string
-	x           float32
-	z           float32
-	heading     float32
-	speed       float32
-	throttle    int8
-	rudder      int8
-	radius      float32
+	id                uint32
+	captainName       string
+	x                 float32
+	z                 float32
+	heading           float32
+	speed             float32
+	throttle          int8
+	rudder            int8
+	radius            float32
+	reloadCooldownSec float32
+	hookCooldownSec   float32
 }
 
 func NewShipEntity(id uint32, captain string, x, z float32) *ShipEntity {
@@ -167,34 +191,47 @@ func (s *ShipEntity) Rudder() int8         { return s.rudder }
 func (s *ShipEntity) SetThrottle(t int8)   { s.throttle = t }
 func (s *ShipEntity) SetRudder(r int8)     { s.rudder = r }
 
+func (s *ShipEntity) ReloadCooldownSec() float32      { return s.reloadCooldownSec }
+func (s *ShipEntity) SetReloadCooldownSec(cd float32) { s.reloadCooldownSec = cd }
+func (s *ShipEntity) HookCooldownSec() float32        { return s.hookCooldownSec }
+func (s *ShipEntity) SetHookCooldownSec(cd float32)   { s.hookCooldownSec = cd }
+
 // ProjectileEntity represents an in-flight cannonball.
 type ProjectileEntity struct {
-	id       uint32
-	sourceID uint32
-	x        float32
-	z        float32
-	targetX  float32
-	targetZ  float32
-	speed    float32
+	id            uint32
+	sourceID      uint32
+	x             float32
+	z             float32
+	targetX       float32
+	targetZ       float32
+	speed         float32
+	flightTimeSec float32
 }
 
-func NewProjectileEntity(id, sourceID uint32, x, z, targetX, targetZ, speed float32) *ProjectileEntity {
+func NewProjectileEntity(id, sourceID uint32, x, z, targetX, targetZ, speed, flightTime float32) *ProjectileEntity {
 	return &ProjectileEntity{
-		id:       id,
-		sourceID: sourceID,
-		x:        x,
-		z:        z,
-		targetX:  targetX,
-		targetZ:  targetZ,
-		speed:    speed,
+		id:            id,
+		sourceID:      sourceID,
+		x:             x,
+		z:             z,
+		targetX:       targetX,
+		targetZ:       targetZ,
+		speed:         speed,
+		flightTimeSec: flightTime,
 	}
 }
 
-func (p *ProjectileEntity) ID() uint32       { return p.id }
-func (p *ProjectileEntity) Type() EntityType { return EntityProjectile }
-func (p *ProjectileEntity) X() float32       { return p.x }
-func (p *ProjectileEntity) Z() float32       { return p.z }
-func (p *ProjectileEntity) SourceID() uint32 { return p.sourceID }
+func (p *ProjectileEntity) ID() uint32                 { return p.id }
+func (p *ProjectileEntity) Type() EntityType           { return EntityProjectile }
+func (p *ProjectileEntity) X() float32                 { return p.x }
+func (p *ProjectileEntity) Z() float32                 { return p.z }
+func (p *ProjectileEntity) TargetX() float32           { return p.targetX }
+func (p *ProjectileEntity) TargetZ() float32           { return p.targetZ }
+func (p *ProjectileEntity) Speed() float32             { return p.speed }
+func (p *ProjectileEntity) FlightTimeSec() float32     { return p.flightTimeSec }
+func (p *ProjectileEntity) SetFlightTimeSec(t float32) { p.flightTimeSec = t }
+func (p *ProjectileEntity) SetPos(x, z float32)        { p.x, p.z = x, z }
+func (p *ProjectileEntity) SourceID() uint32           { return p.sourceID }
 
 // CrateEntity represents floating loot.
 type CrateEntity struct {

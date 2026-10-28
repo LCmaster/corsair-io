@@ -98,15 +98,15 @@ flowchart TD
 ## Phase 3: Broadside Cannons & Ballistic Presentation
 
 ### Server Track: S1.3 Broadside Cannons
-- [ ] **S1.3.1 (Red):** Write unit tests in `server/internal/sim/cannon_test.go`:
+- [x] **S1.3.1 (Red):** Write unit tests in `server/internal/sim/cannon_test.go`:
   - Valid fire within port beam ($\pm 50^\circ$) and starboard beam ($\pm 50^\circ$).
   - Strict rejection of shots aiming into bow ($0^\circ \pm 40^\circ$) or stern ($180^\circ \pm 40^\circ$) deadzones.
   - Reload cooldown (3.0s): rapid repeated fire commands within cooldown window are rejected.
   - Ballistic travel: cannonball spawns with finite flight duration based on target distance; despawns upon landing.
-- [ ] **S1.3.2 (Green):** Implement cannon weapon logic and projectile simulation in `server/internal/sim/cannon.go`.
-- [ ] **S1.3.3 (Red):** Test `cannonFire` combat event emission and hit detection stubbing.
-- [ ] **S1.3.4 (Green):** Hook combat events to simulation step in `server/internal/sim/combat_events.go`.
-- [ ] **Commit S1.3:** `feat(sim): broadside cannon cones, reload cooldowns, ballistic flight and events`
+- [x] **S1.3.2 (Green):** Implement cannon weapon logic and projectile simulation in `server/internal/sim/cannon.go`.
+- [x] **S1.3.3 (Red):** Test `cannonFire` combat event emission and hit detection stubbing.
+- [x] **S1.3.4 (Green):** Hook combat events to simulation step in `server/internal/sim/combat_events.go`.
+- [x] **Commit S1.3:** `feat(sim): broadside cannon cones, reload cooldowns, ballistic flight and events`
 
 ### Client Track: C1.3 Weapons Visuals & Reticle
 - [ ] **C1.3.1 (Red):** Write unit tests in `client/src/lib/game/aim_arc.test.ts` to verify broadside arc geometry and valid/invalid targeting sectors.

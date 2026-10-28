@@ -12,11 +12,13 @@ const (
 
 // Combat event type constants
 const (
-	CombatEventCannonHit    uint8 = 1
-	CombatEventShipSunk     uint8 = 2
-	CombatEventHookAttached uint8 = 3
-	CombatEventHookDetached uint8 = 4
-	CombatEventRepairTick   uint8 = 5
+	CombatEventCannonHit      uint8 = 1
+	CombatEventShipSunk       uint8 = 2
+	CombatEventHookAttached   uint8 = 3
+	CombatEventHookDetached   uint8 = 4
+	CombatEventRepairTick     uint8 = 5
+	CombatEventCannonFire     uint8 = 6
+	CombatEventCrateCollected uint8 = 7
 )
 
 // IslandSnapshot represents an island sent in MsgWelcome.
@@ -209,7 +211,7 @@ type MsgCombatEventPayload struct {
 }
 
 func (p *MsgCombatEventPayload) Encode() ([]byte, error) {
-	if p.EventType < CombatEventCannonHit || p.EventType > CombatEventRepairTick {
+	if p.EventType < CombatEventCannonHit || p.EventType > CombatEventCrateCollected {
 		return nil, fmt.Errorf("%w: invalid combat event type %d", ErrInvalidEnum, p.EventType)
 	}
 
@@ -240,7 +242,7 @@ func DecodeMsgCombatEvent(packet []byte) (*MsgCombatEventPayload, error) {
 	if err != nil {
 		return nil, err
 	}
-	if evtType < CombatEventCannonHit || evtType > CombatEventRepairTick {
+	if evtType < CombatEventCannonHit || evtType > CombatEventCrateCollected {
 		return nil, fmt.Errorf("%w: invalid combat event type %d", ErrInvalidEnum, evtType)
 	}
 

@@ -23,11 +23,11 @@
 - [x] **Commit S1.2:** `feat(sim): sloop kinematics, speed-scaled rudder, collision response and sandbars`
 
 ## Phase S1.3: Broadside Cannons (TDD)
-- [ ] S1.3.1 (Red): Broadside cone tests ($\pm 50^\circ$ beam arcs, bow/stern deadzone rejection, 3s reload cooldown, ballistic flight) (`server/internal/sim/cannon_test.go`)
-- [ ] S1.3.2 (Green): Implement broadside cannon weapon logic and projectile simulation (`server/internal/sim/cannon.go`)
-- [ ] S1.3.3 (Red): `cannonFire` combat event emission and hit detection stubbing
-- [ ] S1.3.4 (Green): Implement combat events integration (`server/internal/sim/combat_events.go`)
-- [ ] **Commit S1.3:** `feat(sim): broadside cannon cones, reload cooldowns, ballistic flight and events`
+- [x] S1.3.1 (Red): Broadside cone tests ($\pm 50^\circ$ beam arcs, bow/stern deadzone rejection, 3s reload cooldown, ballistic flight) (`server/internal/sim/cannon_test.go`)
+- [x] S1.3.2 (Green): Implement broadside cannon weapon logic and projectile simulation (`server/internal/sim/cannon.go`)
+- [x] S1.3.3 (Red): `cannonFire` combat event emission and hit detection stubbing
+- [x] S1.3.4 (Green): Implement combat events integration (`server/internal/sim/combat_events.go`)
+- [x] **Commit S1.3:** `feat(sim): broadside cannon cones, reload cooldowns, ballistic flight and events`
 
 ## Phase S1.4: Grappling Hook & Crates (TDD)
 - [ ] S1.4.1 (Red): Crate entity tests (120s lifetime decay, despawn, contents) (`server/internal/sim/crate_test.go`)
