@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/corsair-io/server/internal/version"
+	"github.com/LCmaster/corsair-io/server/internal/version"
 )
 
 func main() {

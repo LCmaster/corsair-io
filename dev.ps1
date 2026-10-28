@@ -48,7 +48,7 @@ switch ($Command) {
             if (-not (Test-Path "bin")) {
                 New-Item -ItemType Directory -Path "bin" | Out-Null
             }
-            go build -ldflags "-X github.com/corsair-io/server/internal/version.Version=dev -X github.com/corsair-io/server/internal/version.Commit=$(git rev-parse --short HEAD 2>$null)" -o bin/corsair-server.exe ./cmd/server
+            go build -ldflags "-X github.com/LCmaster/corsair-io/server/internal/version.Version=dev -X github.com/LCmaster/corsair-io/server/internal/version.Commit=$(git rev-parse --short HEAD 2>$null)" -o bin/corsair-server.exe ./cmd/server
             Write-Host "Built: server/bin/corsair-server.exe" -ForegroundColor Green
         } finally {
             Pop-Location

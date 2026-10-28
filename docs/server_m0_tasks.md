@@ -11,7 +11,7 @@ Fine-grained breakdown of **Milestone 0** from [roadmap_server_v1.md](../roadmap
 ## Phase A — Repository & Tooling
 
 ### A1. Server module
-- [x] A1.1 Create `server/` and run `go mod init github.com/<owner>/corsair-io/server` (decide module path first).
+- [x] A1.1 Create `server/` and run `go mod init github.com/LCmaster/corsair-io/server`.
 - [x] A1.2 Set `go 1.26` in `go.mod`.
 - [x] A1.3 Create `server/cmd/server/main.go` that prints the version and exits.
 - [x] A1.4 Run `go build ./...` and `go vet ./...`. Commit: `chore(server): init Go module`.
@@ -257,7 +257,7 @@ Phases C and D are independent and can run in parallel once B is done. E needs D
 
 ## Decisions Needed Before Starting
 
-1. **Go module path:** for example `github.com/<your-user>/corsair-io/server`. Needed in A1.1.
+1. **Go module path:** `github.com/LCmaster/corsair-io/server` (settled).
 2. **World size:** 8000×8000 (v8 default) or smaller for M1 playtests (D1.2).
 3. **WebSocket library:** `coder/websocket` (recommended) or `gorilla/websocket`.
 4. **CI host:** GitHub Actions assumed. There is no remote yet.
