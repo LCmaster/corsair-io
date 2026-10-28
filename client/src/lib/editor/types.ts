@@ -80,4 +80,3 @@ export const DEFAULT_SESSION: SessionConfig = {
 		{ id: 2, x: -500, z: 600, radius: 220 }
 	]
 };
-

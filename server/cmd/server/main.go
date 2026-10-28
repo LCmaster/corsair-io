@@ -15,6 +15,8 @@ import (
 )
 
 func main() {
+	app.LoadDotEnv(".env", "../.env")
+
 	opts, err := app.ParseFlags(os.Args[1:])
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error parsing flags: %v\n", err)

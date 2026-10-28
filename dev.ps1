@@ -15,6 +15,22 @@ $RootDir = $PSScriptRoot
 $ServerDir = Join-Path $RootDir "server"
 $ClientDir = Join-Path $RootDir "client"
 
+# Load .env if present
+$EnvFile = Join-Path $RootDir ".env"
+if (Test-Path $EnvFile) {
+    Get-Content $EnvFile | ForEach-Object {
+        $line = $_.Trim()
+        if ($line -and -not $line.StartsWith("#") -and $line.Contains("=")) {
+            $parts = $line.Split("=", 2)
+            $name = $parts[0].Trim()
+            $val = $parts[1].Trim().Trim('"').Trim("'")
+            if (-not [System.Environment]::GetEnvironmentVariable($name)) {
+                [System.Environment]::SetEnvironmentVariable($name, $val)
+            }
+        }
+    }
+}
+
 switch ($Command) {
     "test" {
         Write-Host "==> Running server tests..." -ForegroundColor Cyan

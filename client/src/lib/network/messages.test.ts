@@ -99,4 +99,3 @@ describe('Client to Server Message Encoders', () => {
 		expect(reader.isEOF()).toBe(true);
 	});
 });
-

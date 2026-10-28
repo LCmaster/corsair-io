@@ -135,4 +135,3 @@ describe('Server to Client Message Decoders', () => {
 		expect(() => decodeServerMessage(buffer)).toThrow(/truncated/);
 	});
 });
-

@@ -32,4 +32,3 @@ describe('Cross-language protocol fixtures', () => {
 		expect(reader.isEOF()).toBe(true);
 	});
 });
-

@@ -75,4 +75,3 @@ describe('BinaryWriter and BinaryReader', () => {
 		expect(() => writer.writeStringU8(longString)).toThrow(/exceeds max length/);
 	});
 });
-

@@ -12,4 +12,3 @@ export const connectionStore = writable<ConnectionStoreData>({
 	ping: 0,
 	lastError: null
 });
-
