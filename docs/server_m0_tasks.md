@@ -122,50 +122,50 @@ For each message: **Red** (fixture round-trip + malformed cases), **Green** (enc
 ## Phase D — Session Config ⛔ (editor depends on it)
 
 ### D1. Types and loading
-- [ ] D1.1 Define structs in `internal/config`: `Session`, `World`, `Island`, `Sandbar`, `Commodity`, `Prices`, `Economy`, `Spawn`.
-- [ ] D1.2 Decide and document units: world size (default 8000×8000 per v8; confirm for M1), radii in world units.
-- [ ] D1.3 **Red:** test loading `testdata/valid.json` into the structs; unknown fields rejected (`DisallowUnknownFields`).
-- [ ] D1.4 **Green:** implement `Load(path)` and `Parse([]byte)`.
-- [ ] D1.5 Create `server/config/session.example.json` matching the tests (2 islands, 3 commodities).
+- [x] D1.1 Define structs in `internal/config`: `Session`, `World`, `Island`, `Sandbar`, `Commodity`, `Prices`, `Economy`, `Spawn`.
+- [x] D1.2 Decide and document units: world size (default 8000×8000 per v8; confirm for M1), radii in world units.
+- [x] D1.3 **Red:** test loading `testdata/valid.json` into the structs; unknown fields rejected (`DisallowUnknownFields`).
+- [x] D1.4 **Green:** implement `Load(path)` and `Parse([]byte)`.
+- [x] D1.5 Create `server/config/session.example.json` matching the tests (2 islands, 3 commodities).
 
 ### D2. Validation (one rule per test)
 For each rule: **Red** (a bad config fixture and the exact error), **Green**.
 
-- [ ] D2.1 World size within sane limits.
-- [ ] D2.2 Island IDs unique; names non-empty and ≤24 bytes.
-- [ ] D2.3 Island inside world bounds (including radius).
-- [ ] D2.4 Islands do not overlap (distance ≥ sum of radii + margin).
-- [ ] D2.5 Dock radius > island radius and ≤ a max.
-- [ ] D2.6 Sandbars inside bounds; do not cover an island's dock zone entirely.
-- [ ] D2.7 Commodity IDs unique; names non-empty.
-- [ ] D2.8 Each island's catalog references existing commodities only.
-- [ ] D2.9 Prices are integers > 0 and fit `u16`.
-- [ ] D2.10 Every commodity is traded by at least one island.
-- [ ] D2.11 Bank cap > 0; shipwreck min ≤ max and both > 0.
-- [ ] D2.12 Collect **all** errors, not just the first, as a list with JSON-pointer-style paths (`/islands/1/radius`).
+- [x] D2.1 World size within sane limits.
+- [x] D2.2 Island IDs unique; names non-empty and ≤24 bytes.
+- [x] D2.3 Island inside world bounds (including radius).
+- [x] D2.4 Islands do not overlap (distance ≥ sum of radii + margin).
+- [x] D2.5 Dock radius > island radius and ≤ a max.
+- [x] D2.6 Sandbars inside bounds; do not cover an island's dock zone entirely.
+- [x] D2.7 Commodity IDs unique; names non-empty.
+- [x] D2.8 Each island's catalog references existing commodities only.
+- [x] D2.9 Prices are integers > 0 and fit `u16`.
+- [x] D2.10 Every commodity is traded by at least one island.
+- [x] D2.11 Bank cap > 0; shipwreck min ≤ max and both > 0.
+- [x] D2.12 Collect **all** errors, not just the first, as a list with JSON-pointer-style paths (`/islands/1/radius`).
 
 ### D3. Derived data
-- [ ] D3.1 **Red:** test `FloorPrice` per commodity = minimum across islands that trade it.
-- [ ] D3.2 **Green:** compute at load; store on the validated `Session`.
-- [ ] D3.3 Test determinism: same config → same result; order of islands does not matter.
-- [ ] D3.4 Test a commodity traded by only one island (floor = that price).
+- [x] D3.1 **Red:** test `FloorPrice` per commodity = minimum across islands that trade it.
+- [x] D3.2 **Green:** compute at load; store on the validated `Session`.
+- [x] D3.3 Test determinism: same config → same result; order of islands does not matter.
+- [x] D3.4 Test a commodity traded by only one island (floor = that price).
 
 ### D4. Overrides and defaults
-- [ ] D4.1 **Red:** test precedence flag > file > default for `bank-cap`, `shipwreck-min`, `shipwreck-max`.
-- [ ] D4.2 **Green:** implement `ApplyOverrides(session, opts)` and re-validate after applying.
-- [ ] D4.3 Test: an override that produces an invalid config returns an error.
+- [x] D4.1 **Red:** test precedence flag > file > default for `bank-cap`, `shipwreck-min`, `shipwreck-max`.
+- [x] D4.2 **Green:** implement `ApplyOverrides(session, opts)` and re-validate after applying.
+- [x] D4.3 Test: an override that produces an invalid config returns an error.
 
 ### D5. Fallback generator
-- [ ] D5.1 **Red:** with `-config ""` and a seed, `Generate(seed)` returns a valid config with 6–8 islands from the pirate-lore name list.
-- [ ] D5.2 **Green:** seeded `math/rand/v2`; place islands with rejection sampling to satisfy D2.4.
-- [ ] D5.3 Test: same seed → identical config; different seeds → different configs; always passes validation (run 1000 seeds).
-- [ ] D5.4 Keep it simple for now: pricing and long-haul margins arrive in M6; use fixed starter prices for 3 commodities.
+- [x] D5.1 **Red:** with `-config ""` and a seed, `Generate(seed)` returns a valid config with 6–8 islands from the pirate-lore name list.
+- [x] D5.2 **Green:** seeded `math/rand/v2`; place islands with rejection sampling to satisfy D2.4.
+- [x] D5.3 Test: same seed → identical config; different seeds → different configs; always passes validation (run 1000 seeds).
+- [x] D5.4 Keep it simple for now: pricing and long-haul margins arrive in M6; use fixed starter prices for 3 commodities.
 
 ### D6. Wire into the server
-- [ ] D6.1 `main.go`: load config (or generate), validate, log a summary (islands, commodities, floor prices).
-- [ ] D6.2 Fail fast with a readable multi-line error list on invalid config.
-- [ ] D6.3 **Test:** boot the app with an invalid config file and assert a non-zero exit and message.
-- [ ] D6.4 Commit: `feat(config): session config, validation and floor prices`.
+- [x] D6.1 `main.go`: load config (or generate), validate, log a summary (islands, commodities, floor prices).
+- [x] D6.2 Fail fast with a readable multi-line error list on invalid config.
+- [x] D6.3 **Test:** boot the app with an invalid config file and assert a non-zero exit and message.
+- [x] D6.4 Commit: `feat(config): session config, validation and floor prices`.
 
 ---
 

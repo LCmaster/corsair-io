@@ -1,0 +1,49 @@
+{
+  "worldSize": 8000,
+  "bankCap": 10000,
+  "shipwreckMinMinutes": 15,
+  "shipwreckMaxMinutes": 25,
+  "commodities": [
+    { "id": 0, "name": "Molasses", "defaultPrice": 40 },
+    { "id": 1, "name": "Rum", "defaultPrice": 120 },
+    { "id": 2, "name": "Tobacco", "defaultPrice": 70 }
+  ],
+  "islands": [
+    {
+      "id": 1,
+      "name": "Port Royal",
+      "x": -1200,
+      "z": -800,
+      "radius": 200,
+      "dockRadius": 400,
+      "catalog": [0, 1, 2],
+      "prices": {
+        "0": 40,
+        "1": 130,
+        "2": 70
+      }
+    },
+    {
+      "id": 2,
+      "name": "Tortuga",
+      "x": 1500,
+      "z": 1000,
+      "radius": 250,
+      "dockRadius": 500,
+      "catalog": [0, 1, 2],
+      "prices": {
+        "0": 55,
+        "1": 110,
+        "2": 80
+      }
+    }
+  ],
+  "sandbars": [
+    {
+      "id": 1,
+      "x": 200,
+      "z": -300,
+      "radius": 150
+    }
+  ]
+}

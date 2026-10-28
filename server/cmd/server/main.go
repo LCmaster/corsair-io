@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/LCmaster/corsair-io/server/internal/app"
+	"github.com/LCmaster/corsair-io/server/internal/config"
 	"github.com/LCmaster/corsair-io/server/internal/httpapi"
 	"github.com/LCmaster/corsair-io/server/internal/version"
 )
@@ -38,6 +39,34 @@ func main() {
 		"protocol", version.ProtocolVersion,
 		"addr", opts.Addr,
 		"log_level", opts.LogLevel,
+	)
+
+	var sessionConfig *config.Session
+	if opts.ConfigPath != "" {
+		cfg, res, err := config.Load(opts.ConfigPath)
+		if err != nil {
+			logger.Error("failed to load config file", "path", opts.ConfigPath, "error", err)
+			os.Exit(1)
+		}
+		if !res.Valid {
+			logger.Error("configuration validation failed", "path", opts.ConfigPath)
+			for _, vErr := range res.Errors {
+				fmt.Fprintf(os.Stderr, "  - %s: %s\n", vErr.Path, vErr.Message)
+			}
+			os.Exit(1)
+		}
+		sessionConfig = cfg
+	} else {
+		logger.Info("no config file specified; generating procedural session")
+		sessionConfig = config.Generate(time.Now().UnixNano())
+	}
+
+	logger.Info("session configuration loaded",
+		"world_size", sessionConfig.WorldSize,
+		"islands", len(sessionConfig.Islands),
+		"commodities", len(sessionConfig.Commodities),
+		"sandbars", len(sessionConfig.Sandbars),
+		"floor_prices", sessionConfig.FloorPrices,
 	)
 
 	server := httpapi.NewServer(httpapi.Config{
