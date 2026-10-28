@@ -36,9 +36,9 @@ func ResolveShipCollisions(ships []*ShipEntity) {
 				sA.SetPos(sA.X()-nx*halfOverlap, sA.Z()-nz*halfOverlap)
 				sB.SetPos(sB.X()+nx*halfOverlap, sB.Z()+nz*halfOverlap)
 
-				// Momentum damping on bump
-				sA.SetSpeed(sA.Speed() * 0.8)
-				sB.SetSpeed(sB.Speed() * 0.8)
+				// Velocity damping on bump (40% speed reduction)
+				sA.SetSpeed(sA.Speed() * 0.60)
+				sB.SetSpeed(sB.Speed() * 0.60)
 			}
 		}
 	}
@@ -63,7 +63,7 @@ func ResolveIslandCollision(ship *ShipEntity, island config.Island) {
 		}
 
 		ship.SetPos(island.X+nx*minDist, island.Z+nz*minDist)
-		ship.SetSpeed(ship.Speed() * 0.5)
+		ship.SetSpeed(ship.Speed() * 0.60)
 	}
 }
 

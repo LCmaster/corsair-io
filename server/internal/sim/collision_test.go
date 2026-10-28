@@ -11,6 +11,8 @@ import (
 func TestCollision_ShipShipSeparation(t *testing.T) {
 	shipA := sim.NewShipEntity(1, "ShipA", 100, 100)
 	shipB := sim.NewShipEntity(2, "ShipB", 110, 100) // distance = 10 < 2 * 12 (radius 12 each)
+	shipA.SetSpeed(20.0)
+	shipB.SetSpeed(20.0)
 
 	sim.ResolveShipCollisions([]*sim.ShipEntity{shipA, shipB})
 
@@ -22,10 +24,17 @@ func TestCollision_ShipShipSeparation(t *testing.T) {
 	if dist < minDist-0.01 {
 		t.Fatalf("expected ships to be separated by at least %f, got %f", minDist, dist)
 	}
+
+	// Verify 40% velocity damping (speed drops to 60%)
+	expectedSpeed := float32(20.0 * 0.60)
+	if math.Abs(float64(shipA.Speed()-expectedSpeed)) > 0.01 {
+		t.Fatalf("expected shipA speed damped to %f, got %f", expectedSpeed, shipA.Speed())
+	}
 }
 
 func TestCollision_IslandPushout(t *testing.T) {
 	ship := sim.NewShipEntity(1, "Ship", 200, 200)
+	ship.SetSpeed(15.0)
 	island := config.Island{
 		Id:     1,
 		Name:   "Skull Rock",
@@ -44,6 +53,11 @@ func TestCollision_IslandPushout(t *testing.T) {
 	minDist := island.Radius + ship.Radius()
 	if dist < minDist-0.01 {
 		t.Fatalf("expected ship pushed outside island radius (%f), got %f", minDist, dist)
+	}
+
+	expectedSpeed := float32(15.0 * 0.60)
+	if math.Abs(float64(ship.Speed()-expectedSpeed)) > 0.01 {
+		t.Fatalf("expected ship speed damped to %f, got %f", expectedSpeed, ship.Speed())
 	}
 }
 

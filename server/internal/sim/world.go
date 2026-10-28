@@ -170,6 +170,7 @@ type ShipEntity struct {
 	z                 float32
 	heading           float32
 	speed             float32
+	lateralSpeed      float32
 	throttle          int8
 	rudder            int8
 	radius            float32
@@ -192,21 +193,23 @@ func NewShipEntity(id uint32, captain string, x, z float32) *ShipEntity {
 	}
 }
 
-func (s *ShipEntity) ID() uint32           { return s.id }
-func (s *ShipEntity) Type() EntityType     { return EntityShip }
-func (s *ShipEntity) X() float32           { return s.x }
-func (s *ShipEntity) Z() float32           { return s.z }
-func (s *ShipEntity) Heading() float32     { return s.heading }
-func (s *ShipEntity) Speed() float32       { return s.speed }
-func (s *ShipEntity) Radius() float32      { return s.radius }
-func (s *ShipEntity) CaptainName() string  { return s.captainName }
-func (s *ShipEntity) SetPos(x, z float32)  { s.x, s.z = x, z }
-func (s *ShipEntity) SetHeading(h float32) { s.heading = h }
-func (s *ShipEntity) SetSpeed(sp float32)  { s.speed = sp }
-func (s *ShipEntity) Throttle() int8       { return s.throttle }
-func (s *ShipEntity) Rudder() int8         { return s.rudder }
-func (s *ShipEntity) SetThrottle(t int8)   { s.throttle = t }
-func (s *ShipEntity) SetRudder(r int8)     { s.rudder = r }
+func (s *ShipEntity) ID() uint32                 { return s.id }
+func (s *ShipEntity) Type() EntityType           { return EntityShip }
+func (s *ShipEntity) X() float32                 { return s.x }
+func (s *ShipEntity) Z() float32                 { return s.z }
+func (s *ShipEntity) Heading() float32           { return s.heading }
+func (s *ShipEntity) Speed() float32             { return s.speed }
+func (s *ShipEntity) LateralSpeed() float32      { return s.lateralSpeed }
+func (s *ShipEntity) Radius() float32            { return s.radius }
+func (s *ShipEntity) CaptainName() string        { return s.captainName }
+func (s *ShipEntity) SetPos(x, z float32)        { s.x, s.z = x, z }
+func (s *ShipEntity) SetHeading(h float32)       { s.heading = h }
+func (s *ShipEntity) SetSpeed(sp float32)        { s.speed = sp }
+func (s *ShipEntity) SetLateralSpeed(sp float32) { s.lateralSpeed = sp }
+func (s *ShipEntity) Throttle() int8             { return s.throttle }
+func (s *ShipEntity) Rudder() int8               { return s.rudder }
+func (s *ShipEntity) SetThrottle(t int8)         { s.throttle = t }
+func (s *ShipEntity) SetRudder(r int8)           { s.rudder = r }
 
 func (s *ShipEntity) ReloadCooldownSec() float32      { return s.reloadCooldownSec }
 func (s *ShipEntity) SetReloadCooldownSec(cd float32) { s.reloadCooldownSec = cd }

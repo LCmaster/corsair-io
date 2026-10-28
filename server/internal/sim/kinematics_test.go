@@ -105,3 +105,81 @@ func TestKinematics_Determinism(t *testing.T) {
 			ship2.X(), ship2.Z(), ship2.Heading(), ship2.Speed())
 	}
 }
+
+func TestKinematics_SteppedSailNotches(t *testing.T) {
+	dt := float32(0.05)
+
+	// Notch 1 (Battle Sails): should accelerate up to SloopBattleSpeed (15.0 knots)
+	shipBattle := sim.NewShipEntity(1, "BattleShip", 0, 0)
+	shipBattle.SetThrottle(1)
+	for i := 0; i < 60; i++ {
+		sim.StepShipKinematics(shipBattle, dt)
+	}
+	if math.Abs(float64(shipBattle.Speed()-sim.SloopBattleSpeed)) > 0.01 {
+		t.Fatalf("expected Battle Sails to reach %f, got %f", sim.SloopBattleSpeed, shipBattle.Speed())
+	}
+
+	// Notch 2 (Full Sails): should accelerate up to SloopMaxSpeed (25.0 knots)
+	shipFull := sim.NewShipEntity(2, "FullShip", 0, 0)
+	shipFull.SetThrottle(2)
+	for i := 0; i < 60; i++ {
+		sim.StepShipKinematics(shipFull, dt)
+	}
+	if math.Abs(float64(shipFull.Speed()-sim.SloopMaxSpeed)) > 0.01 {
+		t.Fatalf("expected Full Sails to reach %f, got %f", sim.SloopMaxSpeed, shipFull.Speed())
+	}
+}
+
+func TestKinematics_BattleSailsTurnBonus(t *testing.T) {
+	dt := float32(0.05)
+
+	// Ship at Battle Sails (notch 1)
+	shipBattle := sim.NewShipEntity(1, "Battle", 0, 0)
+	shipBattle.SetSpeed(15.0)
+	shipBattle.SetThrottle(1)
+	shipBattle.SetRudder(1)
+
+	// Ship at Full Sails (notch 2) at same speed
+	shipFull := sim.NewShipEntity(2, "Full", 0, 0)
+	shipFull.SetSpeed(15.0)
+	shipFull.SetThrottle(2)
+	shipFull.SetRudder(1)
+
+	sim.StepShipKinematics(shipBattle, dt)
+	sim.StepShipKinematics(shipFull, dt)
+
+	// Battle Sails heading delta should be 1.35x of Full Sails heading delta
+	expectedRatio := sim.SloopBattleTurnBonus
+	actualRatio := shipBattle.Heading() / shipFull.Heading()
+	if math.Abs(float64(actualRatio-expectedRatio)) > 0.05 {
+		t.Fatalf("expected Battle Sails turn bonus ratio %f, got %f", expectedRatio, actualRatio)
+	}
+}
+
+func TestKinematics_KeelSlipLateralDrift(t *testing.T) {
+	dt := float32(0.05)
+
+	ship := sim.NewShipEntity(1, "DriftShip", 0, 0)
+	ship.SetSpeed(20.0)
+	ship.SetThrottle(2)
+	ship.SetRudder(1) // hard starboard
+
+	// Turn for 0.5s: lateral slip should accumulate
+	for i := 0; i < 10; i++ {
+		sim.StepShipKinematics(ship, dt)
+	}
+
+	if ship.LateralSpeed() == 0 {
+		t.Fatalf("expected non-zero lateral keel slip during sharp turn, got 0")
+	}
+
+	// Release rudder: lateral slip should decay towards 0
+	ship.SetRudder(0)
+	for i := 0; i < 30; i++ {
+		sim.StepShipKinematics(ship, dt)
+	}
+
+	if math.Abs(float64(ship.LateralSpeed())) > 0.05 {
+		t.Fatalf("expected lateral slip to decay after straightening out, got %f", ship.LateralSpeed())
+	}
+}

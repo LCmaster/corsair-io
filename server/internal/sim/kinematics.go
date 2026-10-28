@@ -5,16 +5,22 @@ import (
 )
 
 const (
-	// SloopMaxSpeed is the top forward speed in knots/world units per second.
+	// SloopMaxSpeed is the top forward speed in knots/world units per second at Full Sails (notch 2).
 	SloopMaxSpeed float32 = 25.0
+	// SloopBattleSpeed is the target forward speed in knots at Battle Sails (notch 1).
+	SloopBattleSpeed float32 = 15.0
 	// SloopReverseRatio is the reverse speed limit fraction (25%).
 	SloopReverseRatio float32 = 0.25
 	// SloopAcceleration is forward/reverse acceleration rate.
 	SloopAcceleration float32 = 10.0
 	// SloopDragDecay is the deceleration rate when throttle is neutral.
 	SloopDragDecay float32 = 4.0
+	// SloopKeelDragDecay is the decay rate for lateral keel drift.
+	SloopKeelDragDecay float32 = 8.0
 	// SloopMaxTurnRate is the maximum angular velocity in radians per second at top speed.
 	SloopMaxTurnRate float32 = 1.2
+	// SloopBattleTurnBonus is the turn rate multiplier when at Battle Sails (+35%).
+	SloopBattleTurnBonus float32 = 1.35
 )
 
 // NormalizeAngle wraps an angle in radians to the range [-pi, pi].
@@ -38,9 +44,11 @@ func StepShipKinematics(ship *ShipEntity, dt float32) {
 	rudder := ship.Rudder()
 
 	var targetSpeed float32
-	if throttle > 0 {
+	if throttle >= 2 {
 		targetSpeed = SloopMaxSpeed
-	} else if throttle < 0 {
+	} else if throttle == 1 {
+		targetSpeed = SloopBattleSpeed
+	} else if throttle <= -1 {
 		targetSpeed = -SloopMaxSpeed * SloopReverseRatio
 	} else {
 		targetSpeed = 0.0
@@ -66,16 +74,35 @@ func StepShipKinematics(ship *ShipEntity, dt float32) {
 
 	// Speed-scaled turning rate (stationary ships cannot turn)
 	speedRatio := currentSpeed / SloopMaxSpeed
-	turnRate := SloopMaxTurnRate * speedRatio * float32(rudder)
+	turnBonus := float32(1.0)
+	if throttle == 1 {
+		turnBonus = SloopBattleTurnBonus
+	}
+
+	turnRate := SloopMaxTurnRate * speedRatio * float32(rudder) * turnBonus
 
 	heading := NormalizeAngle(ship.Heading() + turnRate*dt)
 	ship.SetHeading(heading)
 
-	// Position integration: heading 0 points along +Z, +pi/2 along +X
+	// Keel slip / lateral drift: sharp turns at speed produce outward lateral velocity
+	lateralSpeed := ship.LateralSpeed()
+	if currentSpeed > 0 && rudder != 0 {
+		latImpulse := turnRate * currentSpeed * 0.50
+		lateralSpeed -= latImpulse * dt
+	}
+
+	// Hydrodynamic keel drag decay (smooth exponential decay)
+	lateralSpeed -= lateralSpeed * SloopKeelDragDecay * dt
+	if math.Abs(float64(lateralSpeed)) < 0.001 {
+		lateralSpeed = 0
+	}
+	ship.SetLateralSpeed(lateralSpeed)
+
+	// Position integration: forward vector (sinH, cosH) + lateral normal (cosH, -sinH)
 	sinH := float32(math.Sin(float64(heading)))
 	cosH := float32(math.Cos(float64(heading)))
 
-	newX := ship.X() + sinH*currentSpeed*dt
-	newZ := ship.Z() + cosH*currentSpeed*dt
+	newX := ship.X() + (sinH*currentSpeed+cosH*lateralSpeed)*dt
+	newZ := ship.Z() + (cosH*currentSpeed-sinH*lateralSpeed)*dt
 	ship.SetPos(newX, newZ)
 }
