@@ -65,14 +65,14 @@ Fine-grained breakdown of **Client Milestone 0** from [roadmap_client_v1.md](../
 - [x] B2.9 Commit: `feat(client): client-to-server binary message encoders`.
 
 ### B3. Server Message Decoders (Server → Client)
-- [ ] B3.1 **Red:** Test `MsgWelcome` (0x10) decoder with islands, sandbars, and commodity names.
-- [ ] B3.2 **Green:** Implement `decodeMsgWelcome`.
-- [ ] B3.3 **Red:** Test `MsgWorldSnapshot` (0x11) decoder (self state, ships, projectiles, crates).
-- [ ] B3.4 **Green:** Implement `decodeMsgWorldSnapshot`.
-- [ ] B3.5 **Red:** Test `MsgCombatEvent` (0x12, 24 bytes) decoder.
-- [ ] B3.6 **Green:** Implement `decodeMsgCombatEvent`.
-- [ ] B3.7 **Red:** Test truncated packet safety (decoder returns typed error, never throws uncaught exceptions).
-- [ ] B3.8 Commit: `feat(client): server-to-client binary message decoders`.
+- [x] B3.1 **Red:** Test `MsgWelcome` (0x10) decoder with islands, sandbars, and commodity names.
+- [x] B3.2 **Green:** Implement `decodeMsgWelcome`.
+- [x] B3.3 **Red:** Test `MsgWorldSnapshot` (0x11) decoder (self state, ships, projectiles, crates).
+- [x] B3.4 **Green:** Implement `decodeMsgWorldSnapshot`.
+- [x] B3.5 **Red:** Test `MsgCombatEvent` (0x12, 24 bytes) decoder.
+- [x] B3.6 **Green:** Implement `decodeMsgCombatEvent`.
+- [x] B3.7 **Red:** Test truncated packet safety (decoder returns typed error, never throws uncaught exceptions).
+- [x] B3.8 Commit: `feat(client): server-to-client binary message decoders`.
 
 ### B4. Cross-Language Protocol Fixtures
 - [ ] B4.1 Write Vitest test loading hex fixtures from `docs/fixtures/` and asserting byte-exact compatibility with Go server.
