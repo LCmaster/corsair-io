@@ -1,4 +1,6 @@
 import type {
+	IslandData,
+	SandbarData,
 	MsgWorldSnapshot,
 	SelfState,
 	ShipSnapshot,
@@ -12,6 +14,10 @@ export class EntityStore {
 	private lastAckInputSeq = 0;
 	private currentTick = 0;
 	private worldSize = 8000;
+
+	// Static terrain from MsgWelcome. Not subject to the server detection radius.
+	private islands: IslandData[] = [];
+	private sandbars: SandbarData[] = [];
 
 	private readonly ships = new Map<number, ShipSnapshot>();
 	private readonly projectiles = new Map<number, ProjectileSnapshot>();
@@ -122,5 +128,18 @@ export class EntityStore {
 
 	getWorldSize(): number {
 		return this.worldSize;
+	}
+
+	setTerrain(terrain: { islands: IslandData[]; sandbars: SandbarData[] }): void {
+		this.islands = terrain.islands;
+		this.sandbars = terrain.sandbars;
+	}
+
+	getIslands(): IslandData[] {
+		return this.islands;
+	}
+
+	getSandbars(): SandbarData[] {
+		return this.sandbars;
 	}
 }

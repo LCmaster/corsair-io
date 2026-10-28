@@ -102,3 +102,52 @@ describe('EntityStore world frame', () => {
 		expect(store.getWorldSize()).toBe(4000);
 	});
 });
+
+describe('EntityStore terrain', () => {
+	it('stores static islands and sandbars from the welcome message', () => {
+		const store = new EntityStore();
+		expect(store.getIslands()).toEqual([]);
+		expect(store.getSandbars()).toEqual([]);
+
+		store.setTerrain({
+			islands: [{ id: 1, name: 'Port Royal', x: 2800, z: 3200, radius: 200, dockRadius: 400 }],
+			sandbars: [{ id: 1, x: 4200, z: 3900, radius: 180 }]
+		});
+
+		expect(store.getIslands()).toHaveLength(1);
+		expect(store.getIslands()[0].name).toBe('Port Royal');
+		expect(store.getSandbars()[0].radius).toBe(180);
+	});
+
+	it('keeps terrain when snapshots arrive (terrain is not subject to AOI)', () => {
+		const store = new EntityStore();
+		store.setTerrain({
+			islands: [{ id: 1, name: 'Tortuga', x: 5500, z: 4900, radius: 250, dockRadius: 450 }],
+			sandbars: []
+		});
+		store.applySnapshot(
+			{
+				type: 'worldSnapshot',
+				tick: 5,
+				ackInputSeq: 0,
+				selfState: {
+					shipId: 1,
+					x: 100,
+					z: 100,
+					yaw: 0,
+					speed: 0,
+					health: 200,
+					maxHealth: 200,
+					wood: 0,
+					gold: 0,
+					flags: 0
+				},
+				ships: [],
+				projectiles: [],
+				crates: []
+			} as unknown as MsgWorldSnapshot,
+			0
+		);
+		expect(store.getIslands()).toHaveLength(1);
+	});
+});

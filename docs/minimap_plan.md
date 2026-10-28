@@ -1,7 +1,7 @@
 # Minimap & World-Frame Implementation Plan
 
 > **Decisions taken (user: "proceed"):** detection radius stays **500**; the client mirrors the radius as a constant (no wire change); saved centered-frame sessions are **not** preserved.
-> **Progress:** Phases 0-2 complete. Phases 3-6 pending.
+> **Progress:** Phases 0-3 complete. Phases 4-6 pending.
 
 > **Format:** matches [m1_tasks.md](file:///d:/Workspace/corsair-io/docs/m1_tasks.md) (tandem server/client tracks, strict TDD, one Conventional Commit per phase, author `LCmaster`).
 > **Source of truth:** [implementation_plan.md](file:///d:/Workspace/corsair-io/implementation_plan.md) wins on rule conflicts; this plan only adds a minimap/world-frame addendum.
@@ -73,11 +73,11 @@ flowchart TD
 - [x] **Commit M2:** `feat(sim): named detection radius for snapshot AOI with boundary tests`
 
 ## Phase 3: Client terrain store (TDD)
-- [ ] M3.1 (Red): `entity_store.test.ts`: `setTerrain({islands, sandbars})` and `getIslands()`, `getSandbars()`; a welcome message populates them.
-- [ ] M3.2 (Green): add terrain fields and accessors to `entity_store.ts`.
-- [ ] M3.3: In `play/+page.svelte`, store `msg.islands` and `msg.sandbars` from the welcome handler, next to `setWorldSize`.
-- [ ] M3.4 (Red/Green): pure helper `client/src/lib/game/minimap_math.ts` with `worldToRadar(world, self, range, size, northUp)`, `visibleBorderSegments`, `clipToCircle` and `worldToChart(world, worldSize, size)`. Tests cover north-up (no rotation), corner mapping and clipping. This moves the math out of the Svelte component, per the client roadmap rule "keep rules out of components".
-- [ ] **Commit M3:** `feat(client): terrain store and tested minimap projection math`
+- [x] M3.1 (Red): `entity_store.test.ts`: `setTerrain({islands, sandbars})` and `getIslands()`, `getSandbars()`; a welcome message populates them.
+- [x] M3.2 (Green): add terrain fields and accessors to `entity_store.ts`.
+- [x] M3.3: In `play/+page.svelte`, store `msg.islands` and `msg.sandbars` from the welcome handler, next to `setWorldSize`.
+- [x] M3.4 (Red/Green): pure helper `client/src/lib/game/minimap_math.ts` with `worldToRadar(world, self, range, size, northUp)`, `visibleBorderSegments`, `clipToCircle` and `worldToChart(world, worldSize, size)`. Tests cover north-up (no rotation), corner mapping and clipping. This moves the math out of the Svelte component, per the client roadmap rule "keep rules out of components".
+- [x] **Commit M3:** `feat(client): terrain store and tested minimap projection math`
 
 ## Phase 4: North-up local radar
 - [ ] M4.1: Refactor `Minimap.svelte` to use `minimap_math.ts` and drop `selfHeading` rotation of the world.
