@@ -19,12 +19,12 @@ Fine-grained breakdown of **Client Milestone 0** from [roadmap_client_v1.md](../
 - [x] A1.6 Commit: `chore(client): initialize SvelteKit project and static adapter`.
 
 ### A2. Test Runner & Quality Tools (Vitest)
-- [ ] A2.1 Install Vitest, `@testing-library/svelte`, and `jsdom`.
-- [ ] A2.2 Configure `vitest.config.ts` for unit testing pure TypeScript logic without browser overhead.
-- [ ] A2.3 Write a smoke test in `client/src/lib/smoke.test.ts` asserting test environment sanity.
-- [ ] A2.4 Add `npm test` script and verify `npm test` runs and passes.
-- [ ] A2.5 Add `npm run check` (`svelte-check`) and linting scripts to `package.json`.
-- [ ] A2.6 Commit: `chore(client): configure Vitest and quality scripts`.
+- [x] A2.1 Install Vitest, `@testing-library/svelte`, and `jsdom`.
+- [x] A2.2 Configure `vitest.config.ts` for unit testing pure TypeScript logic without browser overhead.
+- [x] A2.3 Write a smoke test in `client/src/lib/smoke.test.ts` asserting test environment sanity.
+- [x] A2.4 Add `npm test` script and verify `npm test` runs and passes.
+- [x] A2.5 Add `npm run check` (`svelte-check`) and linting scripts to `package.json`.
+- [x] A2.6 Commit: `chore(client): configure Vitest and quality scripts`.
 
 ### A3. Vite Dev Proxy to Go Server
 - [ ] A3.1 Configure Vite proxy in `vite.config.ts` forwarding `/api` and `/ws` to `http://localhost:8080`.
