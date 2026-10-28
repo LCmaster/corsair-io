@@ -42,8 +42,14 @@ export class SceneManager {
 		this.canvas = options.canvas;
 		this.entityStore = options.entityStore;
 
-		const width = this.canvas.clientWidth || window.innerWidth || 800;
-		const height = this.canvas.clientHeight || window.innerHeight || 600;
+		const width =
+			this.canvas.clientWidth > 300
+				? this.canvas.clientWidth
+				: window.innerWidth || this.canvas.clientWidth || 800;
+		const height =
+			this.canvas.clientHeight > 150
+				? this.canvas.clientHeight
+				: window.innerHeight || this.canvas.clientHeight || 600;
 
 		// 1. Renderer setup
 		this.renderer = new THREE.WebGLRenderer({

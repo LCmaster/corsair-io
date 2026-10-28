@@ -161,6 +161,12 @@
 			entityStore
 		});
 
+		// Trigger immediate layout sync
+		onResize();
+		requestAnimationFrame(() => {
+			onResize();
+		});
+
 		// Sample inputs at 20 Hz and transmit to server
 		inputInterval = window.setInterval(() => {
 			if (!socket || socket.readyState !== WebSocket.OPEN) return;
@@ -265,8 +271,8 @@
 	<!-- Canvas Viewport -->
 	<canvas
 		bind:this={canvas}
-		class="w-full h-full block touch-none"
-		style="width: 100%; height: 100%; display: block;"
+		class="absolute inset-0 w-full h-full block touch-none z-0"
+		style="position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; display: block;"
 		onclick={triggerFire}
 		oncontextmenu={(e) => {
 			e.preventDefault();
