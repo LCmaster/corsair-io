@@ -283,66 +283,93 @@
 	<!-- Embark / Username Selection Modal -->
 	{#if !embarked}
 		<div
-			class="absolute inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50"
+			class="absolute inset-0 bg-[#0d0703]/85 backdrop-blur-md flex items-center justify-center p-4 z-50 select-none"
 		>
 			<div
-				class="bg-slate-900 border border-slate-800 rounded-2xl p-8 max-w-md w-full shadow-2xl flex flex-col items-center text-center"
+				class="bg-wood-panel relative rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-2xl flex flex-col items-center text-center border-4 border-[#5c351b]"
 			>
-				<span class="text-4xl mb-2">🏴‍☠️</span>
-				<h2 class="text-2xl font-black tracking-wider text-amber-400">EMBARK ON CORSAIR.IO</h2>
-				<p class="text-xs text-slate-400 mt-1 mb-6">
-					Choose your captain name to spawn into the archipelago with a Sloop.
-				</p>
+				<!-- Brass Corner Studs -->
+				<div class="brass-rivet absolute top-2.5 left-2.5"></div>
+				<div class="brass-rivet absolute top-2.5 right-2.5"></div>
+				<div class="brass-rivet absolute bottom-2.5 left-2.5"></div>
+				<div class="brass-rivet absolute bottom-2.5 right-2.5"></div>
 
-				{#if errorMessage}
-					<div
-						class="w-full bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs py-2 px-3 rounded-lg mb-4"
-					>
-						{errorMessage}
-					</div>
-				{/if}
-
-				<form
-					onsubmit={(e) => {
-						e.preventDefault();
-						embark();
-					}}
-					class="w-full flex flex-col space-y-4"
+				<!-- Parchment Commission Scroll -->
+				<div
+					class="w-full bg-parchment-sheet rounded-xl p-5 sm:p-6 border-2 border-[#c4a06d] shadow-inner flex flex-col items-center"
 				>
-					<div class="text-left">
-						<label
-							for="captain-input"
-							class="text-xs font-semibold uppercase text-slate-300 tracking-wider"
-							>Captain Name</label
-						>
-						<input
-							id="captain-input"
-							type="text"
-							bind:value={captainName}
-							placeholder="e.g. Captain Jack"
-							maxlength="16"
-							disabled={isConnecting}
-							class="w-full mt-1.5 px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-medium focus:outline-none focus:border-amber-400 transition-colors"
-						/>
+					<div class="flex items-center justify-center space-x-2 mb-1">
+						<span class="text-2xl filter drop-shadow">⚔️</span>
+						<span class="text-3xl filter drop-shadow">🏴‍☠️</span>
+						<span class="text-2xl filter drop-shadow">⚔️</span>
 					</div>
 
-					<button
-						type="submit"
-						disabled={isConnecting || !captainName.trim()}
-						class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-black text-sm tracking-wider uppercase shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center space-x-2"
+					<h2
+						class="font-pirate text-3xl sm:text-4xl text-[#4a230c] tracking-wide drop-shadow-sm leading-tight"
 					>
-						{#if isConnecting}
-							<span>Connecting to Ocean...</span>
-						{:else}
-							<span>Set Sail ➔</span>
-						{/if}
-					</button>
-				</form>
+						Captain's Commission
+					</h2>
+					<p class="font-parchment italic text-xs sm:text-sm text-[#663e1e] mt-1 mb-5 max-w-xs">
+						Swear thy name upon the Carta Marina to take command of a Sloop upon the high seas.
+					</p>
 
-				<div class="mt-6 text-[11px] text-slate-500 flex items-center space-x-4">
-					<a href="/" class="hover:text-slate-300 underline">Main Menu</a>
+					{#if errorMessage}
+						<div
+							class="w-full bg-rose-100 border border-rose-400 text-rose-900 text-xs py-2 px-3 rounded-lg mb-4 font-nautical font-semibold"
+						>
+							{errorMessage}
+						</div>
+					{/if}
+
+					<form
+						onsubmit={(e) => {
+							e.preventDefault();
+							embark();
+						}}
+						class="w-full flex flex-col space-y-4"
+					>
+						<div class="text-left">
+							<label
+								for="captain-input"
+								class="text-xs font-nautical font-black uppercase text-[#4a230c] tracking-wider block mb-1"
+							>
+								Captain's Moniker
+							</label>
+							<input
+								id="captain-input"
+								type="text"
+								bind:value={captainName}
+								placeholder="e.g. Captain Jack"
+								maxlength="16"
+								disabled={isConnecting}
+								class="w-full px-4 py-2.5 rounded-lg bg-[#fffcf2] border-2 border-[#b89562] text-[#2c1708] font-nautical font-bold text-sm focus:outline-none focus:border-[#d49b29] focus:ring-2 focus:ring-[#d49b29]/30 placeholder-[#aa8c64] transition-all"
+							/>
+						</div>
+
+						<button
+							type="submit"
+							disabled={isConnecting || !captainName.trim()}
+							class="btn-pirate-gold w-full py-3 rounded-xl font-pirate text-xl sm:text-2xl tracking-wider uppercase disabled:opacity-50 flex items-center justify-center space-x-2"
+						>
+							{#if isConnecting}
+								<span>Charting Course...</span>
+							{:else}
+								<span>Set Sail! ➔</span>
+							{/if}
+						</button>
+					</form>
+				</div>
+
+				<!-- Navigation Links -->
+				<div
+					class="mt-4 text-xs font-nautical text-amber-200/80 flex items-center space-x-4 tracking-wider"
+				>
+					<a href="/" class="hover:text-amber-300 underline transition-colors">Tavern (Main Menu)</a
+					>
 					<span>•</span>
-					<a href="/editor" class="hover:text-slate-300 underline">Config Editor</a>
+					<a href="/editor" class="hover:text-amber-300 underline transition-colors"
+						>Map Cartographer</a
+					>
 				</div>
 			</div>
 		</div>
@@ -377,17 +404,19 @@
 			<Cooldowns cannonReloadMs={cannonCooldownMs} {hookCooldownMs} />
 		</div>
 
-		<!-- Controls Hint Pill -->
+		<!-- Controls Hint Wooden Placard -->
 		<div
-			class="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none hidden sm:flex items-center space-x-3 bg-slate-900/70 backdrop-blur-md px-4 py-1.5 rounded-full border border-slate-800 text-[11px] text-slate-300"
+			class="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none hidden sm:flex items-center space-x-3 bg-wood-dark px-4 py-1.5 rounded-lg border-2 border-[#5c351b] text-[11px] font-nautical text-amber-100 shadow-xl"
 		>
-			<span><strong class="text-amber-400">W/S</strong> Sail Notches</span>
-			<span>•</span>
-			<span><strong class="text-amber-400">A/D</strong> Rudder</span>
-			<span>•</span>
-			<span><strong class="text-amber-400">LMB / Space</strong> Broadside</span>
-			<span>•</span>
-			<span><strong class="text-amber-400">RMB / Q</strong> Hook</span>
+			<span class="brass-rivet inline-block"></span>
+			<span><strong class="text-amber-300">W/S</strong> Sails</span>
+			<span class="text-amber-600">•</span>
+			<span><strong class="text-amber-300">A/D</strong> Rudder</span>
+			<span class="text-amber-600">•</span>
+			<span><strong class="text-amber-300">LMB / Space</strong> Broadsides</span>
+			<span class="text-amber-600">•</span>
+			<span><strong class="text-amber-300">RMB / Q</strong> Grapple</span>
+			<span class="brass-rivet inline-block"></span>
 		</div>
 	{/if}
 </div>

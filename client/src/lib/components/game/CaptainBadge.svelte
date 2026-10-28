@@ -13,44 +13,82 @@
 </script>
 
 <div
-	class="bg-slate-900/85 backdrop-blur-md border border-slate-700/60 rounded-xl p-3 shadow-xl flex flex-col min-w-[200px] select-none text-white pointer-events-auto"
+	class="bg-wood-panel relative rounded-xl p-3 shadow-2xl flex flex-col min-w-[220px] select-none text-amber-50 pointer-events-auto border-2 border-[#5c351b]"
 >
-	<div class="flex items-center justify-between">
+	<!-- Decorative Brass Corner Rivets -->
+	<div class="brass-rivet absolute top-1.5 left-1.5"></div>
+	<div class="brass-rivet absolute top-1.5 right-1.5"></div>
+	<div class="brass-rivet absolute bottom-1.5 left-1.5"></div>
+	<div class="brass-rivet absolute bottom-1.5 right-1.5"></div>
+
+	<!-- Captain Header -->
+	<div class="flex items-center justify-between px-1">
 		<div class="flex items-center space-x-2">
-			<span class="text-lg">🏴‍☠️</span>
-			<span class="font-extrabold text-sm text-amber-400 tracking-wide truncate max-w-[130px]">
-				{captainName}
-			</span>
+			<span class="text-xl filter drop-shadow">🏴‍☠️</span>
+			<div class="flex flex-col">
+				<span class="text-[9px] uppercase font-nautical tracking-wider text-amber-300/80">
+					Captain
+				</span>
+				<span
+					class="font-pirate text-lg leading-tight text-brass-gold tracking-wide truncate max-w-[125px]"
+				>
+					{captainName}
+				</span>
+			</div>
 		</div>
 		<span
-			class="text-[10px] uppercase font-bold text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700"
+			class="badge-brass text-[10px] font-nautical font-black uppercase px-2 py-0.5 rounded-md border border-[#8a5712]"
 		>
 			Sloop
 		</span>
 	</div>
 
-	<!-- Hull HP Bar -->
-	<div class="mt-2">
-		<div class="flex justify-between items-center text-[10px] text-slate-400 mb-0.5 font-bold">
-			<span>Hull Integrity</span>
-			<span class="tabular-nums text-slate-300">{hp} / {maxHp}</span>
+	<!-- Hull Integrity Section (Parchment Ribbon) -->
+	<div class="mt-2.5 bg-parchment-sheet rounded-lg p-2 shadow-inner border border-[#c4a06d]">
+		<div
+			class="flex justify-between items-center text-[10px] font-nautical font-bold text-[#422612] mb-1"
+		>
+			<span class="flex items-center gap-1">
+				<span>⛵</span> Hull Integrity
+			</span>
+			<span class="tabular-nums font-black text-[#631a0e]">{hp} / {maxHp}</span>
 		</div>
-		<div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden border border-slate-700">
-			<div class="h-full bg-emerald-500 transition-all duration-150" style="width: {hpPct}%;"></div>
+		<!-- Wood-rimmed HP Trench -->
+		<div
+			class="w-full bg-[#2a160a] h-2.5 rounded-full overflow-hidden p-0.5 border border-[#5a341a] shadow-inner"
+		>
+			<div
+				class="h-full rounded-full transition-all duration-200"
+				class:bg-gradient-to-r={true}
+				class:from-emerald-600={hpPct > 40}
+				class:to-emerald-400={hpPct > 40}
+				class:from-amber-600={hpPct <= 40 && hpPct > 20}
+				class:to-amber-400={hpPct <= 40 && hpPct > 20}
+				class:from-rose-700={hpPct <= 20}
+				class:to-rose-500={hpPct <= 20}
+				style="width: {hpPct}%; box-shadow: 0 0 6px rgba(16, 185, 129, 0.4);"
+			></div>
 		</div>
 	</div>
 
-	<!-- Resources -->
+	<!-- Booty & Cargo (Gold Doubloons and Wood) -->
 	<div
-		class="mt-2 pt-1.5 border-t border-slate-800 flex items-center justify-around text-xs font-bold"
+		class="mt-2 pt-1.5 border-t border-[#4f2c17] flex items-center justify-around text-xs font-nautical font-bold px-1"
 	>
-		<div class="flex items-center space-x-1 text-amber-400">
-			<span>🪙</span>
-			<span class="tabular-nums">{gold}</span>
+		<div
+			class="flex items-center space-x-1.5 text-amber-300 drop-shadow-sm hover:scale-105 transition-transform"
+		>
+			<span class="text-sm">🪙</span>
+			<span class="tabular-nums font-black tracking-wide">{gold}</span>
+			<span class="text-[9px] uppercase text-amber-400/70">Gold</span>
 		</div>
-		<div class="flex items-center space-x-1 text-amber-200">
-			<span>🪵</span>
-			<span class="tabular-nums">{wood}</span>
+		<div class="w-px h-3.5 bg-[#4f2c17]"></div>
+		<div
+			class="flex items-center space-x-1.5 text-amber-100/90 drop-shadow-sm hover:scale-105 transition-transform"
+		>
+			<span class="text-sm">🪵</span>
+			<span class="tabular-nums font-black tracking-wide">{wood}</span>
+			<span class="text-[9px] uppercase text-amber-200/70">Wood</span>
 		</div>
 	</div>
 </div>

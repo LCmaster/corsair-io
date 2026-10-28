@@ -45,6 +45,7 @@
 - [x] C1.6.1: Build Captain Name embark modal/screen: username input (3-16 chars), `localStorage` persistence, "Set Sail" button invoking `POST /api/auth/guest`
 - [x] C1.6.2: Build HUD components: Speedometer, Compass Rose, Captain Name badge, Reload/Hook Cooldown bars, 2D Minimap radar
 - [x] C1.6.3: Create `/play` route (`client/src/routes/play/+page.svelte`) orchestrating embark flow, WebSocket connection, Three.js canvas, and input controls
+- [x] C1.6.4: Pirate adventure visual theme styling: dark mahogany wood planking, aged parchment sea charts & commission scroll, burnished nautical brass gimbal compass & rivets, gunpowder fuse battery indicators, and pirate typography (`Pirata One`, `Cinzel`, `IM Fell English`)
 - [x] **Commit C1.6:** `feat(client): captain name embark screen, ship HUD overlay and main /play game route`
 
 ## Phase C1.7: Playwright Smoke & Acceptance

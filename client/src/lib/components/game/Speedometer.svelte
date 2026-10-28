@@ -10,45 +10,64 @@
 	let sailLabel = $derived.by(() => {
 		switch (throttle) {
 			case 5:
-				return { name: 'Full Sails (5/5)', color: 'text-amber-400' };
+				return { name: 'Full Sails (5/5)', icon: '💨', color: 'text-amber-300' };
 			case 4:
-				return { name: 'Fast Sails (4/5)', color: 'text-sky-400' };
+				return { name: 'Fast Sails (4/5)', icon: '⛵', color: 'text-amber-200' };
 			case 3:
-				return { name: 'Battle Sails (3/5)', color: 'text-emerald-400' };
+				return { name: 'Battle Sails (3/5)', icon: '⚔️', color: 'text-emerald-300' };
 			case 2:
-				return { name: 'Cruising (2/5)', color: 'text-teal-400' };
+				return { name: 'Cruising (2/5)', icon: '🌊', color: 'text-teal-300' };
 			case 1:
-				return { name: 'Slow Sails (1/5)', color: 'text-indigo-400' };
+				return { name: 'Slow Sails (1/5)', icon: '⛵', color: 'text-amber-100' };
 			default:
-				return { name: 'Furled (0/5)', color: 'text-slate-400' };
+				return { name: 'Furled (0/5)', icon: '⚓', color: 'text-stone-300' };
 		}
 	});
 </script>
 
 <div
-	class="bg-slate-900/85 backdrop-blur-md border border-slate-700/60 rounded-xl p-3 shadow-xl flex flex-col items-center min-w-[130px] select-none text-white pointer-events-auto"
+	class="bg-wood-panel relative rounded-xl p-3 shadow-2xl flex flex-col items-center min-w-[145px] select-none text-amber-50 pointer-events-auto border-2 border-[#5c351b]"
 >
-	<span class="text-[10px] tracking-wider uppercase text-slate-400 font-semibold">Speed</span>
-	<div class="flex items-baseline space-x-1 my-0.5">
-		<span class="text-2xl font-black text-amber-400 tabular-nums"
-			>{Math.max(0, speed).toFixed(1)}</span
-		>
-		<span class="text-xs font-medium text-slate-400">knots</span>
+	<!-- Decorative Brass Corner Rivets -->
+	<div class="brass-rivet absolute top-1.5 left-1.5"></div>
+	<div class="brass-rivet absolute top-1.5 right-1.5"></div>
+	<div class="brass-rivet absolute bottom-1.5 left-1.5"></div>
+	<div class="brass-rivet absolute bottom-1.5 right-1.5"></div>
+
+	<span class="text-[9px] tracking-wider uppercase font-nautical text-amber-300/80 font-bold">
+		Knotmeter
+	</span>
+
+	<!-- Speed Display -->
+	<div class="flex items-baseline space-x-1.5 my-0.5">
+		<span class="text-2xl font-nautical font-black text-brass-gold tabular-nums tracking-tight">
+			{Math.max(0, speed).toFixed(1)}
+		</span>
+		<span class="text-xs font-pirate text-amber-200/90 tracking-wider">knots</span>
 	</div>
 
+	<!-- Sails Notch Meter (Parchment Tag) -->
 	<div
-		class="w-full flex justify-between items-center text-[10px] text-slate-400 mt-1 border-t border-slate-800 pt-1"
+		class="w-full bg-parchment-sheet rounded-md px-2 py-1 mt-1.5 flex justify-between items-center text-[10px] border border-[#c4a06d] shadow-inner"
 	>
-		<span>Sails:</span>
-		<span class="font-bold {sailLabel.color}">
-			{sailLabel.name}
+		<span class="font-nautical font-bold text-[#5c3619]">Sails:</span>
+		<span class="font-nautical font-black text-[#2e190b] flex items-center gap-1">
+			<span>{sailLabel.icon}</span>
+			<span>{sailLabel.name}</span>
 		</span>
 	</div>
 
-	<div class="w-full flex justify-between items-center text-[10px] text-slate-400 mt-0.5">
-		<span>Rudder:</span>
-		<span class="font-bold" class:text-cyan-400={rudder !== 0}>
-			{rudder > 0 ? 'Port ◄' : rudder < 0 ? '► Starboard' : 'Centered'}
+	<!-- Rudder Direction (Ship's Wheel / Helm Indicator) -->
+	<div
+		class="w-full bg-[#201006] rounded-md px-2 py-1 mt-1 flex justify-between items-center text-[10px] border border-[#482813]"
+	>
+		<span class="font-nautical text-amber-200/70">Helm:</span>
+		<span
+			class="font-nautical font-black"
+			class:text-amber-400={rudder !== 0}
+			class:text-stone-400={rudder === 0}
+		>
+			{rudder > 0 ? '◄ Port' : rudder < 0 ? 'Starboard ►' : 'Centered ⚓'}
 		</span>
 	</div>
 </div>

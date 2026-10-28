@@ -12,44 +12,85 @@
 </script>
 
 <div
-	class="bg-slate-900/85 backdrop-blur-md border border-slate-700/60 rounded-xl p-3 shadow-xl flex flex-col space-y-2.5 min-w-[170px] select-none text-white pointer-events-auto"
+	class="bg-gunpowder relative rounded-xl p-3 shadow-2xl flex flex-col space-y-2.5 min-w-[190px] select-none text-stone-100 pointer-events-auto border-2 border-[#545564]"
 >
-	<!-- Cannon Reload Meter -->
+	<!-- Corner Iron Rivets -->
+	<div class="brass-rivet absolute top-1.5 left-1.5 opacity-80"></div>
+	<div class="brass-rivet absolute top-1.5 right-1.5 opacity-80"></div>
+	<div class="brass-rivet absolute bottom-1.5 left-1.5 opacity-80"></div>
+	<div class="brass-rivet absolute bottom-1.5 right-1.5 opacity-80"></div>
+
+	<!-- Cannon Broadsides Battery -->
 	<div>
-		<div
-			class="flex justify-between items-center text-[10px] uppercase font-bold text-slate-400 mb-1"
-		>
-			<span>Broadsides [LMB / Space]</span>
-			<span class:text-amber-400={cannonReloadMs <= 0} class:text-rose-400={cannonReloadMs > 0}>
-				{cannonReloadMs <= 0 ? 'READY' : `${(cannonReloadMs / 1000).toFixed(1)}s`}
+		<div class="flex justify-between items-center text-[10px] font-nautical font-bold mb-1 px-0.5">
+			<span class="flex items-center gap-1.5 text-amber-200">
+				<span class="text-xs">💣</span> Broadsides
+			</span>
+			<span
+				class="text-[9px] font-pirate tracking-wider px-1.5 py-0.2 rounded border"
+				class:text-emerald-300={cannonReloadMs <= 0}
+				class:border-emerald-600={cannonReloadMs <= 0}
+				class:bg-emerald-950={cannonReloadMs <= 0}
+				class:text-amber-400={cannonReloadMs > 0}
+				class:border-amber-600={cannonReloadMs > 0}
+				class:bg-amber-950={cannonReloadMs > 0}
+			>
+				{cannonReloadMs <= 0 ? 'READY! 💥' : `${(cannonReloadMs / 1000).toFixed(1)}s`}
 			</span>
 		</div>
-		<div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden border border-slate-700">
+
+		<!-- Gunpowder Fuse Cooldown Trench -->
+		<div
+			class="w-full bg-[#121318] h-2.5 rounded-full overflow-hidden p-0.5 border border-[#3f404d] shadow-inner"
+		>
 			<div
-				class="h-full transition-all duration-75"
-				class:bg-amber-400={cannonReloadMs <= 0}
-				class:bg-rose-500={cannonReloadMs > 0}
-				style="width: {cannonPct}%;"
+				class="h-full rounded-full transition-all duration-75 relative"
+				class:bg-gradient-to-r={true}
+				class:from-amber-600={cannonReloadMs > 0}
+				class:via-orange-500={cannonReloadMs > 0}
+				class:to-yellow-300={cannonReloadMs > 0}
+				class:from-emerald-500={cannonReloadMs <= 0}
+				class:to-teal-300={cannonReloadMs <= 0}
+				style="width: {cannonPct}%; box-shadow: {cannonReloadMs > 0
+					? '0 0 8px rgba(245, 158, 11, 0.6)'
+					: '0 0 8px rgba(52, 211, 153, 0.6)'};"
 			></div>
 		</div>
 	</div>
 
-	<!-- Hook Cooldown Meter -->
+	<!-- Harpoon Grapple Hook Station -->
 	<div>
-		<div
-			class="flex justify-between items-center text-[10px] uppercase font-bold text-slate-400 mb-1"
-		>
-			<span>Hook [Q / RMB]</span>
-			<span class:text-cyan-400={hookCooldownMs <= 0} class:text-rose-400={hookCooldownMs > 0}>
-				{hookCooldownMs <= 0 ? 'READY' : `${(hookCooldownMs / 1000).toFixed(1)}s`}
+		<div class="flex justify-between items-center text-[10px] font-nautical font-bold mb-1 px-0.5">
+			<span class="flex items-center gap-1.5 text-stone-200">
+				<span class="text-xs">🪝</span> Grapple Hook
+			</span>
+			<span
+				class="text-[9px] font-pirate tracking-wider px-1.5 py-0.2 rounded border"
+				class:text-cyan-300={hookCooldownMs <= 0}
+				class:border-cyan-600={hookCooldownMs <= 0}
+				class:bg-cyan-950={hookCooldownMs <= 0}
+				class:text-stone-300={hookCooldownMs > 0}
+				class:border-stone-600={hookCooldownMs > 0}
+				class:bg-stone-900={hookCooldownMs > 0}
+			>
+				{hookCooldownMs <= 0 ? 'PRIMED ⚓' : `${(hookCooldownMs / 1000).toFixed(1)}s`}
 			</span>
 		</div>
-		<div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden border border-slate-700">
+
+		<!-- Hemp Rope / Chain Tension Meter -->
+		<div
+			class="w-full bg-[#121318] h-2.5 rounded-full overflow-hidden p-0.5 border border-[#3f404d] shadow-inner"
+		>
 			<div
-				class="h-full transition-all duration-75"
-				class:bg-cyan-400={hookCooldownMs <= 0}
-				class:bg-indigo-500={hookCooldownMs > 0}
-				style="width: {hookPct}%;"
+				class="h-full rounded-full transition-all duration-75"
+				class:bg-gradient-to-r={true}
+				class:from-stone-500={hookCooldownMs > 0}
+				class:to-amber-700={hookCooldownMs > 0}
+				class:from-cyan-500={hookCooldownMs <= 0}
+				class:to-sky-300={hookCooldownMs <= 0}
+				style="width: {hookPct}%; box-shadow: {hookCooldownMs <= 0
+					? '0 0 8px rgba(56, 189, 248, 0.6)'
+					: 'none'};"
 			></div>
 		</div>
 	</div>
