@@ -1,0 +1,204 @@
+package wsapi
+
+import (
+	"log/slog"
+	"net"
+	"net/http"
+	"sync"
+
+	"github.com/LCmaster/corsair-io/server/internal/config"
+	"github.com/LCmaster/corsair-io/server/internal/protocol"
+	"github.com/coder/websocket"
+)
+
+// ManagerConfig holds dependencies for the WebSocket manager.
+type ManagerConfig struct {
+	TokenSecret   []byte
+	SessionConfig *config.Session
+	Logger        *slog.Logger
+	AllowedOrigin string
+	MaxConns      int
+	MaxPerIP      int
+}
+
+// Manager orchestrates all WebSocket clients and routing.
+type Manager struct {
+	tokenSecret   []byte
+	sessionConfig *config.Session
+	logger        *slog.Logger
+	allowedOrigin string
+	maxConns      int
+	maxPerIP      int
+
+	mu           sync.RWMutex
+	conns        map[uint32]*Connection
+	ipCount      map[string]int
+	shuttingDown bool
+}
+
+// NewManager creates a WebSocket manager instance.
+func NewManager(cfg ManagerConfig) *Manager {
+	if cfg.Logger == nil {
+		cfg.Logger = slog.Default()
+	}
+	if cfg.MaxConns <= 0 {
+		cfg.MaxConns = 1000
+	}
+	if cfg.MaxPerIP <= 0 {
+		cfg.MaxPerIP = 10
+	}
+
+	return &Manager{
+		tokenSecret:   cfg.TokenSecret,
+		sessionConfig: cfg.SessionConfig,
+		logger:        cfg.Logger,
+		allowedOrigin: cfg.AllowedOrigin,
+		maxConns:      cfg.MaxConns,
+		maxPerIP:      cfg.MaxPerIP,
+		conns:         make(map[uint32]*Connection),
+		ipCount:       make(map[string]int),
+	}
+}
+
+// ServeHTTP handles the WebSocket upgrade request.
+func (m *Manager) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+
+	m.mu.Lock()
+	if m.shuttingDown {
+		m.mu.Unlock()
+		http.Error(w, "server is shutting down", http.StatusServiceUnavailable)
+		return
+	}
+	if len(m.conns) >= m.maxConns {
+		m.mu.Unlock()
+		http.Error(w, "server connection limit reached", http.StatusServiceUnavailable)
+		return
+	}
+	if m.ipCount[host] >= m.maxPerIP {
+		m.mu.Unlock()
+		http.Error(w, "per-IP connection limit reached", http.StatusTooManyRequests)
+		return
+	}
+	m.ipCount[host]++
+	m.mu.Unlock()
+
+	opts := &websocket.AcceptOptions{
+		OriginPatterns: []string{"*"},
+	}
+	if m.allowedOrigin != "" && m.allowedOrigin != "*" {
+		opts.OriginPatterns = []string{m.allowedOrigin}
+	}
+
+	ws, err := websocket.Accept(w, r, opts)
+	if err != nil {
+		m.mu.Lock()
+		m.ipCount[host]--
+		if m.ipCount[host] <= 0 {
+			delete(m.ipCount, host)
+		}
+		m.mu.Unlock()
+		return
+	}
+
+	ws.SetReadLimit(protocol.MaxPacketSize)
+
+	conn := newConnection(r.Context(), ws, m, r.RemoteAddr)
+	m.mu.Lock()
+	m.conns[conn.id] = conn
+	m.mu.Unlock()
+
+	conn.Run()
+}
+
+func (m *Manager) removeConnection(c *Connection) {
+	host, _, err := net.SplitHostPort(c.remoteAddr)
+	if err != nil {
+		host = c.remoteAddr
+	}
+
+	m.mu.Lock()
+	delete(m.conns, c.id)
+	m.ipCount[host]--
+	if m.ipCount[host] <= 0 {
+		delete(m.ipCount, host)
+	}
+	m.mu.Unlock()
+}
+
+func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
+	switch msg.Opcode() {
+	case protocol.CmdInput:
+		// Will route to physics simulation in M1
+	case protocol.CmdChat:
+		// Echo/relay in future milestone
+	case protocol.CmdPortAction:
+		// Route to port market in M3
+	default:
+		c.logger.Debug("received message", "opcode", msg.Opcode())
+	}
+}
+
+func (m *Manager) buildWelcomeMessage(playerId, shipId uint32) *protocol.MsgWelcomePayload {
+	var islands []protocol.IslandSnapshot
+	var sandbars []protocol.SandbarSnapshot
+	var worldSize float32 = 8000
+	var bankCap uint32 = 10000
+
+	if m.sessionConfig != nil {
+		worldSize = m.sessionConfig.WorldSize
+		bankCap = m.sessionConfig.BankCap
+		for _, isle := range m.sessionConfig.Islands {
+			islands = append(islands, protocol.IslandSnapshot{
+				Id:         isle.Id,
+				Name:       isle.Name,
+				X:          isle.X,
+				Z:          isle.Z,
+				Radius:     isle.Radius,
+				DockRadius: isle.DockRadius,
+			})
+		}
+		for _, sb := range m.sessionConfig.Sandbars {
+			sandbars = append(sandbars, protocol.SandbarSnapshot{
+				Id:     sb.Id,
+				X:      sb.X,
+				Z:      sb.Z,
+				Radius: sb.Radius,
+			})
+		}
+	}
+
+	return &protocol.MsgWelcomePayload{
+		PlayerId:    playerId,
+		ShipId:      shipId,
+		Role:        protocol.RoleCaptain,
+		CurrentTick: 1,
+		WorldSize:   uint32(worldSize),
+		BankCap:     bankCap,
+		Islands:     islands,
+		Sandbars:    sandbars,
+	}
+}
+
+// CloseAll gracefully terminates all active WebSocket connections.
+func (m *Manager) CloseAll() {
+	m.mu.Lock()
+	m.shuttingDown = true
+	conns := make([]*Connection, 0, len(m.conns))
+	for _, c := range m.conns {
+		conns = append(conns, c)
+	}
+	m.mu.Unlock()
+
+	for _, c := range conns {
+		c.Close(CloseServerShuttingDown, "server shutting down")
+	}
+}

@@ -90,3 +90,41 @@ Corsair.io uses a versioned, little-endian binary protocol over WebSocket for lo
 - `gold`: `uint32` (LE)
 - `wood`: `uint16` (LE)
 - `padding`: `uint8` (`0x00`)
+
+---
+
+## 4. WebSocket Close Codes
+
+When the server terminates a WebSocket connection, it returns a standard or application-specific status code:
+
+| Code | Constant | Meaning |
+|---|---|---|
+| `1000` | `CloseNormalClosure` | Clean disconnection or graceful server shutdown |
+| `1008` | `ClosePolicyViolation` | Protocol violation (non-binary frame, packet without auth) |
+| `4001` | `CloseAuthTimeout` | Handshake timeout (no `CmdAuth` received within 5 seconds) |
+| `4002` | `CloseBadProtocolVersion` | Client protocol version does not match server version |
+| `4003` | `CloseAuthFailed` | Token signature invalid, expired, or malformed |
+| `4004` | `CloseRateLimitExceeded` | Message flooding or per-connection rate limit exceeded |
+| `4005` | `CloseSlowConsumer` | Client outbound queue full (write timeout/slow consumer) |
+| `4006` | `CloseProtocolViolation` | Malformed binary packet structure |
+| `4007` | `CloseServerShuttingDown` | Server draining connections for graceful restart |
+
+---
+
+## 5. Handshake & Connection Lifecycle
+
+```text
+Client                              Server
+  |                                   |
+  | -------- WebSocket Upgrade -----> | (Checks origin, limits)
+  | <------- 101 Switching Protocols- |
+  |                                   | [State: AwaitingAuth, 5s timer]
+  |                                   |
+  | -------- CmdAuth (0x00) --------> | (Verifies token & version)
+  | <------- MsgWelcome (0x10) ------ | [State: Authenticated]
+  |                                   |
+  | <======= Authoritative Tick ===== | (MsgWorldSnapshot @ 20 Hz)
+  | =======> Client Controls =======> | (CmdInput)
+```
+
+

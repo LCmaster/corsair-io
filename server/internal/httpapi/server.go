@@ -13,8 +13,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/LCmaster/corsair-io/server/internal/auth"
 	"github.com/LCmaster/corsair-io/server/internal/config"
 	"github.com/LCmaster/corsair-io/server/internal/version"
+	"github.com/LCmaster/corsair-io/server/internal/wsapi"
 )
 
 // Config configures the HTTP server.
@@ -23,6 +25,7 @@ type Config struct {
 	Logger        *slog.Logger
 	SessionConfig *config.Session
 	AllowedOrigin string
+	TokenSecret   []byte
 }
 
 // HealthResponse represents the payload returned by /api/health.
@@ -88,6 +91,8 @@ type Server struct {
 	server        *http.Server
 	sessionConfig *config.Session
 	allowedOrigin string
+	tokenSecret   []byte
+	wsManager     *wsapi.Manager
 	limiter       *rateLimiter
 }
 
@@ -99,6 +104,16 @@ func NewServer(cfg Config) *Server {
 	if cfg.AllowedOrigin == "" {
 		cfg.AllowedOrigin = "http://localhost:5173"
 	}
+	if len(cfg.TokenSecret) == 0 {
+		cfg.TokenSecret = []byte("corsair-dev-insecure-secret-key-32b")
+	}
+
+	wsMgr := wsapi.NewManager(wsapi.ManagerConfig{
+		TokenSecret:   cfg.TokenSecret,
+		SessionConfig: cfg.SessionConfig,
+		Logger:        cfg.Logger,
+		AllowedOrigin: cfg.AllowedOrigin,
+	})
 
 	s := &Server{
 		addr:          cfg.Addr,
@@ -107,6 +122,8 @@ func NewServer(cfg Config) *Server {
 		mux:           http.NewServeMux(),
 		sessionConfig: cfg.SessionConfig,
 		allowedOrigin: cfg.AllowedOrigin,
+		tokenSecret:   cfg.TokenSecret,
+		wsManager:     wsMgr,
 		limiter:       newRateLimiter(5.0, 30.0), // 5 req/sec, burst 30
 	}
 
@@ -116,8 +133,60 @@ func NewServer(cfg Config) *Server {
 
 func (s *Server) routes() {
 	s.mux.HandleFunc("/api/health", s.handleHealth)
+	s.mux.HandleFunc("/api/auth/guest", s.handleAuthGuest)
 	s.mux.HandleFunc("/api/config/current", s.handleConfigCurrent)
 	s.mux.HandleFunc("/api/config/validate", s.handleConfigValidate)
+	s.mux.Handle("/ws", s.wsManager)
+}
+
+// GuestAuthRequest defines the payload for POST /api/auth/guest.
+type GuestAuthRequest struct {
+	Name string `json:"name"`
+}
+
+// GuestAuthResponse defines the response returned by POST /api/auth/guest.
+type GuestAuthResponse struct {
+	Token            string `json:"token"`
+	ExpiresInSeconds int    `json:"expiresInSeconds"`
+}
+
+func (s *Server) handleAuthGuest(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", http.MethodPost)
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req GuestAuthRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid JSON payload", http.StatusBadRequest)
+		return
+	}
+
+	trimmed, err := auth.ValidateGuestName(req.Name)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	claims := auth.Claims{
+		Sub:  fmt.Sprintf("guest-%d", time.Now().UnixNano()),
+		Name: trimmed,
+		Role: "guest",
+		Exp:  time.Now().Add(60 * time.Second).Unix(),
+	}
+
+	token, err := auth.Sign(claims, s.tokenSecret)
+	if err != nil {
+		http.Error(w, "failed to generate token", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(GuestAuthResponse{
+		Token:            token,
+		ExpiresInSeconds: 60,
+	})
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
@@ -288,6 +357,9 @@ func (s *Server) Start() error {
 
 // Shutdown gracefully shuts down the server.
 func (s *Server) Shutdown(ctx context.Context) error {
+	if s.wsManager != nil {
+		s.wsManager.CloseAll()
+	}
 	if s.server != nil {
 		return s.server.Shutdown(ctx)
 	}

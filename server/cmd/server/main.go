@@ -69,10 +69,17 @@ func main() {
 		"floor_prices", sessionConfig.FloorPrices,
 	)
 
+	tokenSecret := []byte(os.Getenv("CORSAIR_TOKEN_SECRET"))
+	if len(tokenSecret) == 0 {
+		logger.Warn("CORSAIR_TOKEN_SECRET is not set; generating ephemeral random secret for development session")
+		tokenSecret = []byte("corsair-dev-insecure-secret-key-32b")
+	}
+
 	server := httpapi.NewServer(httpapi.Config{
 		Addr:          opts.Addr,
 		Logger:        logger,
 		SessionConfig: sessionConfig,
+		TokenSecret:   tokenSecret,
 	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

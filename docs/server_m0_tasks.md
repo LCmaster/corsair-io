@@ -185,39 +185,39 @@ For each rule: **Red** (a bad config fixture and the exact error), **Green**.
 ## Phase F — WebSocket Skeleton & Auth Handshake
 
 ### F1. Dependency and upgrade
-- [ ] F1.1 Choose the library (`github.com/coder/websocket` recommended; document the choice).
-- [ ] F1.2 **Red:** test that `GET /ws` with a normal HTTP request returns `400/426`.
-- [ ] F1.3 **Green:** implement the upgrade handler with origin checks (allowed origins configurable).
-- [ ] F1.4 Set `SetReadLimit` to the max packet size.
+- [x] F1.1 Choose the library (`github.com/coder/websocket` recommended; document the choice).
+- [x] F1.2 **Red:** test that `GET /ws` with a normal HTTP request returns `400/426`.
+- [x] F1.3 **Green:** implement the upgrade handler with origin checks (allowed origins configurable).
+- [x] F1.4 Set `SetReadLimit` to the max packet size.
 
 ### F2. Guest tokens
-- [ ] F2.1 **Red:** `POST /api/auth/guest` with `{name}` returns `{token, expiresInSeconds}`.
-- [ ] F2.2 **Test:** names are trimmed, 3–16 chars, restricted charset; profanity filter deferred.
-- [ ] F2.3 **Green:** HMAC-SHA256 token (claims: `sub`, `name`, `role=guest`, `exp` 60s validity for connection use).
-- [ ] F2.4 Secret from env `CORSAIR_TOKEN_SECRET`; if unset in dev, generate a random one at boot and log a warning; refuse to start in production mode without it.
-- [ ] F2.5 Tests: expired token rejected; tampered token rejected; wrong-signature token rejected.
+- [x] F2.1 **Red:** `POST /api/auth/guest` with `{name}` returns `{token, expiresInSeconds}`.
+- [x] F2.2 **Test:** names are trimmed, 3–16 chars, restricted charset; profanity filter deferred.
+- [x] F2.3 **Green:** HMAC-SHA256 token (claims: `sub`, `name`, `role=guest`, `exp` 60s validity for connection use).
+- [x] F2.4 Secret from env `CORSAIR_TOKEN_SECRET`; if unset in dev, generate a random one at boot and log a warning; refuse to start in production mode without it.
+- [x] F2.5 Tests: expired token rejected; tampered token rejected; wrong-signature token rejected.
 
 ### F3. First-message handshake
-- [ ] F3.1 **Red:** connect, send a valid `CmdAuth` → receive a placeholder `MsgWelcome`.
-- [ ] F3.2 **Red:** no `CmdAuth` within 5s → connection closed with a policy-violation code.
-- [ ] F3.3 **Red:** oversized first frame → closed; non-binary frame → closed.
-- [ ] F3.4 **Red:** wrong protocol version → close with a specific code and reason.
-- [ ] F3.5 **Red:** invalid or expired token → closed with an auth failure code.
-- [ ] F3.6 **Green:** implement the handshake state machine per connection: `awaitingAuth → authenticated → closing`.
-- [ ] F3.7 Define close codes in one place (`internal/wsapi/codes.go`) and document them in `docs/protocol.md`.
+- [x] F3.1 **Red:** connect, send a valid `CmdAuth` → receive a placeholder `MsgWelcome`.
+- [x] F3.2 **Red:** no `CmdAuth` within 5s → connection closed with a policy-violation code.
+- [x] F3.3 **Red:** oversized first frame → closed; non-binary frame → closed.
+- [x] F3.4 **Red:** wrong protocol version → close with a specific code and reason.
+- [x] F3.5 **Red:** invalid or expired token → closed with an auth failure code.
+- [x] F3.6 **Green:** implement the handshake state machine per connection: `awaitingAuth → authenticated → closing`.
+- [x] F3.7 Define close codes in one place (`internal/wsapi/codes.go`) and document them in `docs/protocol.md`.
 
 ### F4. Connection hygiene
-- [ ] F4.1 Ping/pong keepalive with a read deadline; test that a silent client is dropped.
-- [ ] F4.2 Write deadline on every send; a bounded outbound queue per connection; test that a slow client is disconnected rather than blocking others.
-- [ ] F4.3 Global and per-IP connection limits; test the rejection path.
-- [ ] F4.4 Per-connection message rate limit (token bucket); test that flooding closes the connection.
-- [ ] F4.5 Unknown or invalid packets after auth: count violations, close after N (configurable); test.
-- [ ] F4.6 Ensure each connection has exactly one reader and one writer goroutine; add a goroutine-leak test (open and close 100 connections, assert goroutine count returns to baseline).
+- [x] F4.1 Ping/pong keepalive with a read deadline; test that a silent client is dropped.
+- [x] F4.2 Write deadline on every send; a bounded outbound queue per connection; test that a slow client is disconnected rather than blocking others.
+- [x] F4.3 Global and per-IP connection limits; test the rejection path.
+- [x] F4.4 Per-connection message rate limit (token bucket); test that flooding closes the connection.
+- [x] F4.5 Unknown or invalid packets after auth: count violations, close after N (configurable); test.
+- [x] F4.6 Ensure each connection has exactly one reader and one writer goroutine; add a goroutine-leak test (open and close 100 connections, assert goroutine count returns to baseline).
 
 ### F5. Harness client (reused in every later milestone)
-- [ ] F5.1 Create `internal/testkit/client.go`: a Go WebSocket client that does guest auth, handshake, and exposes `Send(msg)` and `Recv(timeout)`.
-- [ ] F5.2 Use it to rewrite the F3 tests; keep them passing.
-- [ ] F5.3 Commit: `feat(ws): handshake, guest tokens and connection hygiene`.
+- [x] F5.1 Create `internal/testkit/client.go`: a Go WebSocket client that does guest auth, handshake, and exposes `Send(msg)` and `Recv(timeout)`.
+- [x] F5.2 Use it to rewrite the F3 tests; keep them passing.
+- [x] F5.3 Commit: `feat(ws): handshake, guest tokens and connection hygiene`.
 
 ---
 
