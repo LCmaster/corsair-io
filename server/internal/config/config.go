@@ -103,7 +103,6 @@ func Validate(s *Session) ValidationResult {
 			Message: fmt.Sprintf("worldSize %v must be between 2000 and 50000", s.WorldSize),
 		})
 	}
-	halfWorld := s.WorldSize / 2
 
 	// Bank and shipwrecks
 	if s.BankCap == 0 {
@@ -180,11 +179,11 @@ func Validate(s *Session) ValidationResult {
 		}
 
 		// Bounds check
-		if isle.X-isle.Radius < -halfWorld || isle.X+isle.Radius > halfWorld ||
-			isle.Z-isle.Radius < -halfWorld || isle.Z+isle.Radius > halfWorld {
+		if isle.X-isle.Radius < 0 || isle.X+isle.Radius > s.WorldSize ||
+			isle.Z-isle.Radius < 0 || isle.Z+isle.Radius > s.WorldSize {
 			errs = append(errs, ValidationError{
 				Path:    fmt.Sprintf("/islands/%d", i),
-				Message: fmt.Sprintf("island %q extends outside world bounds (±%v)", isle.Name, halfWorld),
+				Message: fmt.Sprintf("island %q extends outside world bounds [0, %v]", isle.Name, s.WorldSize),
 			})
 		}
 
@@ -254,8 +253,8 @@ func Validate(s *Session) ValidationResult {
 				Message: "sandbar radius must be positive",
 			})
 		}
-		if sb.X-sb.Radius < -halfWorld || sb.X+sb.Radius > halfWorld ||
-			sb.Z-sb.Radius < -halfWorld || sb.Z+sb.Radius > halfWorld {
+		if sb.X-sb.Radius < 0 || sb.X+sb.Radius > s.WorldSize ||
+			sb.Z-sb.Radius < 0 || sb.Z+sb.Radius > s.WorldSize {
 			errs = append(errs, ValidationError{
 				Path:    fmt.Sprintf("/sandbars/%d", i),
 				Message: fmt.Sprintf("sandbar #%d extends outside world bounds", sb.Id),

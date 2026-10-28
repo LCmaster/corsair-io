@@ -93,3 +93,12 @@ describe('EntityStore', () => {
 		expect(store.getCrates().size).toBe(0);
 	});
 });
+
+describe('EntityStore world frame', () => {
+	it('defaults to the 8000-unit world until the welcome message arrives', () => {
+		const store = new EntityStore();
+		expect(store.getWorldSize()).toBe(8000);
+		store.setWorldSize(4000);
+		expect(store.getWorldSize()).toBe(4000);
+	});
+});

@@ -38,8 +38,8 @@
 		const newIsland: IslandConfig = {
 			id: nextId,
 			name: `Isle #${nextId}`,
-			x: Math.round((Math.random() - 0.5) * 4000),
-			z: Math.round((Math.random() - 0.5) * 4000),
+			x: Math.round(session.worldSize / 2 + (Math.random() - 0.5) * 4000),
+			z: Math.round(session.worldSize / 2 + (Math.random() - 0.5) * 4000),
 			radius: 200,
 			dockRadius: 400,
 			catalog: [0, 1, 2],
@@ -60,8 +60,8 @@
 		const nextId = Math.max(0, ...session.sandbars.map((s) => s.id)) + 1;
 		const newSandbar: SandbarConfig = {
 			id: nextId,
-			x: Math.round((Math.random() - 0.5) * 3000),
-			z: Math.round((Math.random() - 0.5) * 3000),
+			x: Math.round(session.worldSize / 2 + (Math.random() - 0.5) * 3000),
+			z: Math.round(session.worldSize / 2 + (Math.random() - 0.5) * 3000),
 			radius: 180
 		};
 		session.sandbars.push(newSandbar);

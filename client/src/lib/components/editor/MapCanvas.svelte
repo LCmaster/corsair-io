@@ -27,6 +27,12 @@
 
 	const halfWorld = $derived(session.worldSize / 2);
 
+	// World frame is [0, worldSize] with the origin at the south-west corner.
+	// The view is centred on the world centre, so shift world units by halfWorld.
+	function sx(v: number): number {
+		return (v - halfWorld) * zoom;
+	}
+
 	function handleWheel(e: WheelEvent) {
 		e.preventDefault();
 		const zoomFactor = e.deltaY < 0 ? 1.15 : 0.85;
@@ -133,7 +139,7 @@
 				stroke-dasharray="8 8"
 			/>
 
-			<!-- Center origin axes -->
+			<!-- World centre axes (world frame origin is the south-west corner) -->
 			<line
 				x1={-halfWorld * zoom}
 				y1="0"
@@ -155,8 +161,8 @@
 			{#each session.sandbars as sandbar (sandbar.id)}
 				<g class="cursor-pointer" onmousedown={(e) => startDrag(e, 'sandbar', sandbar)}>
 					<circle
-						cx={sandbar.x * zoom}
-						cy={sandbar.z * zoom}
+						cx={sx(sandbar.x)}
+						cy={sx(sandbar.z)}
 						r={sandbar.radius * zoom}
 						fill="#0d9488"
 						fill-opacity={selectedType === 'sandbar' && selectedId === sandbar.id ? '0.6' : '0.3'}
@@ -164,8 +170,8 @@
 						stroke-width={selectedType === 'sandbar' && selectedId === sandbar.id ? '3' : '1'}
 					/>
 					<text
-						x={sandbar.x * zoom}
-						y={(sandbar.z + sandbar.radius + 20) * zoom}
+						x={sx(sandbar.x)}
+						y={sx(sandbar.z + sandbar.radius + 20)}
 						text-anchor="middle"
 						fill="#5eead4"
 						font-size="11"
@@ -181,8 +187,8 @@
 				<g class="cursor-pointer" onmousedown={(e) => startDrag(e, 'island', island)}>
 					<!-- Docking Perimeter Ring -->
 					<circle
-						cx={island.x * zoom}
-						cy={island.z * zoom}
+						cx={sx(island.x)}
+						cy={sx(island.z)}
 						r={island.dockRadius * zoom}
 						fill="#0284c7"
 						fill-opacity="0.12"
@@ -193,8 +199,8 @@
 
 					<!-- Island Landmass -->
 					<circle
-						cx={island.x * zoom}
-						cy={island.z * zoom}
+						cx={sx(island.x)}
+						cy={sx(island.z)}
 						r={island.radius * zoom}
 						fill="#d97706"
 						stroke={selectedType === 'island' && selectedId === island.id ? '#ffffff' : '#b45309'}
@@ -203,8 +209,8 @@
 
 					<!-- Island Label -->
 					<text
-						x={island.x * zoom}
-						y={island.z * zoom + 4}
+						x={sx(island.x)}
+						y={sx(island.z) + 4}
 						text-anchor="middle"
 						fill="#ffffff"
 						font-size="12"
@@ -215,8 +221,8 @@
 					</text>
 
 					<text
-						x={island.x * zoom}
-						y={(island.z + island.radius + 18) * zoom}
+						x={sx(island.x)}
+						y={sx(island.z + island.radius + 18)}
 						text-anchor="middle"
 						fill="#cbd5e1"
 						font-size="10"

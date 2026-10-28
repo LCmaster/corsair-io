@@ -1,6 +1,7 @@
 package config_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/LCmaster/corsair-io/server/internal/config"
@@ -55,5 +56,48 @@ func TestApplyOverrides(t *testing.T) {
 	}
 	if s.ShipwreckMinMinutes != 10 || s.ShipwreckMaxMinutes != 20 {
 		t.Fatalf("expected shipwreck interval 10-20, got %d-%d", s.ShipwreckMinMinutes, s.ShipwreckMaxMinutes)
+	}
+}
+
+func TestGeneratedTerrainInsideWorld(t *testing.T) {
+	for seed := int64(0); seed < 1000; seed++ {
+		s := config.Generate(seed)
+		for _, isle := range s.Islands {
+			if isle.X-isle.Radius < 0 || isle.X+isle.Radius > s.WorldSize ||
+				isle.Z-isle.Radius < 0 || isle.Z+isle.Radius > s.WorldSize {
+				t.Fatalf("seed %d: island %q (%v,%v r=%v) outside [0,%v]", seed, isle.Name, isle.X, isle.Z, isle.Radius, s.WorldSize)
+			}
+		}
+		for _, sb := range s.Sandbars {
+			if sb.X-sb.Radius < 0 || sb.X+sb.Radius > s.WorldSize ||
+				sb.Z-sb.Radius < 0 || sb.Z+sb.Radius > s.WorldSize {
+				t.Fatalf("seed %d: sandbar %d outside [0,%v]", seed, sb.Id, s.WorldSize)
+			}
+		}
+	}
+}
+
+func TestGeneratedTerrainAvoidsSpawnZone(t *testing.T) {
+	// Players spawn at x in [400,1600), z in [400,1480); terrain must keep clear of it.
+	const minX, maxX, minZ, maxZ = 300.0, 1700.0, 300.0, 1600.0
+	hits := func(x, z, r float32) bool {
+		cx := float64(x)
+		cz := float64(z)
+		nx := math.Max(minX, math.Min(cx, maxX))
+		nz := math.Max(minZ, math.Min(cz, maxZ))
+		return (cx-nx)*(cx-nx)+(cz-nz)*(cz-nz) < float64(r)*float64(r)
+	}
+	for seed := int64(0); seed < 1000; seed++ {
+		s := config.Generate(seed)
+		for _, isle := range s.Islands {
+			if hits(isle.X, isle.Z, isle.DockRadius) {
+				t.Fatalf("seed %d: island %q dock area overlaps spawn zone", seed, isle.Name)
+			}
+		}
+		for _, sb := range s.Sandbars {
+			if hits(sb.X, sb.Z, sb.Radius) {
+				t.Fatalf("seed %d: sandbar %d overlaps spawn zone", seed, sb.Id)
+			}
+		}
 	}
 }

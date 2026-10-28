@@ -1,5 +1,8 @@
 # Minimap & World-Frame Implementation Plan
 
+> **Decisions taken (user: "proceed"):** detection radius stays **500**; the client mirrors the radius as a constant (no wire change); saved centered-frame sessions are **not** preserved.
+> **Progress:** Phase 0 and Phase 1 complete. Phases 2-6 pending.
+
 > **Format:** matches [m1_tasks.md](file:///d:/Workspace/corsair-io/docs/m1_tasks.md) (tandem server/client tracks, strict TDD, one Conventional Commit per phase, author `LCmaster`).
 > **Source of truth:** [implementation_plan.md](file:///d:/Workspace/corsair-io/implementation_plan.md) wins on rule conflicts; this plan only adds a minimap/world-frame addendum.
 
@@ -43,24 +46,24 @@ flowchart TD
 ```
 
 ## Phase 0: Doc reconciliation (no code)
-- [ ] M0.1: Fix stale `roadmap_client_v1.md` line 84 (still says `Reverse [-1]`, `Battle [1]`, `Full [2]`) to the `[0,5]` notch model in `ship_movement_spec.md`.
-- [ ] M0.2: Uncheck the minimap line `roadmap_client_v1.md:113` and reword it to the new scope, so the roadmap stops claiming islands are drawn.
-- [ ] M0.3: Add a "Map & Minimap" section to `docs/game-rules.md` (frame, fog of war, `M` chart).
-- [ ] **Commit M0:** `docs: reconcile roadmap with notch model and define minimap scope`
+- [x] M0.1: Fix stale `roadmap_client_v1.md` line 84 (still says `Reverse [-1]`, `Battle [1]`, `Full [2]`) to the `[0,5]` notch model in `ship_movement_spec.md`.
+- [x] M0.2: Uncheck the minimap line `roadmap_client_v1.md:113` and reword it to the new scope, so the roadmap stops claiming islands are drawn.
+- [x] M0.3: Add a "Map & Minimap" section to `docs/game-rules.md` (frame, fog of war, `M` chart).
+- [x] **Commit M0:** `docs: reconcile roadmap with notch model and define minimap scope`
 
 ## Phase 1: World-frame migration to `[0, worldSize]²`
 ### Server track
-- [ ] M1.1 (Red): `config_test.go`: islands and sandbars must be inside `[0, worldSize]`. A centered island at `x=-3000` is now invalid, and one at `x=500` is valid.
-- [ ] M1.2 (Green): Update `Validate` bounds in `config.go` (lines 183 and 257) from `±halfWorld` to `[0, worldSize]`.
-- [ ] M1.3 (Red): `generator_test.go`: every generated island and sandbar lies in `[margin, worldSize - margin]` for many seeds, with no overlaps, and the result passes `Validate`.
-- [ ] M1.4 (Green): Rewrite placement in `generator.go` to sample `[margin, worldSize - margin]`. Change the fallback ring to center `(worldSize/2, worldSize/2)`.
-- [ ] M1.5: Check that spawn and docking logic use `[0, worldSize]` (the grep found no stale `halfWorld` outside config and generator). Add a test that a generated session never overlaps a spawn point.
-- [ ] M1.6: Regenerate or update any session fixtures under `docs/fixtures/` and `server/internal/testkit`.
+- [x] M1.1 (Red): `config_test.go`: islands and sandbars must be inside `[0, worldSize]`. A centered island at `x=-3000` is now invalid, and one at `x=500` is valid.
+- [x] M1.2 (Green): Update `Validate` bounds in `config.go` (lines 183 and 257) from `±halfWorld` to `[0, worldSize]`.
+- [x] M1.3 (Red): `generator_test.go`: every generated island and sandbar lies in `[margin, worldSize - margin]` for many seeds, with no overlaps, and the result passes `Validate`.
+- [x] M1.4 (Green): Rewrite placement in `generator.go` to sample `[margin, worldSize - margin]`. Change the fallback ring to center `(worldSize/2, worldSize/2)`.
+- [x] M1.5: Check that spawn and docking logic use `[0, worldSize]` (the grep found no stale `halfWorld` outside config and generator). Add a test that a generated session never overlaps a spawn point.
+- [x] M1.6: Regenerate or update any session fixtures under `docs/fixtures/` and `server/internal/testkit`.
 ### Client / editor track
-- [ ] M1.7 (Red/Green): `client/src/lib/editor/types.ts` (`DEFAULT_SESSION`), `session.ts` and `session.test.ts`: default islands in the new frame.
-- [ ] M1.8: `MapCanvas.svelte` and `editor/+page.svelte`: the viewport origin is now the SW corner, so remove the centered offset.
-- [ ] M1.9: `EntityStore` default `worldSize` changes from 2000 to 8000. Welcome stays the authority.
-- [ ] **Commit M1:** `fix(config): move world frame to [0, worldSize] across validator, generator and editor`
+- [x] M1.7 (Red/Green): `client/src/lib/editor/types.ts` (`DEFAULT_SESSION`), `session.ts` and `session.test.ts`: default islands in the new frame.
+- [x] M1.8: `MapCanvas.svelte` and `editor/+page.svelte`: the viewport origin is now the SW corner, so remove the centered offset.
+- [x] M1.9: `EntityStore` default `worldSize` changes from 2000 to 8000. Welcome stays the authority.
+- [x] **Commit M1:** `fix(config): move world frame to [0, worldSize] across validator, generator and editor`
 
 ## Phase 2: Detection radius (fog of war)
 - [ ] M2.1: Promote the AOI radius to a named exported constant (`sim.DetectionRadius`) and use it in `SnapshotBuilder` and in `Manager`'s `NewSnapshotBuilder(...)` call.

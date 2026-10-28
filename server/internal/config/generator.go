@@ -16,6 +16,23 @@ var pirateLoreNames = []string{
 	"Isla de Muerta",
 }
 
+// Players spawn at x in [400,1600), z in [400,1480) (see sim.SessionManager).
+// Generated terrain keeps clear of this rectangle, expanded by a safety margin.
+const (
+	spawnZoneMinX = 300.0
+	spawnZoneMaxX = 1700.0
+	spawnZoneMinZ = 300.0
+	spawnZoneMaxZ = 1600.0
+)
+
+// hitsSpawnZone reports whether a circle intersects the player spawn zone.
+func hitsSpawnZone(x, z, r float32) bool {
+	cx, cz := float64(x), float64(z)
+	nx := math.Max(spawnZoneMinX, math.Min(cx, spawnZoneMaxX))
+	nz := math.Max(spawnZoneMinZ, math.Min(cz, spawnZoneMaxZ))
+	return (cx-nx)*(cx-nx)+(cz-nz)*(cz-nz) < float64(r)*float64(r)
+}
+
 // Overrides specifies runtime CLI/environment overrides.
 type Overrides struct {
 	BankCap             uint32
@@ -43,7 +60,7 @@ func Generate(seed int64) *Session {
 
 	worldSize := float32(8000)
 	halfWorld := worldSize / 2
-	spawnMargin := float32(600) // keep islands comfortably away from world edge
+	spawnMargin := float32(600) // keep terrain comfortably away from the world edge (frame is [0, worldSize])
 
 	commodities := []Commodity{
 		{Id: 0, Name: "Molasses", DefaultPrice: 40},
@@ -63,14 +80,15 @@ func Generate(seed int64) *Session {
 		var x, z float32
 		placed := false
 		for attempts := 0; attempts < 500; attempts++ {
-			candX := float32(rng.Float64()*2-1) * (halfWorld - spawnMargin)
-			candZ := float32(rng.Float64()*2-1) * (halfWorld - spawnMargin)
+			candX := spawnMargin + float32(rng.Float64())*(worldSize-2*spawnMargin)
+			candZ := spawnMargin + float32(rng.Float64())*(worldSize-2*spawnMargin)
 
 			// Round to clean multiples of 10
 			candX = float32(math.Round(float64(candX)/10.0) * 10.0)
 			candZ = float32(math.Round(float64(candZ)/10.0) * 10.0)
 
-			overlap := false
+			// Keep the player spawn zone clear of island docking areas
+			overlap := hitsSpawnZone(candX, candZ, dockRadius)
 			for _, other := range islands {
 				dx := float64(candX - other.X)
 				dz := float64(candZ - other.Z)
@@ -92,8 +110,8 @@ func Generate(seed int64) *Session {
 		if !placed {
 			// Fallback placement in grid circle if rejection limit hit
 			angle := float64(i) * 2 * math.Pi / float64(islandCount)
-			x = float32(math.Cos(angle) * float64(halfWorld*0.6))
-			z = float32(math.Sin(angle) * float64(halfWorld*0.6))
+			x = halfWorld + float32(math.Cos(angle)*float64(halfWorld*0.6))
+			z = halfWorld + float32(math.Sin(angle)*float64(halfWorld*0.6))
 		}
 
 		// Pricing with variance per island
@@ -120,12 +138,17 @@ func Generate(seed int64) *Session {
 	for i := 0; i < sandbarCount; i++ {
 		radius := float32(120 + rng.IntN(80))
 		var x, z float32
-		candX := float32(rng.Float64()*2-1) * (halfWorld - spawnMargin)
-		candZ := float32(rng.Float64()*2-1) * (halfWorld - spawnMargin)
-		candX = float32(math.Round(float64(candX)/10.0) * 10.0)
-		candZ = float32(math.Round(float64(candZ)/10.0) * 10.0)
-		x = candX
-		z = candZ
+		for attempts := 0; attempts < 100; attempts++ {
+			candX := spawnMargin + float32(rng.Float64())*(worldSize-2*spawnMargin)
+			candZ := spawnMargin + float32(rng.Float64())*(worldSize-2*spawnMargin)
+			candX = float32(math.Round(float64(candX)/10.0) * 10.0)
+			candZ = float32(math.Round(float64(candZ)/10.0) * 10.0)
+			x = candX
+			z = candZ
+			if !hitsSpawnZone(candX, candZ, radius) {
+				break
+			}
+		}
 
 		sandbars = append(sandbars, Sandbar{
 			Id:     uint8(i + 1),

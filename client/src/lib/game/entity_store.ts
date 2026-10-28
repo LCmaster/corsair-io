@@ -11,7 +11,7 @@ export class EntityStore {
 	private selfState: SelfState | null = null;
 	private lastAckInputSeq = 0;
 	private currentTick = 0;
-	private worldSize = 2000;
+	private worldSize = 8000;
 
 	private readonly ships = new Map<number, ShipSnapshot>();
 	private readonly projectiles = new Map<number, ProjectileSnapshot>();

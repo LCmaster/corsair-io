@@ -25,3 +25,15 @@ describe('Editor session logic', () => {
 		expect(overlaps[0].islandB.id).toBe(2);
 	});
 });
+
+describe('World frame', () => {
+	it('keeps the default session inside [0, worldSize] (south-west origin)', () => {
+		const s = DEFAULT_SESSION;
+		for (const e of [...s.islands, ...s.sandbars]) {
+			expect(e.x - e.radius).toBeGreaterThanOrEqual(0);
+			expect(e.x + e.radius).toBeLessThanOrEqual(s.worldSize);
+			expect(e.z - e.radius).toBeGreaterThanOrEqual(0);
+			expect(e.z + e.radius).toBeLessThanOrEqual(s.worldSize);
+		}
+	});
+});

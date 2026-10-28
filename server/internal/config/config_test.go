@@ -23,8 +23,8 @@ func TestLoadValidConfig(t *testing.T) {
 			{
 				"id": 1,
 				"name": "Port Royal",
-				"x": -1200,
-				"z": -800,
+				"x": 2800,
+				"z": 3200,
 				"radius": 200,
 				"dockRadius": 400,
 				"catalog": [0, 1, 2],
@@ -33,8 +33,8 @@ func TestLoadValidConfig(t *testing.T) {
 			{
 				"id": 2,
 				"name": "Tortuga",
-				"x": 1500,
-				"z": 1000,
+				"x": 5500,
+				"z": 5000,
 				"radius": 250,
 				"dockRadius": 500,
 				"catalog": [0, 1],
@@ -44,8 +44,8 @@ func TestLoadValidConfig(t *testing.T) {
 		"sandbars": [
 			{
 				"id": 1,
-				"x": 200,
-				"z": -300,
+				"x": 4200,
+				"z": 3700,
 				"radius": 150
 			}
 		]
@@ -119,8 +119,8 @@ func TestValidationRules(t *testing.T) {
 			{
 				"id": 1,
 				"name": "Port Royal",
-				"x": 0,
-				"z": 0,
+				"x": 4000,
+				"z": 4000,
 				"radius": 200,
 				"dockRadius": 400,
 				"catalog": [0],
@@ -129,8 +129,8 @@ func TestValidationRules(t *testing.T) {
 			{
 				"id": 2,
 				"name": "Tortuga",
-				"x": 1000,
-				"z": 1000,
+				"x": 5000,
+				"z": 5000,
 				"radius": 200,
 				"dockRadius": 400,
 				"catalog": [0],
@@ -155,8 +155,8 @@ func TestValidationRules(t *testing.T) {
 	t.Run("IslandOverlap", func(t *testing.T) {
 		cfg, _ := config.Parse([]byte(baseJSON))
 		// Move Tortuga directly next to Port Royal
-		cfg.Islands[1].X = 250
-		cfg.Islands[1].Z = 0
+		cfg.Islands[1].X = 4250
+		cfg.Islands[1].Z = 4000
 		res := config.Validate(cfg)
 		if res.Valid {
 			t.Fatal("expected overlap error")
@@ -175,7 +175,7 @@ func TestValidationRules(t *testing.T) {
 
 	t.Run("IslandOutOfBounds", func(t *testing.T) {
 		cfg, _ := config.Parse([]byte(baseJSON))
-		cfg.Islands[0].X = 4000 // radius 200 reaches 4200 > 4000
+		cfg.Islands[0].X = 7900 // radius 200 reaches 8100 > 8000
 		res := config.Validate(cfg)
 		if res.Valid {
 			t.Fatal("expected out of bounds error")
@@ -229,8 +229,8 @@ func TestLoadFromFile(t *testing.T) {
 			{
 				"id": 1,
 				"name": "Port Royal",
-				"x": -500,
-				"z": 0,
+				"x": 3500,
+				"z": 4000,
 				"radius": 200,
 				"dockRadius": 400,
 				"catalog": [0],
@@ -239,8 +239,8 @@ func TestLoadFromFile(t *testing.T) {
 			{
 				"id": 2,
 				"name": "Tortuga",
-				"x": 500,
-				"z": 0,
+				"x": 4500,
+				"z": 4000,
 				"radius": 200,
 				"dockRadius": 400,
 				"catalog": [0],
@@ -260,4 +260,36 @@ func TestLoadFromFile(t *testing.T) {
 	if cfg.WorldSize != 8000 {
 		t.Fatalf("expected worldSize 8000, got %f", cfg.WorldSize)
 	}
+}
+
+func TestWorldFrameSouthWestOrigin(t *testing.T) {
+	// Canonical frame is [0, worldSize]^2 with origin at the south-west corner.
+	t.Run("NegativeCoordinatesRejected", func(t *testing.T) {
+		cfg := config.Generate(42)
+		cfg.Islands[0].X = -500
+		if res := config.Validate(cfg); res.Valid {
+			t.Fatal("expected island at negative x to be outside world bounds")
+		}
+	})
+	t.Run("IslandTouchingOriginEdgeRejected", func(t *testing.T) {
+		cfg := config.Generate(42)
+		cfg.Islands[0].X = cfg.Islands[0].Radius - 1
+		if res := config.Validate(cfg); res.Valid {
+			t.Fatal("expected island extending past x=0 to be rejected")
+		}
+	})
+	t.Run("FarCornerRejected", func(t *testing.T) {
+		cfg := config.Generate(42)
+		cfg.Islands[0].Z = cfg.WorldSize
+		if res := config.Validate(cfg); res.Valid {
+			t.Fatal("expected island centred on z=worldSize to be rejected")
+		}
+	})
+	t.Run("SandbarNegativeRejected", func(t *testing.T) {
+		cfg := config.Generate(42)
+		cfg.Sandbars[0].Z = -10
+		if res := config.Validate(cfg); res.Valid {
+			t.Fatal("expected sandbar at negative z to be rejected")
+		}
+	})
 }

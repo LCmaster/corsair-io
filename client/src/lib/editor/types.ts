@@ -57,8 +57,8 @@ export const DEFAULT_SESSION: SessionConfig = {
 		{
 			id: 1,
 			name: 'Port Royal',
-			x: -1200,
-			z: -800,
+			x: 2800,
+			z: 3200,
 			radius: 200,
 			dockRadius: 400,
 			catalog: [0, 1, 2],
@@ -67,8 +67,8 @@ export const DEFAULT_SESSION: SessionConfig = {
 		{
 			id: 2,
 			name: 'Tortuga',
-			x: 1500,
-			z: 900,
+			x: 5500,
+			z: 4900,
 			radius: 250,
 			dockRadius: 450,
 			catalog: [0, 1, 2],
@@ -76,7 +76,7 @@ export const DEFAULT_SESSION: SessionConfig = {
 		}
 	],
 	sandbars: [
-		{ id: 1, x: 200, z: -100, radius: 180 },
-		{ id: 2, x: -500, z: 600, radius: 220 }
+		{ id: 1, x: 4200, z: 3900, radius: 180 },
+		{ id: 2, x: 3500, z: 4600, radius: 220 }
 	]
 };

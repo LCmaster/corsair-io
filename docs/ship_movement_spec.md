@@ -109,7 +109,7 @@ When a vessel collides with another ship or an island perimeter:
 
 ## 9. World Boundary & Perimeter Mechanics
 
-The playable archipelago is enclosed by an impenetrable physical buoy line at the world extents $[0, \text{worldSize}] \times [0, \text{worldSize}]$:
+The playable archipelago is enclosed by an impenetrable physical buoy line at the world extents $[0, \text{worldSize}] \times [0, \text{worldSize}]$ (origin at the south-west corner; the same frame is used by the session config, island/sandbar placement, spawns and the minimap):
 
 1. **Physical Buoy Perimeter (Zero Damage)**:
    - Vessels take **0 collision damage** upon touching the perimeter.
