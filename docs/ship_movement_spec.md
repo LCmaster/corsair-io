@@ -40,6 +40,9 @@ Instead of continuous gas-pedal holding, the throttle operates via 4 stepped sai
 ## 3. Steering & Turning Mechanics
 
 - **Arcade Snap-to-Center**: Rudder returns to neutral ($0.0$) instantly when `A` or `D` is released.
+- **Rudder Deflection Mapping**:
+  - `KeyA` / `ArrowLeft`: Port rudder ($+1.0$, turns vessel port / left).
+  - `KeyD` / `ArrowRight`: Starboard rudder ($-1.0$, turns vessel starboard / right).
 - **Speed Scaling & Zero-Turn Rest**:
   $$\text{TurnRate} = \text{SloopMaxTurnRate} \times \left(\frac{v}{v_{\max}}\right) \times \text{Rudder} \times \text{NotchModifier}$$
   Where:
@@ -93,7 +96,7 @@ When a vessel collides with another ship or an island perimeter:
 
 1. **Hull Heeling (Roll)**:
    - Rudder deflection and angular turn rate roll the hull outward:
-     $$\text{Roll}_{\text{heel}} = -\text{Rudder} \times \left(\frac{v}{v_{\max}}\right) \times 0.15\text{ rad}$$
+     $$\text{Roll}_{\text{heel}} = \text{Rudder} \times \left(\frac{v}{v_{\max}}\right) \times 0.15\text{ rad}$$
 2. **Acceleration Squat (Pitch)**:
    - Positive acceleration pitches the bow slightly upward ($+0.05\text{ rad}$); reverse or drag braking pitches the bow down ($-0.04\text{ rad}$).
 3. **Gerstner Wave Blend**:

@@ -50,7 +50,8 @@ Open two browser windows side-by-side (e.g. Chrome and Firefox, or Chrome regula
   - Tap `W` while in reverse: immediately cancels reverse and returns to Furled ($0.0\text{ knots}$).
   - Hold `S` while cruising: decelerates the vessel smoothly to a stop, then seamlessly engages reverse once stopped.
 - [ ] **Arcade Snap-to-Center Rudder (`A` / `D`):**
-  - Hold `A` or `D`: vessel steers smoothly.
+  - Hold `A`: port rudder ($+1.0$) turns the vessel to the left (port); Speedometer HUD indicates `Port ◄`.
+  - Hold `D`: starboard rudder ($-1.0$) turns the vessel to the right (starboard); Speedometer HUD indicates `► Starboard`.
   - Release key: rudder snaps back to center ($0.0$) instantly.
 - [ ] **Stationary Rudder Check:** At $0.0\text{ knots}$ (Furled and stopped), press `A` or `D`. Vessel does not turn while stationary.
 - [ ] **Battle Sails Tactical Turn Advantage:** Compare turning circle at Battle Sails (notch 1) vs Full Sails (notch 2). Verify $+35\%$ faster angular turn rate at Battle Sails.

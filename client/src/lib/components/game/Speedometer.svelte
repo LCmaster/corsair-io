@@ -43,7 +43,7 @@
 	<div class="w-full flex justify-between items-center text-[10px] text-slate-400 mt-0.5">
 		<span>Rudder:</span>
 		<span class="font-bold" class:text-cyan-400={rudder !== 0}>
-			{rudder < 0 ? 'Port ◄' : rudder > 0 ? '► Starboard' : 'Centered'}
+			{rudder > 0 ? 'Port ◄' : rudder < 0 ? '► Starboard' : 'Centered'}
 		</span>
 	</div>
 </div>

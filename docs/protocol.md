@@ -50,8 +50,8 @@ Corsair.io uses a versioned, little-endian binary protocol over WebSocket for lo
 ### 3.2 `CmdInput` (0x01) — Exact 15B Payload (16B Total)
 - `opcode`: `uint8` (`0x01`)
 - `seq`: `uint32` (LE)
-- `throttle`: `int8` (`-1` = reverse, `0` = neutral, `1` = full forward)
-- `rudder`: `int8` (`-1` = port, `0` = neutral, `1` = starboard)
+- `throttle`: `int8` (`-1` = backing/reverse, `0` = furled/coast, `1` = battle sails, `2` = full sails)
+- `rudder`: `int8` (`1` = port / steer left, `0` = neutral, `-1` = starboard / steer right)
 - `aimYaw`: `float32` (LE, radians, finite)
 - `aimPitchDist`: `float32` (LE, world units, finite)
 - `flags`: `uint8` bitmask:

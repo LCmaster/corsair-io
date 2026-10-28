@@ -118,10 +118,10 @@ export class InputController {
 
 	getRudder(): number {
 		if (this.port && !this.starboard) {
-			return -1;
+			return 1;
 		}
 		if (this.starboard && !this.port) {
-			return 1;
+			return -1;
 		}
 		return 0; // arcade snap-to-center
 	}

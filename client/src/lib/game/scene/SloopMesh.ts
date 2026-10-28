@@ -83,7 +83,7 @@ export class SloopMesh {
 
 		// Dynamic 3D Hull Heeling (roll outward based on turn rate and speed)
 		const speedRatio = Math.max(0, Math.min(1.0, speed / 25.0));
-		const rollHeel = -rudder * speedRatio * 0.15;
+		const rollHeel = rudder * speedRatio * 0.15;
 
 		// Acceleration Squat (pitch bow up on acceleration, down on braking)
 		const pitchSquat = throttle > 0 ? 0.04 : throttle < 0 ? -0.04 : 0.0;

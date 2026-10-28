@@ -25,7 +25,7 @@ describe('Milestone 1 Game Integration & Smoke Test', () => {
 		});
 
 		expect(inputPayload.throttle).toBe(1);
-		expect(inputPayload.rudder).toBe(1);
+		expect(inputPayload.rudder).toBe(-1); // Starboard rudder from KeyD
 		expect(inputPayload.aimYaw).toBe(1.57);
 		expect(inputPayload.flags).toBe(InputFlag.FirePort);
 

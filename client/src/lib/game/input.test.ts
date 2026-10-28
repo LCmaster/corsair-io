@@ -53,13 +53,13 @@ describe('InputController', () => {
 		expect(controller.getRudder()).toBe(0);
 
 		controller.handleKeyDown('KeyA');
-		expect(controller.getRudder()).toBe(-1); // Port
+		expect(controller.getRudder()).toBe(1); // Port / Steer Left
 
 		controller.handleKeyUp('KeyA');
 		expect(controller.getRudder()).toBe(0); // Snap back to center
 
 		controller.handleKeyDown('KeyD');
-		expect(controller.getRudder()).toBe(1); // Starboard
+		expect(controller.getRudder()).toBe(-1); // Starboard / Steer Right
 
 		controller.handleKeyUp('KeyD');
 		expect(controller.getRudder()).toBe(0); // Snap back to center
