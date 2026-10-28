@@ -81,22 +81,79 @@ func CalculateSandbarModifier(ship *ShipEntity, sandbars []config.Sandbar) float
 	return 1.0
 }
 
-// ClampWorldBounds restricts ship position within [0, worldSize].
+// ClampWorldBounds restricts ship position within [radius, worldSize - radius]
+// and applies smooth perimeter sliding without collision damage.
 func ClampWorldBounds(ship *ShipEntity, worldSize float32) {
+	radius := ship.Radius()
+	if radius <= 0 {
+		radius = 12.0
+	}
+
+	minX := radius
+	maxX := worldSize - radius
+	minZ := radius
+	maxZ := worldSize - radius
+
 	x := ship.X()
 	z := ship.Z()
 
-	if x < 0 {
-		x = 0
-	} else if x > worldSize {
-		x = worldSize
+	clampedX := false
+	clampedZ := false
+
+	if x <= minX {
+		x = minX
+		clampedX = true
+	} else if x >= maxX {
+		x = maxX
+		clampedX = true
 	}
 
-	if z < 0 {
-		z = 0
-	} else if z > worldSize {
-		z = worldSize
+	if z <= minZ {
+		z = minZ
+		clampedZ = true
+	} else if z >= maxZ {
+		z = maxZ
+		clampedZ = true
 	}
 
 	ship.SetPos(x, z)
+
+	// Smooth Perimeter Sliding:
+	// When contacting a boundary, zero out any outward lateral keel drift towards that boundary
+	// to ensure smooth, unhindered parallel sliding along the perimeter.
+	if clampedX || clampedZ {
+		heading := ship.Heading()
+		cosH := float32(math.Cos(float64(heading)))
+		sinH := float32(math.Sin(float64(heading)))
+
+		latSpeed := ship.LateralSpeed()
+		// Outward lateral velocity component: (cosH * latSpeed, -sinH * latSpeed)
+		if clampedX && ((x == minX && cosH*latSpeed < 0) || (x == maxX && cosH*latSpeed > 0)) {
+			ship.SetLateralSpeed(0)
+		}
+		if clampedZ && ((z == minZ && -sinH*latSpeed < 0) || (z == maxZ && -sinH*latSpeed > 0)) {
+			ship.SetLateralSpeed(0)
+		}
+	}
+}
+
+// ClampCrateBounds restricts floating loot crates within [margin, worldSize - margin].
+func ClampCrateBounds(crate *CrateEntity, worldSize float32) {
+	const margin float32 = 4.0
+	x := crate.X()
+	z := crate.Z()
+
+	if x < margin {
+		x = margin
+	} else if x > worldSize-margin {
+		x = worldSize - margin
+	}
+
+	if z < margin {
+		z = margin
+	} else if z > worldSize-margin {
+		z = worldSize - margin
+	}
+
+	crate.SetPos(x, z)
 }

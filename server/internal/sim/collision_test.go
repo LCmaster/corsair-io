@@ -82,13 +82,64 @@ func TestCollision_SandbarDraftModifier(t *testing.T) {
 func TestCollision_WorldBoundsClamp(t *testing.T) {
 	worldSize := float32(2000)
 	ship := sim.NewShipEntity(1, "EscapingShip", -50, 2050)
+	radius := ship.Radius() // 12.0
 
 	sim.ClampWorldBounds(ship, worldSize)
 
-	if ship.X() < 0 || ship.X() > worldSize {
-		t.Fatalf("expected X clamped to [0, %f], got %f", worldSize, ship.X())
+	if ship.X() != radius {
+		t.Fatalf("expected X clamped to ship radius %f, got %f", radius, ship.X())
 	}
-	if ship.Z() < 0 || ship.Z() > worldSize {
-		t.Fatalf("expected Z clamped to [0, %f], got %f", worldSize, ship.Z())
+	expectedZ := worldSize - radius
+	if ship.Z() != expectedZ {
+		t.Fatalf("expected Z clamped to worldSize - radius %f, got %f", expectedZ, ship.Z())
+	}
+}
+
+func TestCollision_WorldBoundsSmoothSliding(t *testing.T) {
+	worldSize := float32(2000)
+	ship := sim.NewShipEntity(1, "SlidingShip", worldSize-12.0, 1000.0) // Against East wall
+	ship.SetHeading(0.0)                                                // Heading North along the wall
+	ship.SetSpeed(15.0)
+	ship.SetThrottle(1)
+	ship.SetRudder(0)
+	ship.SetLateralSpeed(2.0) // Outward drift pushing into East wall
+
+	// Clamp bounds
+	sim.ClampWorldBounds(ship, worldSize)
+
+	// East position stays clamped at worldSize - radius
+	if ship.X() != worldSize-ship.Radius() {
+		t.Fatalf("expected ship X clamped at %f, got %f", worldSize-ship.Radius(), ship.X())
+	}
+
+	// Outward lateral drift towards wall is zeroed to prevent sticking
+	if ship.LateralSpeed() != 0 {
+		t.Fatalf("expected outward lateral speed zeroed against wall, got %f", ship.LateralSpeed())
+	}
+
+	// Step forward kinematics along boundary: vessel slides North smoothly along the perimeter!
+	dt := float32(0.05)
+	sim.StepShipKinematics(ship, dt)
+	sim.ClampWorldBounds(ship, worldSize)
+
+	if ship.Z() <= 1000.0 {
+		t.Fatalf("expected ship to slide smoothly North along wall, got Z=%f", ship.Z())
+	}
+	if ship.X() != worldSize-ship.Radius() {
+		t.Fatalf("expected ship X to remain on boundary, got %f", ship.X())
+	}
+}
+
+func TestCollision_CrateBoundsClamp(t *testing.T) {
+	worldSize := float32(2000)
+	crate := sim.NewCrateEntity(1, -20.0, 2050.0, 100, 5)
+
+	sim.ClampCrateBounds(crate, worldSize)
+
+	if crate.X() < 4.0 || crate.X() > worldSize-4.0 {
+		t.Fatalf("expected crate X clamped within bounds, got %f", crate.X())
+	}
+	if crate.Z() < 4.0 || crate.Z() > worldSize-4.0 {
+		t.Fatalf("expected crate Z clamped within bounds, got %f", crate.Z())
 	}
 }

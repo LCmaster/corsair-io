@@ -292,3 +292,4 @@ func (c *CrateEntity) Gold() uint32           { return c.gold }
 func (c *CrateEntity) Wood() uint16           { return c.wood }
 func (c *CrateEntity) LifetimeSec() float32   { return c.lifetimeSec }
 func (c *CrateEntity) SetLifetime(lt float32) { c.lifetimeSec = lt }
+func (c *CrateEntity) SetPos(x, z float32)    { c.x, c.z = x, z }

@@ -149,8 +149,12 @@ func (m *Manager) step(tick uint64, dt float32) {
 		m.grid.Update(p.ID(), p.X(), p.Z())
 	}
 
-	// 4. Crates decay and hook reeling
+	// 4. Crates decay, boundary clamping, and hook reeling
 	StepCrates(m.world, dt)
+	for _, c := range m.world.Crates() {
+		ClampCrateBounds(c, m.worldSize)
+		m.grid.Update(c.ID(), c.X(), c.Z())
+	}
 	ResolveHookContention(m.world, ships)
 	StepHooks(m.world, dt)
 
