@@ -1,6 +1,6 @@
 param (
     [Parameter(Position = 0)]
-    [ValidateSet("test", "lint", "build", "run")]
+    [ValidateSet("test", "lint", "build", "run", "watch", "dev")]
     [string]$Command = "build",
 
     [Parameter(ValueFromRemainingArguments = $true)]
@@ -58,5 +58,23 @@ switch ($Command) {
         & "$PSScriptRoot\dev.ps1" build
         Write-Host "==> Running server..." -ForegroundColor Cyan
         & "$ServerDir\bin\corsair-server.exe" @RemainingArgs
+    }
+    "watch" {
+        Write-Host "==> Starting server with Air (live reload)..." -ForegroundColor Cyan
+        Push-Location $ServerDir
+        try {
+            air @RemainingArgs
+        } finally {
+            Pop-Location
+        }
+    }
+    "dev" {
+        Write-Host "==> Starting server with Air (live reload)..." -ForegroundColor Cyan
+        Push-Location $ServerDir
+        try {
+            air @RemainingArgs
+        } finally {
+            Pop-Location
+        }
     }
 }

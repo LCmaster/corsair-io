@@ -2,7 +2,7 @@
 
 A multiplayer pirate sandbox for the browser. Sail a sloop, fight other players in broadside duels, haul cargo between islands, and crew up with friends.
 
-> **Status:** planning. No code has been written yet. The design and roadmaps below are the starting point for Milestone 0.
+> **Status:** planning and foundational development (Milestone 0).
 
 ## Concept
 
@@ -15,7 +15,7 @@ A multiplayer pirate sandbox for the browser. Sail a sloop, fight other players 
 
 | Layer | Technology |
 |---|---|
-| Server | Go, WebSocket, fixed 20 Hz simulation, SQLite |
+| Server | Go, WebSocket, fixed 20 Hz simulation, SQLite, Air (live reload) |
 | Client | SvelteKit, TypeScript, Three.js |
 | Protocol | Versioned binary protocol over WebSocket |
 | Deployment | Docker |
@@ -29,6 +29,7 @@ Rust/WASM is deferred until profiling shows a need.
 | [implementation_plan.md](implementation_plan.md) | Source of truth for game rules, architecture, protocol and milestones |
 | [roadmap_server_v1.md](roadmap_server_v1.md) | Server work breakdown (Go) |
 | [roadmap_client_v1.md](roadmap_client_v1.md) | Client work breakdown (SvelteKit, Three.js) |
+| [docs/server_m0_tasks.md](docs/server_m0_tasks.md) | Step-by-step checklist for Server Milestone 0 |
 | [docs/concept-art](docs/concept-art) | Ship concept art |
 
 If these documents disagree, `implementation_plan.md` wins.
@@ -45,7 +46,7 @@ If these documents disagree, `implementation_plan.md` wins.
 | M5 | Crew, stations and helm delegation |
 | M6 | More ships, events and public alpha readiness |
 
-## Repository layout (planned)
+## Repository layout
 
 ```text
 corsair-io/
@@ -54,13 +55,23 @@ corsair-io/
 └── client/      # SvelteKit + Three.js client
 ```
 
-## Development approach
+## Getting started (Server)
 
-- Test-driven: write the failing test first, then the code.
-- Each milestone produces a runnable build and ends with a short two-player playtest.
-- Commits follow conventional prefixes: `feat:`, `fix:`, `test:`, `refactor:`, `docs:`.
+Prerequisites: Go 1.26+ and (optionally) [Air](https://github.com/air-verse/air) for live reload.
 
-## Getting started
+```powershell
+# Run server test suite
+.\dev.ps1 test
 
-Setup, build and run instructions will be added in Milestone 0, once the server and client scaffolds exist.
+# Run format and vet checks
+.\dev.ps1 lint
 
+# Build binary to server/bin/corsair-server.exe
+.\dev.ps1 build
+
+# Run the compiled binary
+.\dev.ps1 run
+
+# Start server with Air live-reload
+.\dev.ps1 dev   # or .\dev.ps1 watch
+```

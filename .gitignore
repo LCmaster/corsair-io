@@ -1,5 +1,7 @@
 # Server
 server/bin/
+server/tmp/
+tmp/
 *.exe
 *.test
 *.out
