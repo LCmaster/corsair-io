@@ -4,6 +4,12 @@ import (
 	"github.com/LCmaster/corsair-io/server/internal/protocol"
 )
 
+// DetectionRadius is the server-side interest radius (world units) around a player's ship.
+// Ships, crates and projectiles beyond it are never sent to that client, which is what makes
+// the minimap fog of war authoritative. The client mirrors it as DETECTION_RADIUS
+// (client/src/lib/game/constants.ts); keep docs/game-rules.md in sync when changing it.
+const DetectionRadius float32 = 500.0
+
 // SnapshotBuilder constructs per-client MsgWorldSnapshot payloads based on AOI.
 type SnapshotBuilder struct {
 	grid      *SpatialGrid
@@ -13,7 +19,7 @@ type SnapshotBuilder struct {
 // NewSnapshotBuilder creates a SnapshotBuilder with the given spatial grid and AOI query radius.
 func NewSnapshotBuilder(grid *SpatialGrid, aoiRadius float32) *SnapshotBuilder {
 	if aoiRadius <= 0 {
-		aoiRadius = 500.0
+		aoiRadius = DetectionRadius
 	}
 	return &SnapshotBuilder{
 		grid:      grid,

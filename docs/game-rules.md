@@ -78,7 +78,7 @@ This document is the authoritative quick-reference for gameplay mechanics and si
 
 - **Coordinate frame:** the world is `[0, worldSize]` on both axes with the origin at the south-west corner. Islands, sandbars, spawns, the buoy perimeter and physics all use this frame.
 - **Static terrain:** islands (named, with dock radius), sandbars and the world border are sent once in `MsgWelcome` and are always visible on the map.
-- **Fog of war:** other ships, crates and projectiles are only present in a client's snapshot inside the server detection radius (500 units, the snapshot AOI). Enforcement is server-side, so a modified client cannot see further.
+- **Fog of war:** other ships, crates and projectiles are only present in a client's snapshot inside the server detection radius (`sim.DetectionRadius` = 500 units, the snapshot AOI; mirrored client-side as `DETECTION_RADIUS`). Enforcement is server-side, so a modified client cannot see further.
 - **Local radar:** a north-up (never rotating) circular minimap. The own ship icon rotates with heading. Range equals the detection radius.
 - **World chart:** `M` toggles a large semi-transparent chart of the whole world with island names and dock rings. The game keeps running and aiming/firing remain active.
 - **Markers:** own ship (heading arrow), hostile ships (red), crates, islands, sandbars, border. There are no allies yet.

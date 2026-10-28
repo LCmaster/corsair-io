@@ -81,3 +81,77 @@ func TestSnapshotBuilder_AOIFiltering(t *testing.T) {
 		t.Fatal("expected farCrate to be filtered out of AOI snapshot")
 	}
 }
+
+func TestSnapshotBuilder_DetectionRadiusBoundary(t *testing.T) {
+	if sim.DetectionRadius != 500 {
+		t.Fatalf("DetectionRadius must stay 500 (docs/game-rules.md, client DETECTION_RADIUS), got %v", sim.DetectionRadius)
+	}
+
+	world := sim.NewWorld(8000)
+	grid := sim.NewSpatialGrid(100)
+
+	self := sim.NewShipEntity(world.AllocID(), "Self", 4000, 4000)
+	world.AddEntity(self)
+	grid.Insert(self.ID(), self.X(), self.Z())
+
+	inside := sim.NewShipEntity(world.AllocID(), "Inside", 4000+sim.DetectionRadius-1, 4000)
+	world.AddEntity(inside)
+	grid.Insert(inside.ID(), inside.X(), inside.Z())
+
+	outside := sim.NewShipEntity(world.AllocID(), "Outside", 4000+sim.DetectionRadius+1, 4000)
+	world.AddEntity(outside)
+	grid.Insert(outside.ID(), outside.X(), outside.Z())
+
+	diagonalOutside := sim.NewShipEntity(world.AllocID(), "Diagonal", 4000+sim.DetectionRadius*0.8, 4000+sim.DetectionRadius*0.8)
+	world.AddEntity(diagonalOutside)
+	grid.Insert(diagonalOutside.ID(), diagonalOutside.X(), diagonalOutside.Z())
+
+	crateInside := sim.SpawnCrate(world, 4000, 4000-sim.DetectionRadius+1, 10, 1)
+	grid.Insert(crateInside.ID(), crateInside.X(), crateInside.Z())
+	crateOutside := sim.SpawnCrate(world, 4000, 4000-sim.DetectionRadius-1, 10, 1)
+	grid.Insert(crateOutside.ID(), crateOutside.X(), crateOutside.Z())
+
+	snap := sim.NewSnapshotBuilder(grid, sim.DetectionRadius).BuildSnapshot(world, self, 1)
+
+	ships := map[uint32]bool{}
+	for _, s := range snap.Ships {
+		ships[s.Id] = true
+	}
+	crates := map[uint32]bool{}
+	for _, c := range snap.Crates {
+		crates[c.Id] = true
+	}
+
+	if !ships[inside.ID()] {
+		t.Error("ship just inside the detection radius must be visible")
+	}
+	if ships[outside.ID()] {
+		t.Error("ship just outside the detection radius must be hidden")
+	}
+	if ships[diagonalOutside.ID()] {
+		t.Error("ship at ~1.13x radius on the diagonal must be hidden")
+	}
+	if !crates[crateInside.ID()] {
+		t.Error("crate just inside the detection radius must be visible")
+	}
+	if crates[crateOutside.ID()] {
+		t.Error("crate just outside the detection radius must be hidden")
+	}
+}
+
+func TestSnapshotBuilder_DefaultsToDetectionRadius(t *testing.T) {
+	world := sim.NewWorld(8000)
+	grid := sim.NewSpatialGrid(100)
+	self := sim.NewShipEntity(world.AllocID(), "Self", 4000, 4000)
+	world.AddEntity(self)
+	grid.Insert(self.ID(), self.X(), self.Z())
+	far := sim.NewShipEntity(world.AllocID(), "Far", 4000+sim.DetectionRadius+50, 4000)
+	world.AddEntity(far)
+	grid.Insert(far.ID(), far.X(), far.Z())
+
+	// A zero/negative radius falls back to the canonical detection radius.
+	snap := sim.NewSnapshotBuilder(grid, 0).BuildSnapshot(world, self, 1)
+	if len(snap.Ships) != 0 {
+		t.Fatalf("expected default radius to hide ship beyond DetectionRadius, got %d ships", len(snap.Ships))
+	}
+}

@@ -28,7 +28,7 @@ type Manager struct {
 // NewManager constructs a simulation Manager with the given world size and Clock.
 func NewManager(worldSize float32, clock Clock) *Manager {
 	grid := NewSpatialGrid(100.0)
-	builder := NewSnapshotBuilder(grid, 500.0)
+	builder := NewSnapshotBuilder(grid, DetectionRadius)
 	world := NewWorld(worldSize)
 
 	m := &Manager{

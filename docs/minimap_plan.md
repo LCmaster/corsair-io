@@ -1,7 +1,7 @@
 # Minimap & World-Frame Implementation Plan
 
 > **Decisions taken (user: "proceed"):** detection radius stays **500**; the client mirrors the radius as a constant (no wire change); saved centered-frame sessions are **not** preserved.
-> **Progress:** Phase 0 and Phase 1 complete. Phases 2-6 pending.
+> **Progress:** Phases 0-2 complete. Phases 3-6 pending.
 
 > **Format:** matches [m1_tasks.md](file:///d:/Workspace/corsair-io/docs/m1_tasks.md) (tandem server/client tracks, strict TDD, one Conventional Commit per phase, author `LCmaster`).
 > **Source of truth:** [implementation_plan.md](file:///d:/Workspace/corsair-io/implementation_plan.md) wins on rule conflicts; this plan only adds a minimap/world-frame addendum.
@@ -66,11 +66,11 @@ flowchart TD
 - [x] **Commit M1:** `fix(config): move world frame to [0, worldSize] across validator, generator and editor`
 
 ## Phase 2: Detection radius (fog of war)
-- [ ] M2.1: Promote the AOI radius to a named exported constant (`sim.DetectionRadius`) and use it in `SnapshotBuilder` and in `Manager`'s `NewSnapshotBuilder(...)` call.
-- [ ] M2.2 (Red/Green): extend `snapshot_builder_test.go` with a boundary test: a ship at `DetectionRadius - ε` is included and one at `DetectionRadius + ε` is excluded. Cover crates too, and assert islands and sandbars are never filtered (they live in welcome).
-- [ ] M2.3: Expose the radius to the client without changing the wire format. The simplest option is to mirror the constant in `client/src/lib/game/constants.ts` and cover it with a Vitest test that reads the documented value. See §6 for the alternative.
-- [ ] M2.4: Document it in `protocol.md` (§5: "AOI = detection radius") and `game-rules.md`.
-- [ ] **Commit M2:** `feat(sim): named detection radius for snapshot AOI with boundary tests`
+- [x] M2.1: Promote the AOI radius to a named exported constant (`sim.DetectionRadius`) and use it in `SnapshotBuilder` and in `Manager`'s `NewSnapshotBuilder(...)` call.
+- [x] M2.2 (Red/Green): extend `snapshot_builder_test.go` with a boundary test: a ship at `DetectionRadius - ε` is included and one at `DetectionRadius + ε` is excluded. Cover crates too, and assert islands and sandbars are never filtered (they live in welcome).
+- [x] M2.3: Expose the radius to the client without changing the wire format. The simplest option is to mirror the constant in `client/src/lib/game/constants.ts` and cover it with a Vitest test that reads the documented value. See §6 for the alternative.
+- [x] M2.4: Document it in `protocol.md` (§5: "AOI = detection radius") and `game-rules.md`.
+- [x] **Commit M2:** `feat(sim): named detection radius for snapshot AOI with boundary tests`
 
 ## Phase 3: Client terrain store (TDD)
 - [ ] M3.1 (Red): `entity_store.test.ts`: `setTerrain({islands, sandbars})` and `getIslands()`, `getSandbars()`; a welcome message populates them.

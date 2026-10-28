@@ -135,5 +135,12 @@ Hex fixtures are stored under `docs/fixtures/` and verified across both Go (`ser
 
 - `cmd_port_action.hex`: Validates little-endian decoding of `CmdPortAction` (`0x02`, action `0x01` BuyCargo, itemId `3`, quantity `20`).
 
+---
 
+## 7. Interest Management (Detection Radius)
 
+`MsgWorldSnapshot` is built per client. Besides `self`, it contains only ships, projectiles and crates within `sim.DetectionRadius` (**500 world units**) of the client's ship, found through the server `SpatialGrid`. Nothing outside that radius is ever transmitted, so the minimap fog of war cannot be bypassed by a modified client.
+
+- Static terrain (islands, sandbars, `worldSize`) is **not** subject to the radius. It is sent once in `MsgWelcome` and is always visible on the map.
+- The client mirrors the value as `DETECTION_RADIUS` (`client/src/lib/game/constants.ts`). A Vitest test parses the Go constant and fails if they diverge, so the wire format and protocol version are unchanged.
+- Coordinates in every message use the world frame `[0, worldSize]` with the origin at the south-west corner.
