@@ -75,3 +75,28 @@ Prerequisites: Go 1.26+ and (optionally) [Air](https://github.com/air-verse/air)
 # Start server with Air live-reload
 .\dev.ps1 dev   # or .\dev.ps1 watch
 ```
+
+## Getting started (Client)
+
+Prerequisites: Node.js 20+ and npm.
+
+```powershell
+# Run client unit test suite (Vitest)
+.\dev.ps1 client:test
+
+# Run TypeScript checks and linting (svelte-check, prettier, eslint)
+.\dev.ps1 client:lint
+
+# Build static bundle to client/build
+.\dev.ps1 client:build
+
+# Start Vite client development server (proxies /api and /ws to :8080)
+.\dev.ps1 client:dev
+```
+
+## Running Full Test Suite
+
+```powershell
+# Run both server (Go) and client (Vitest) test suites
+.\dev.ps1 test:all
+```

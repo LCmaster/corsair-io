@@ -137,8 +137,8 @@ Fine-grained breakdown of **Client Milestone 0** from [roadmap_client_v1.md](../
 
 ## Phase E — M0 Verification & Exit Gate
 
-- [ ] E1. Connect client to running Go server: verify `/api/health` response and live config validation.
-- [ ] E2. Run full Vitest suite (`npm test`) — 100% pass.
-- [ ] E3. Run `npm run check` (`svelte-check`) — 0 errors, 0 warnings.
-- [ ] E4. Document client dev workflow in `README.md`.
-- [ ] E5. Tag: `client-m0`. Commit: `chore(client): complete Milestone 0`.
+- [x] E1. Connect client to running Go server: verify `/api/health` response and live config validation.
+- [x] E2. Run full Vitest suite (`npm test`) — 100% pass.
+- [x] E3. Run `npm run check` (`svelte-check`) — 0 errors, 0 warnings.
+- [x] E4. Document client dev workflow in `README.md`.
+- [x] E5. Tag: `client-m0`. Commit: `chore(client): complete Milestone 0`.
