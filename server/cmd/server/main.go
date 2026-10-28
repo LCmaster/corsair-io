@@ -70,8 +70,9 @@ func main() {
 	)
 
 	server := httpapi.NewServer(httpapi.Config{
-		Addr:   opts.Addr,
-		Logger: logger,
+		Addr:          opts.Addr,
+		Logger:        logger,
+		SessionConfig: sessionConfig,
 	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

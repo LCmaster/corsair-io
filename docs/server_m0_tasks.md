@@ -171,14 +171,14 @@ For each rule: **Red** (a bad config fixture and the exact error), **Green**.
 
 ## Phase E — Config HTTP Endpoints (for the client editor)
 
-- [ ] E1. **Red:** `POST /api/config/validate` with a valid body → `200 {valid:true, floorPrices:{…}}`.
-- [ ] E2. **Red:** invalid body → `200 {valid:false, errors:[{path, message}]}` (validation failure is a normal result, not an HTTP error).
-- [ ] E3. **Red:** malformed JSON → `400`; body larger than 1 MiB → `413`; wrong content type → `415`.
-- [ ] E4. **Green:** implement the handler reusing `config.Validate` (the same function as startup).
-- [ ] E5. **Red/Green:** `GET /api/config/current` returns the active session config (including floor prices).
-- [ ] E6. Add CORS handling for the Vite dev server origin only, configurable by flag; test that other origins are rejected.
-- [ ] E7. Rate-limit these endpoints per IP (simple token bucket); test the `429` path.
-- [ ] E8. Commit: `feat(api): config validate and current endpoints`.
+- [x] E1. **Red:** `POST /api/config/validate` with a valid body → `200 {valid:true, floorPrices:{…}}`.
+- [x] E2. **Red:** invalid body → `200 {valid:false, errors:[{path, message}]}` (validation failure is a normal result, not an HTTP error).
+- [x] E3. **Red:** malformed JSON → `400`; body larger than 1 MiB → `413`; wrong content type → `415`.
+- [x] E4. **Green:** implement the handler reusing `config.Validate` (the same function as startup).
+- [x] E5. **Red/Green:** `GET /api/config/current` returns the active session config (including floor prices).
+- [x] E6. Add CORS handling for the Vite dev server origin only, configurable by flag; test that other origins are rejected.
+- [x] E7. Rate-limit these endpoints per IP (simple token bucket); test the `429` path.
+- [x] E8. Commit: `feat(api): config validate and current endpoints`.
 
 ---
 
