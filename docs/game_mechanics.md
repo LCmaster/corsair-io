@@ -84,7 +84,7 @@ To solve forward visibility obstruction when looking ahead from behind the stern
 
 ### 3.4 Salvage Grappling Hook
 - Dedicated salvage tool for retrieving floating loot crates, barrels, and sunken treasure at range (max range $70\,\text{m}$, doubled from $35\,\text{m}$).
-- **Visual Model:** Three-pronged forged iron grapnel with curved barbed flukes radiating from a central shank and an eyelet ring tied to hemp rope.
+- **Visual Model:** Giant single sea fishing hook forged from tempered naval iron, featuring a top burnished brass eyelet ring tied to a 0.44m thick braided golden hemp hawser, a heavy vertical shank, a sweeping 180° curved U-bend/throat, a rising point arm with a needle-sharp polished steel tip, and an inward-facing barb.
 - **Launch Origin:** Midships / centered deck position, ensuring clean $360^\circ$ throwing without hull clipping.
 - **Dynamic Reticle:** In Hook mode, reticle displays a $70\,\text{m}$ range ring with snap-highlighting over valid salvage targets.
 - **Hit & Reel:** On hit, an instant snag line connects to the crate, which rapidly slides into the hull over $0.3\,\text{s}$ with a catch sound and floating loot popup (`+X Gold`).

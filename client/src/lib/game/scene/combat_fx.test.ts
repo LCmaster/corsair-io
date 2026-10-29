@@ -72,7 +72,7 @@ describe('Combat FX & Projectile Visuals', () => {
 		expect(() => puffMgr.dispose()).not.toThrow();
 	});
 
-	it('creates 3-pronged forged iron grapnel and animates reel and miss zip-back', () => {
+	it('creates giant single fishing hook and animates reel and miss zip-back', () => {
 		const hook = new SalvageHookMesh();
 		expect(hook.group.children.length).toBeGreaterThanOrEqual(2); // Grapnel, Rope line
 

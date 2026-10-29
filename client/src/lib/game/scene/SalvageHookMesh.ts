@@ -21,64 +21,74 @@ export class SalvageHookMesh {
 		this.group = new THREE.Group();
 		this.group.name = 'SalvageHook';
 
-		// 1. Chunky Three-Pronged Forged Iron Grapnel
+		// 1. Giant Single Forged Iron Sea Fishing Hook
 		this.grapnelGroup = new THREE.Group();
 
-		// Materials: Dark Wrought Iron, Burnished Brass Eyelet, Steel Barbs
+		// Materials: Dark Wrought Iron, Burnished Brass Eyelet, Polished Steel Point/Barb
 		const ironMat = new THREE.MeshStandardMaterial({
-			color: 0x3a3d45, // Weathered naval iron
-			roughness: 0.5,
-			metalness: 0.7
+			color: 0x34373d, // Weathered tempered naval iron
+			roughness: 0.45,
+			metalness: 0.75
 		});
 		const brassMat = new THREE.MeshStandardMaterial({
-			color: 0xe5a93c, // Bright burnished nautical brass
+			color: 0xe5aa38, // Bright burnished nautical brass
 			roughness: 0.3,
 			metalness: 0.8
 		});
 		const steelMat = new THREE.MeshStandardMaterial({
-			color: 0xd8dde6, // Polished steel tips
-			roughness: 0.35,
-			metalness: 0.85
+			color: 0xe2e6ec, // Polished chrome-steel tip & barb
+			roughness: 0.25,
+			metalness: 0.9
 		});
 
-		// Central Shank
-		const shankGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.95, 8);
+		// Top Brass Eyelet Ring (for thick hemp hawser attachment)
+		const ringGeo = new THREE.TorusGeometry(0.32, 0.09, 12, 24);
+		const eyelet = new THREE.Mesh(ringGeo, brassMat);
+		eyelet.position.set(0, 1.45, 0);
+		eyelet.castShadow = true;
+		this.grapnelGroup.add(eyelet);
+
+		// Heavy Vertical Iron Shank
+		const shankGeo = new THREE.CylinderGeometry(0.2, 0.22, 2.2, 12);
 		const shank = new THREE.Mesh(shankGeo, ironMat);
+		shank.position.set(0, 0.35, 0);
 		shank.castShadow = true;
 		this.grapnelGroup.add(shank);
 
-		// Top Eyelet Ring (Large Brass Ring for hemp rope attachment)
-		const ringGeo = new THREE.TorusGeometry(0.24, 0.065, 8, 16);
-		const eyelet = new THREE.Mesh(ringGeo, brassMat);
-		eyelet.position.y = 0.52;
-		this.grapnelGroup.add(eyelet);
+		// Sweeping U-Bend / Throat (180° curved torus segment from shank to point)
+		const bendGeo = new THREE.TorusGeometry(0.9, 0.2, 12, 24, Math.PI);
+		const bend = new THREE.Mesh(bendGeo, ironMat);
+		bend.rotation.z = Math.PI;
+		bend.position.set(0.9, -0.75, 0);
+		bend.castShadow = true;
+		this.grapnelGroup.add(bend);
 
-		// 3 Curved Barbed Flukes at 120-degree intervals
-		const flukeArmGeo = new THREE.CylinderGeometry(0.08, 0.12, 0.55, 6);
-		const barbGeo = new THREE.ConeGeometry(0.13, 0.38, 6);
+		// Rising Point Arm
+		const armGeo = new THREE.CylinderGeometry(0.18, 0.2, 0.8, 12);
+		const arm = new THREE.Mesh(armGeo, ironMat);
+		arm.position.set(1.74, -0.35, 0);
+		arm.rotation.z = 0.16;
+		arm.castShadow = true;
+		this.grapnelGroup.add(arm);
 
-		for (let i = 0; i < 3; i++) {
-			const angle = (i * Math.PI * 2) / 3;
-			const flukeGroup = new THREE.Group();
-			flukeGroup.rotation.y = angle;
+		// Sharp Tapered Point / Tip
+		const tipGeo = new THREE.ConeGeometry(0.18, 0.75, 12);
+		const tip = new THREE.Mesh(tipGeo, steelMat);
+		tip.position.set(1.64, 0.42, 0);
+		tip.rotation.z = 0.22;
+		tip.castShadow = true;
+		this.grapnelGroup.add(tip);
 
-			// Outward arm
-			const arm = new THREE.Mesh(flukeArmGeo, ironMat);
-			arm.position.set(0.26, -0.42, 0);
-			arm.rotation.z = Math.PI / 3.4;
-			flukeGroup.add(arm);
+		// Inward-Facing Triangular Barb
+		const barbGeo = new THREE.ConeGeometry(0.12, 0.55, 8);
+		const barb = new THREE.Mesh(barbGeo, steelMat);
+		barb.position.set(1.46, 0.12, 0);
+		barb.rotation.z = -1.15;
+		barb.castShadow = true;
+		this.grapnelGroup.add(barb);
 
-			// Upward curved steel barb
-			const barb = new THREE.Mesh(barbGeo, steelMat);
-			barb.position.set(0.48, -0.22, 0);
-			barb.rotation.z = -Math.PI / 5.5;
-			flukeGroup.add(barb);
-
-			this.grapnelGroup.add(flukeGroup);
-		}
-
-		// Chunky bold scale (spanning ~2.8m across for prominent visibility)
-		this.grapnelGroup.scale.set(2.6, 2.6, 2.6);
+		// Giant formidable fishing hook scale
+		this.grapnelGroup.scale.set(1.3, 1.3, 1.3);
 		this.group.add(this.grapnelGroup);
 
 		// 2. Thick 3D Braided Golden Hemp Rope Cylinder (0.44m diameter)

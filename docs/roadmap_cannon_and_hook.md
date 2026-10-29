@@ -112,17 +112,20 @@ flowchart TD
   - Zero heavy particle emitters to maintain locked 60+ FPS performance.
 - **Verification:** Unit test in `combat_fx.test.ts` verifying mesh recycling and zero memory leaks.
 
-### C3.3: 3-Pronged Forged Iron Grapnel & Rapid Reel
+### C3.3: Giant Single Forged Iron Fishing Hook & Hawser Reel
 - [x] Created `client/src/lib/game/scene/SalvageHookMesh.ts`:
-  - Procedural 3-pronged iron grapnel:
-    - Central shank cylinder ($0.85\,\text{m}$ length, dark wrought iron).
-    - Top eyelet ring attached to braided hemp rope line.
-    - 3 curved barbed flukes radiating at $120^\circ$ angles.
+  - Procedural giant single sea fishing hook:
+    - Top burnished brass eyelet ring (`#e5aa38`) tied to hemp rope.
+    - Heavy vertical iron shank ($2.2\,\text{m}$ length, tempered gunmetal iron `#34373d`).
+    - Sweeping $180^\circ$ curved U-bend/throat ($r = 0.9\,\text{m}$, tube $0.20\,\text{m}$) dropping down and curving up.
+    - Rising point arm capped by needle-sharp polished chrome-steel tip (`#e2e6ec`).
+    - Inward-facing triangular barb pointing into throat.
+    - Solid 3D braided golden hemp hawser cylinder ($0.44\,\text{m}$ diameter) connecting ship deck to hook.
 - [x] Reel & Zip-Back Animation:
-  - Snag Line: 3D line geometry from ship midships $(0, 2, 0)$ to grapnel.
+  - Snag Hawser: 3D solid hemp cylinder connecting ship midships to eyelet ring.
   - On Crate Hit: Crate rapidly slides into ship hull over $0.3\,\text{s}$.
-  - On Miss: Grapnel reaches target distance (max 70m), spawns plunge puff, and zips back to ship over $0.25\,\text{s}$.
-- **Verification:** Unit test in `combat_fx.test.ts` verifying grapnel geometry construction, rope interpolation, and disposal.
+  - On Miss: Hook flies with high $+4.5\,\text{m}$ loft arc to target (max 70m), spawns plunge puff, and zips back to ship over $0.65\,\text{s}$.
+- **Verification:** Unit test in `combat_fx.test.ts` verifying fishing hook geometry construction, hawser interpolation, and disposal.
 
 ---
 
