@@ -10,6 +10,7 @@ import { SeabedMesh } from './SeabedMesh';
 import { CoralReefs } from './CoralReefs';
 import { CameraController, type CameraMode } from './CameraController';
 import { worldToScene, sceneToWorld } from './coords';
+import { normalizeAngle } from '../math';
 import type { EntityStore } from '../entity_store';
 import type { Ray3D, Vec2D } from '../aim';
 
@@ -348,7 +349,20 @@ export class SceneManager {
 
 			this.camera.position.set(camX, camY, camZ);
 			this.camera.lookAt(pivotX, pivotY, pivotZ);
+
+			// Angular Sail Fading: fade sails to ~25% when camera is directly behind stern looking ahead (+/- 40 deg)
+			const relAngle = Math.abs(
+				normalizeAngle(this.cameraController.getCurrentOrbitYaw() - -targetHeading)
+			);
+			const fadeThreshold = (40 * Math.PI) / 180; // 40 degrees
+			let targetSailOpacity = 1.0;
+			if (relAngle < fadeThreshold) {
+				const factor = relAngle / fadeThreshold;
+				targetSailOpacity = 0.25 + 0.75 * factor;
+			}
+			this.selfShipMesh.setSailOpacity(targetSailOpacity);
 		} else {
+			this.selfShipMesh.setSailOpacity(1.0);
 			this.cameraController.update(dt);
 
 			// Tactical Mode: high overhead aerial overview following ship heading

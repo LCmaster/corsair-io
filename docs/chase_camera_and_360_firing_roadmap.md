@@ -39,15 +39,15 @@
 
 ## Bundle 3: Dynamic Angular Sail Fading Behind Stern
 
-- [ ] **Task 3.1: Configurable Sail Transparency in `SloopMesh.ts`**
+- [x] **Task 3.1: Configurable Sail Transparency in `SloopMesh.ts`**
   - Ensure sail materials use `transparent: true`, `opacity: 1.0`, and correct rendering settings.
   - Add `setSailOpacity(opacity: number)` method to `SloopMesh`.
-- [ ] **Task 3.2: Angular Sail Fade Logic in `SceneManager.ts`**
+- [x] **Task 3.2: Angular Sail Fade Logic in `SceneManager.ts`**
   - Calculate angle $\Delta\theta$ between camera orbit bearing and ship heading.
   - When camera is directly behind the stern looking forward ($|\Delta\theta| < 40^\circ$), smoothly reduce sail opacity to $\approx 0.25$.
   - When viewing from the sides or front, maintain $1.0$ opacity.
-- [ ] **Task 3.3: Unit Tests for Sail Mesh Transparency** (`client/src/lib/game/scene/sloop_mesh.test.ts`)
+- [x] **Task 3.3: Unit Tests for Sail Mesh Transparency** (`client/src/lib/game/scene/sloop_mesh.test.ts`)
   - Verify `setSailOpacity` clamps and correctly applies opacity to all sail meshes.
-- [ ] **Task 3.4: Bundle 3 Verification & Commit**
+- [x] **Task 3.4: Bundle 3 Verification & Commit**
   - Run full client unit test suite and `svelte-check`.
   - Git commit: `feat(client): add dynamic angular sail fading when chase camera looks ahead`.

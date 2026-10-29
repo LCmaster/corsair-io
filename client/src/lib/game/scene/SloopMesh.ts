@@ -73,6 +73,7 @@ export class SloopMesh {
 	public readonly bowSpray: BowSpray;
 	public readonly billboard: ShipBillboard;
 	private readonly hull: THREE.Group;
+	private readonly sailMaterial: THREE.MeshStandardMaterial;
 
 	constructor(isSelf = false) {
 		this.group = new THREE.Group();
@@ -207,12 +208,16 @@ export class SloopMesh {
 		const sailMatParams: THREE.MeshStandardMaterialParameters = {
 			color: 0xf5f5f0,
 			roughness: 0.9,
-			side: THREE.DoubleSide
+			side: THREE.DoubleSide,
+			transparent: true,
+			opacity: 1.0,
+			depthWrite: true
 		};
 		if (sailTex) {
 			sailMatParams.map = sailTex;
 		}
-		const sailMat = new THREE.MeshStandardMaterial(sailMatParams);
+		this.sailMaterial = new THREE.MeshStandardMaterial(sailMatParams);
+		const sailMat = this.sailMaterial;
 
 		// Deformed curved billowing main sail
 		const sailGeo = new THREE.PlaneGeometry(9.5, 12.5, 8, 8);
@@ -316,6 +321,17 @@ export class SloopMesh {
 		// Update dynamic foaming wake ribbon and bow spray
 		this.wake.update(worldX, worldZ, heading, speed, waveTime);
 		this.bowSpray.update(speed, waveTime);
+	}
+
+	setSailOpacity(opacity: number): void {
+		const clamped = Math.max(0.1, Math.min(1.0, opacity));
+		if (Math.abs(this.sailMaterial.opacity - clamped) > 0.005) {
+			this.sailMaterial.opacity = clamped;
+		}
+	}
+
+	getSailOpacity(): number {
+		return this.sailMaterial.opacity;
 	}
 
 	dispose(): void {

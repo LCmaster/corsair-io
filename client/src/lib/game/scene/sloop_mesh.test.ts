@@ -32,6 +32,20 @@ describe('SloopMesh', () => {
 		}).not.toThrow();
 	});
 
+	it('adjusts dynamic sail opacity and clamps values between 0.1 and 1.0', () => {
+		const sloop = new SloopMesh(true);
+		expect(sloop.getSailOpacity()).toBeCloseTo(1.0);
+
+		sloop.setSailOpacity(0.25);
+		expect(sloop.getSailOpacity()).toBeCloseTo(0.25);
+
+		sloop.setSailOpacity(0.0); // clamped to 0.1
+		expect(sloop.getSailOpacity()).toBeCloseTo(0.1);
+
+		sloop.setSailOpacity(1.5); // clamped to 1.0
+		expect(sloop.getSailOpacity()).toBeCloseTo(1.0);
+	});
+
 	it('disposes all geometries and materials cleanly', () => {
 		const sloop = new SloopMesh(true);
 		expect(() => sloop.dispose()).not.toThrow();
