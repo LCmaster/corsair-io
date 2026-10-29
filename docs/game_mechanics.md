@@ -105,8 +105,13 @@ To solve forward visibility obstruction when looking ahead from behind the stern
 - **World Nautical Chart (`M` key):** Toggles a translucent parchment overview of the full $6000\,\text{m} \times 6000\,\text{m}$ archipelago showing named ports, sandbank shoals, and buoy perimeter without interrupting gameplay or sailing.
 
 ### 4.3 Static Hazard & Island Collisions
-- **Authoritative Shoreline Boundary:** Island shorelines, emergent rocks, and sandbars enforce hard server-side boundary colliders ($R_i + R_s$). Penetrating ship positions are firmly projected back onto the outer shoreline perimeter.
-- **Dock Ring Water Channel:** A generous navigable water channel exists between the inner beach collider ($R_i$) and the outer safe harbor ring ($\text{DockRadius}$). Ships navigate, maneuver, and cast off freely within this channel without triggering collisions.
+- **Halfway Shoreline Collision Boundary:** Island hard colliders are authoritatively positioned halfway between the island terrain radius and the safe harbor docking ring:
+  $$R_{\text{collision}} = \frac{R_{\text{island}} + R_{\text{dock}}}{2}$$
+  - **Inner Shore Buffer ($R_{\text{island}} \text{ to } R_{\text{collision}}$):** Shields rocky crags, shallows, and pier structures from ship penetration or visual clipping.
+  - **Mooring Basin ($R_{\text{collision}} \text{ to } R_{\text{dock}}$):** Navigable water channel where vessels maneuver, drop anchor, and dock safely without triggering collision dampening.
+- **Inter-Island Distance & Trade Route Integrity:** To encourage genuine open-water trading routes and protect newcomers from port-camping griefers, islands maintain strict pairwise separation:
+  $$\text{Distance}(A, B) \ge \text{DockRadius}_A + \text{DockRadius}_B + \text{TradeCorridor}$$
+  This guarantees spacious open-sea channels between ports, preventing high-tier combat ships from blockading adjacent harbors simultaneously.
 - **Tangential Coast Sliding & Zero Lateral Stickiness:** Inward penetrating normal velocity is cancelled while tangential velocity along the coast is preserved, allowing ships to smoothly slide along coastlines rather than sticking to the beach.
 - **Outward Heading Deflection Assist:** When sailing into an island boundary at an inward angle, the simulation gently deflects the vessel's heading outward toward the tangent, naturally steering the bow back toward open water.
 - **Subtle Speed Dampening:** Contact with the shoreline applies a $40\%$ speed reduction ($60\%$ velocity retention) without jarring screen shake or disruptive particle clutter, providing clear tactile resistance while preserving smooth navigational recovery.

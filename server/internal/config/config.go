@@ -208,8 +208,10 @@ func Validate(s *Session) ValidationResult {
 		islandMap[isle.Id] = isle
 	}
 
-	// Pairwise island overlap check
-	margin := float32(100.0)
+	// Pairwise island distance check
+	// Islands must maintain non-overlapping dock rings plus an open-water trade corridor
+	// to prevent griefing/camping and foster authentic trading routes.
+	minTradeCorridor := float32(200.0)
 	for i := 0; i < len(s.Islands); i++ {
 		for j := i + 1; j < len(s.Islands); j++ {
 			a := s.Islands[i]
@@ -217,11 +219,11 @@ func Validate(s *Session) ValidationResult {
 			dx := float64(a.X - b.X)
 			dz := float64(a.Z - b.Z)
 			dist := float32(math.Sqrt(dx*dx + dz*dz))
-			minDist := a.Radius + b.Radius + margin
+			minDist := a.DockRadius + b.DockRadius + minTradeCorridor
 			if dist < minDist {
 				errs = append(errs, ValidationError{
 					Path: fmt.Sprintf("/islands/%d", j),
-					Message: fmt.Sprintf("island %q overlaps with %q: distance %.1f < required %.1f",
+					Message: fmt.Sprintf("island %q is too close to %q: distance %.1f < required %.1f (dock perimeters + trade corridor)",
 						b.Name, a.Name, dist, minDist),
 				})
 			}

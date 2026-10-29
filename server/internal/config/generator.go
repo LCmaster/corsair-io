@@ -93,7 +93,7 @@ func Generate(seed int64) *Session {
 				dx := float64(candX - other.X)
 				dz := float64(candZ - other.Z)
 				dist := float32(math.Sqrt(dx*dx + dz*dz))
-				if dist < radius+other.Radius+150 { // comfortable margin
+				if dist < dockRadius+other.DockRadius+500 { // spacious open-water trade corridor
 					overlap = true
 					break
 				}

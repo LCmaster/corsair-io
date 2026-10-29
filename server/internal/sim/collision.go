@@ -59,11 +59,18 @@ func ResolveIslandCollisions(ships []*ShipEntity, islands []config.Island) {
 
 // ResolveIslandCollision pushes a ship outside an island's hard boundary if penetrating,
 // dampens speed, cancels penetrating velocity, and gently deflects heading outward for smooth tangential sliding.
+// The hard collision boundary is placed halfway between the island landmass and its docking perimeter ring:
+// R_collision = (island.Radius + island.DockRadius) / 2
 func ResolveIslandCollision(ship *ShipEntity, island config.Island) {
 	dx := ship.X() - island.X
 	dz := ship.Z() - island.Z
 	distSq := dx*dx + dz*dz
-	minDist := island.Radius + ship.Radius()
+
+	collRadius := island.Radius
+	if island.DockRadius > island.Radius {
+		collRadius = (island.Radius + island.DockRadius) * 0.5
+	}
+	minDist := collRadius + ship.Radius()
 
 	if distSq < minDist*minDist {
 		dist := float32(math.Sqrt(float64(distSq)))
