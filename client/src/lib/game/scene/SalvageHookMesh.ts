@@ -4,10 +4,12 @@ import { worldToScene } from './coords';
 export class SalvageHookMesh {
 	public readonly group: THREE.Group;
 	private readonly grapnelGroup: THREE.Group;
+	private readonly eyeletMesh: THREE.Mesh;
 	private readonly ropeMesh: THREE.Mesh;
 	private readonly ropeLine: THREE.Line;
 	private readonly ropeGeo: THREE.BufferGeometry;
 	private readonly ropePositions: Float32Array;
+	private readonly hookRingPos = new THREE.Vector3();
 
 	private isAnimating = false;
 	private animStartTime = 0;
@@ -43,10 +45,10 @@ export class SalvageHookMesh {
 
 		// Top Brass Eyelet Ring (for thick hemp hawser attachment)
 		const ringGeo = new THREE.TorusGeometry(0.32, 0.09, 12, 24);
-		const eyelet = new THREE.Mesh(ringGeo, brassMat);
-		eyelet.position.set(0, 1.45, 0);
-		eyelet.castShadow = true;
-		this.grapnelGroup.add(eyelet);
+		this.eyeletMesh = new THREE.Mesh(ringGeo, brassMat);
+		this.eyeletMesh.position.set(0, 1.45, 0);
+		this.eyeletMesh.castShadow = true;
+		this.grapnelGroup.add(this.eyeletMesh);
 
 		// Heavy Vertical Iron Shank
 		const shankGeo = new THREE.CylinderGeometry(0.2, 0.22, 2.2, 12);
@@ -190,8 +192,12 @@ export class SalvageHookMesh {
 		// Orient grapnel towards motion
 		this.grapnelGroup.lookAt(this.startPos);
 
-		// Update thick 3D solid hemp hawser cylinder between ship deck and grapnel
-		const delta = new THREE.Vector3().subVectors(grapnelPos, this.startPos);
+		// Compute exact world position of the brass eyelet ring for rope attachment
+		this.grapnelGroup.updateMatrixWorld(true);
+		this.eyeletMesh.getWorldPosition(this.hookRingPos);
+
+		// Update thick 3D solid hemp hawser cylinder between ship deck and the hook's brass eyelet ring
+		const delta = new THREE.Vector3().subVectors(this.hookRingPos, this.startPos);
 		const dist = delta.length();
 		if (dist > 0.1) {
 			this.ropeMesh.visible = true;
@@ -208,7 +214,7 @@ export class SalvageHookMesh {
 		// Also update fallback line buffer for test assertion compatibility
 		const posAttr = this.ropeGeo.getAttribute('position') as THREE.BufferAttribute;
 		posAttr.setXYZ(0, this.startPos.x, this.startPos.y, this.startPos.z);
-		posAttr.setXYZ(1, grapnelPos.x, grapnelPos.y, grapnelPos.z);
+		posAttr.setXYZ(1, this.hookRingPos.x, this.hookRingPos.y, this.hookRingPos.z);
 		posAttr.needsUpdate = true;
 
 		if (progress >= 1.0) {
@@ -219,6 +225,13 @@ export class SalvageHookMesh {
 				this.onFinishCallback = null;
 			}
 		}
+	}
+
+	getEyeletWorldPosition(): THREE.Vector3 {
+		this.grapnelGroup.updateMatrixWorld(true);
+		const pos = new THREE.Vector3();
+		this.eyeletMesh.getWorldPosition(pos);
+		return pos;
 	}
 
 	dispose(): void {

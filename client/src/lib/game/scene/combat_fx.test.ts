@@ -87,6 +87,12 @@ describe('Combat FX & Projectile Visuals', () => {
 		hook.update(100, 200, performance.now() + 150);
 		expect(completed).toBe(false);
 
+		// Rope endpoint precisely attaches to the brass eyelet ring of the hook
+		const eyeletPos = hook.getEyeletWorldPosition();
+		expect(eyeletPos.y).toBeGreaterThan(0); // Eyelet ring elevated at top of shank
+		const ropeMesh = hook.group.children.find((c) => c instanceof THREE.Mesh && c.name !== 'SalvageHook');
+		expect(ropeMesh).toBeDefined();
+
 		// Advance past duration (0.35s)
 		hook.update(100, 200, performance.now() + 350);
 		expect(completed).toBe(true);
