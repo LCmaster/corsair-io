@@ -9,12 +9,12 @@ import (
 )
 
 const (
-	// HookMaxRange is the maximum grappling hook throw distance.
-	HookMaxRange float32 = 180.0
-	// HookReelDurationSec is the time taken to reel in a hooked crate.
-	HookReelDurationSec float32 = 0.5
-	// HookCooldownDurationSec is the cooldown after reeling.
-	HookCooldownDurationSec float32 = 3.0
+	// HookMaxRange is the maximum salvage grappling hook throw distance.
+	HookMaxRange float32 = 35.0
+	// HookReelDurationSec is the time taken to reel in a hooked crate (rapid slide).
+	HookReelDurationSec float32 = 0.3
+	// HookCooldownDurationSec is the cooldown after reeling or on a miss.
+	HookCooldownDurationSec float32 = 2.0
 )
 
 var (

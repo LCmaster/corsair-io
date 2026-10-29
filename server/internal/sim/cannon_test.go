@@ -4,6 +4,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/LCmaster/corsair-io/server/internal/protocol"
 	"github.com/LCmaster/corsair-io/server/internal/sim"
 )
 
@@ -69,11 +70,18 @@ func TestCannon_ReloadCooldown(t *testing.T) {
 		t.Fatal("expected immediate second shot to be rejected by cooldown")
 	}
 
-	// Advance time by 3.1s -> cooldown expires -> shot 3 succeeds
-	sim.StepShipCooldowns(ship, 3.1)
+	// Advance time by 1.5s -> still on 2.0s cooldown
+	sim.StepShipCooldowns(ship, 1.5)
+	proj2b, err := sim.FireBroadside(world, ship, float32(math.Pi/2), 100)
+	if err == nil || proj2b != nil {
+		t.Fatal("expected shot at 1.5s to still be on cooldown")
+	}
+
+	// Advance time by another 0.6s (total 2.1s) -> cooldown expires -> shot 3 succeeds
+	sim.StepShipCooldowns(ship, 0.6)
 	proj3, err := sim.FireBroadside(world, ship, float32(math.Pi/2), 100)
 	if err != nil || proj3 == nil {
-		t.Fatalf("expected shot after cooldown to succeed, got err=%v", err)
+		t.Fatalf("expected shot after 2.0s cooldown to succeed, got err=%v", err)
 	}
 }
 
@@ -98,5 +106,82 @@ func TestCannon_BallisticFlightAndDespawn(t *testing.T) {
 	sim.StepProjectiles(world, 0.6)
 	if _, ok := world.GetEntity(proj.ID()); ok {
 		t.Fatal("expected projectile to despawn upon landing")
+	}
+}
+
+func TestCannon_HitDetectionAndDamage(t *testing.T) {
+	world := sim.NewWorld(2000)
+	attacker := sim.NewShipEntity(world.AllocID(), "Attacker", 100, 100)
+	target := sim.NewShipEntity(world.AllocID(), "Target", 130, 100) // 30m away east (+X)
+	world.AddEntity(attacker)
+	world.AddEntity(target)
+
+	if target.Health() != 100 {
+		t.Fatalf("expected initial target health 100, got %d", target.Health())
+	}
+
+	// Attacker fires cannonball towards target: angle = pi/2 (East / +X), distance = 30m
+	proj, err := sim.FireBroadside(world, attacker, float32(math.Pi/2), 30)
+	if err != nil {
+		t.Fatalf("fire failed: %v", err)
+	}
+
+	// Step projectiles by 0.6s -> projectile reaches 30m and hits target ship
+	sim.StepProjectiles(world, 0.6)
+
+	// Target should have taken 10 base damage -> health is now 90
+	if target.Health() != 90 {
+		t.Fatalf("expected target health 90 after 1 hit, got %d", target.Health())
+	}
+
+	// Projectile should be despawned upon hit
+	if _, ok := world.GetEntity(proj.ID()); ok {
+		t.Fatal("expected projectile to be removed upon hit")
+	}
+
+	// Verify CombatEventCannonHit event was recorded
+	events := world.DrainEvents()
+	var hitEventFound bool
+	for _, ev := range events {
+		if ev.EventType == protocol.CombatEventCannonHit && ev.SourceId == attacker.ID() && ev.TargetId == target.ID() {
+			hitEventFound = true
+			break
+		}
+	}
+	if !hitEventFound {
+		t.Fatal("expected CombatEventCannonHit event to be recorded")
+	}
+}
+
+func TestCannon_TenHitsSinkShipAndSpawnCrate(t *testing.T) {
+	world := sim.NewWorld(2000)
+	attacker := sim.NewShipEntity(world.AllocID(), "Attacker", 100, 100)
+	target := sim.NewShipEntity(world.AllocID(), "Target", 120, 100) // 20m away east (+X)
+	target.AddGold(150)
+	world.AddEntity(attacker)
+	world.AddEntity(target)
+
+	// Fire 10 shots to sink target
+	for i := 0; i < 10; i++ {
+		attacker.SetReloadCooldownSec(0) // reset cooldown for rapid test
+		_, err := sim.FireBroadside(world, attacker, float32(math.Pi/2), 20)
+		if err != nil {
+			t.Fatalf("shot %d failed: %v", i+1, err)
+		}
+		sim.StepProjectiles(world, 0.5) // advance and register hit
+	}
+
+	// Target ship should be sunk and removed from world
+	if _, ok := world.GetEntity(target.ID()); ok {
+		t.Fatal("expected target ship to be removed from world after 10 hits")
+	}
+
+	// Floating loot crate should be spawned at target position containing at least 150 gold
+	crates := world.Crates()
+	if len(crates) != 1 {
+		t.Fatalf("expected 1 salvage crate to spawn upon sinking, got %d", len(crates))
+	}
+	if crates[0].Gold() != 150 {
+		t.Fatalf("expected crate gold to be 150, got %d", crates[0].Gold())
 	}
 }

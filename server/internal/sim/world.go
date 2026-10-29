@@ -174,6 +174,8 @@ type ShipEntity struct {
 	throttle          int8
 	rudder            int8
 	radius            float32
+	health            uint16
+	maxHealth         uint16
 	reloadCooldownSec float32
 	hookCooldownSec   float32
 	hookState         uint8
@@ -190,6 +192,8 @@ func NewShipEntity(id uint32, captain string, x, z float32) *ShipEntity {
 		x:           x,
 		z:           z,
 		radius:      12.0, // standard Sloop collision radius
+		health:      100,
+		maxHealth:   100,
 	}
 }
 
@@ -225,6 +229,18 @@ func (s *ShipEntity) SetRudder(r int8)           { s.rudder = r }
 
 func (s *ShipEntity) ReloadCooldownSec() float32      { return s.reloadCooldownSec }
 func (s *ShipEntity) SetReloadCooldownSec(cd float32) { s.reloadCooldownSec = cd }
+func (s *ShipEntity) Health() uint16                  { return s.health }
+func (s *ShipEntity) MaxHealth() uint16               { return s.maxHealth }
+func (s *ShipEntity) SetHealth(h uint16)              { s.health = h }
+func (s *ShipEntity) SetMaxHealth(h uint16)           { s.maxHealth = h }
+func (s *ShipEntity) ApplyDamage(dmg uint16) bool {
+	if dmg >= s.health {
+		s.health = 0
+		return true // sunk
+	}
+	s.health -= dmg
+	return false
+}
 func (s *ShipEntity) HookCooldownSec() float32        { return s.hookCooldownSec }
 func (s *ShipEntity) SetHookCooldownSec(cd float32)   { s.hookCooldownSec = cd }
 func (s *ShipEntity) HookState() uint8                { return s.hookState }

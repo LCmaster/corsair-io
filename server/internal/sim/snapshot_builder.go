@@ -44,8 +44,8 @@ func (b *SnapshotBuilder) BuildSnapshot(world *World, self *ShipEntity, tick uin
 			Z:         self.Z(),
 			Yaw:       self.Heading(),
 			Speed:     self.Speed(),
-			Health:    200,
-			MaxHealth: 200,
+			Health:    self.Health(),
+			MaxHealth: self.MaxHealth(),
 			Wood:      self.Wood(),
 			Gold:      self.Gold(),
 			Flags:     0,
@@ -64,8 +64,8 @@ func (b *SnapshotBuilder) BuildSnapshot(world *World, self *ShipEntity, tick uin
 				Z:         s.Z(),
 				Yaw:       s.Heading(),
 				Speed:     s.Speed(),
-				Health:    200,
-				MaxHealth: 200,
+				Health:    s.Health(),
+				MaxHealth: s.MaxHealth(),
 				Flags:     0,
 			})
 		}

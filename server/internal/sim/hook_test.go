@@ -12,8 +12,8 @@ func TestHook_RangeAndStateTransition(t *testing.T) {
 	ship := sim.NewShipEntity(world.AllocID(), "Harpooner", 100, 100)
 	world.AddEntity(ship)
 
-	nearCrate := sim.SpawnCrate(world, 150, 100, 50, 10) // dist = 50 <= 180
-	farCrate := sim.SpawnCrate(world, 350, 100, 50, 10)  // dist = 250 > 180
+	nearCrate := sim.SpawnCrate(world, 120, 100, 50, 10) // dist = 20 <= 35m max range
+	farCrate := sim.SpawnCrate(world, 150, 100, 50, 10)  // dist = 50 > 35m max range
 
 	// Far crate rejected
 	err := sim.LaunchHook(world, ship, farCrate.ID())
@@ -34,8 +34,8 @@ func TestHook_RangeAndStateTransition(t *testing.T) {
 		t.Fatalf("expected reeling crate ID %d, got %d", nearCrate.ID(), ship.ReelingCrateID())
 	}
 
-	// Step 0.5s -> completes reel, awards loot, crate removed, hook enters cooldown
-	sim.StepHooks(world, 0.5)
+	// Step 0.35s -> completes 0.3s reel, awards loot, crate removed, hook enters 2.0s cooldown
+	sim.StepHooks(world, 0.35)
 
 	if ship.HookState() != sim.HookStateCooldown {
 		t.Fatalf("expected hook state Cooldown after reel, got %d", ship.HookState())

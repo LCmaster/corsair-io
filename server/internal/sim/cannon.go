@@ -13,7 +13,8 @@ const (
 
 	CannonMaxRange          float32 = 150.0
 	CannonSpeed             float32 = 60.0
-	CannonReloadCooldownSec float32 = 3.0
+	CannonReloadCooldownSec float32 = 2.0
+	CannonBaseDamage        uint16  = 10
 	BroadsideArcHalfAngle   float32 = float32(50.0 * math.Pi / 180.0) // 50 degrees in radians
 )
 
@@ -105,24 +106,79 @@ func StepShipCooldowns(ship *ShipEntity, dt float32) {
 func StepProjectiles(world *World, dt float32) {
 	for _, p := range world.Projectiles() {
 		newFlight := p.FlightTimeSec() - dt
+		isLanding := false
 		if newFlight <= 0 {
-			world.RemoveEntity(p.ID())
+			isLanding = true
+			p.SetPos(p.TargetX(), p.TargetZ())
+			p.SetFlightTimeSec(0)
+		} else {
+			p.SetFlightTimeSec(newFlight)
+
+			dx := p.TargetX() - p.X()
+			dz := p.TargetZ() - p.Z()
+			distRem := float32(math.Sqrt(float64(dx*dx + dz*dz)))
+
+			stepDist := p.Speed() * dt
+			if stepDist >= distRem {
+				p.SetPos(p.TargetX(), p.TargetZ())
+			} else {
+				dirX := dx / distRem
+				dirZ := dz / distRem
+				p.SetPos(p.X()+dirX*stepDist, p.Z()+dirZ*stepDist)
+			}
+		}
+
+		// Check collision with enemy ships
+		hit := false
+		for _, targetShip := range world.Ships() {
+			if targetShip.ID() == p.SourceID() {
+				continue
+			}
+			tsdx := targetShip.X() - p.X()
+			tsdz := targetShip.Z() - p.Z()
+			hitRadius := targetShip.Radius()
+			if tsdx*tsdx+tsdz*tsdz <= hitRadius*hitRadius {
+				// Hit confirmed: apply base damage and record combat event
+				sunk := targetShip.ApplyDamage(CannonBaseDamage)
+				world.RecordEvent(protocol.MsgCombatEventPayload{
+					EventType: protocol.CombatEventCannonHit,
+					SourceId:  p.SourceID(),
+					TargetId:  targetShip.ID(),
+					X:         targetShip.X(),
+					Z:         targetShip.Z(),
+					Gold:      0,
+					Wood:      0,
+				})
+
+				if sunk {
+					world.RecordEvent(protocol.MsgCombatEventPayload{
+						EventType: protocol.CombatEventShipSunk,
+						SourceId:  p.SourceID(),
+						TargetId:  targetShip.ID(),
+						X:         targetShip.X(),
+						Z:         targetShip.Z(),
+						Gold:      targetShip.Gold(),
+						Wood:      targetShip.Wood(),
+					})
+					bounty := targetShip.Gold()
+					if bounty < 50 {
+						bounty = 50
+					}
+					SpawnCrate(world, targetShip.X(), targetShip.Z(), bounty, targetShip.Wood())
+					world.RemoveEntity(targetShip.ID())
+				}
+
+				world.RemoveEntity(p.ID())
+				hit = true
+				break
+			}
+		}
+		if hit {
 			continue
 		}
 
-		p.SetFlightTimeSec(newFlight)
-
-		dx := p.TargetX() - p.X()
-		dz := p.TargetZ() - p.Z()
-		distRem := float32(math.Sqrt(float64(dx*dx + dz*dz)))
-
-		stepDist := p.Speed() * dt
-		if stepDist >= distRem {
-			p.SetPos(p.TargetX(), p.TargetZ())
-		} else {
-			dirX := dx / distRem
-			dirZ := dz / distRem
-			p.SetPos(p.X()+dirX*stepDist, p.Z()+dirZ*stepDist)
+		if isLanding {
+			world.RemoveEntity(p.ID())
 		}
 	}
 }

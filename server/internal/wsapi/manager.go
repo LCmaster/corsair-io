@@ -156,13 +156,20 @@ func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
 					_, _ = sim.FireBroadside(m.simManager.World(), ship, input.AimYaw, input.AimPitchDist)
 				}
 				if input.Flags&0x04 != 0 {
+					hooked := false
 					for _, cr := range m.simManager.World().Crates() {
 						dx := cr.X() - ship.X()
 						dz := cr.Z() - ship.Z()
 						if dx*dx+dz*dz <= sim.HookMaxRange*sim.HookMaxRange {
 							_ = sim.LaunchHook(m.simManager.World(), ship, cr.ID())
+							hooked = true
 							break
 						}
+					}
+					// If no crate in range and hook is off cooldown, trigger miss zip-back cooldown
+					if !hooked && ship.HookState() == sim.HookStateIdle && ship.HookCooldownSec() <= 0 {
+						ship.SetHookState(sim.HookStateCooldown)
+						ship.SetHookCooldownSec(sim.HookCooldownDurationSec)
 					}
 				}
 			}
