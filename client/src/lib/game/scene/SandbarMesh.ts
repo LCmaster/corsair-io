@@ -20,30 +20,74 @@ export class SandbarMesh {
 		this.group.position.set(scenePos.x, 0, scenePos.z);
 
 		const r = config.radius;
+		const seed = config.id * 1.618;
 
-		// 1. Submerged Sandbank (disc sitting just below water surface)
-		const sandGeo = new THREE.CylinderGeometry(r * 0.9, r, 2.0, 32);
-		const sandMat = new THREE.MeshStandardMaterial({
-			color: 0xdec68b, // Pale shoal sand
-			roughness: 0.9,
-			metalness: 0.05
+		// 1. Organic Crescent Submerged Shoal (rests at Y = -0.6m beneath water surface)
+		const segmentsR = 16;
+		const segmentsTheta = 48;
+		const vertices: number[] = [];
+		const normals: number[] = [];
+		const indices: number[] = [];
+
+		// Generate organic deformed radial grid
+		for (let i = 0; i <= segmentsR; i++) {
+			const normR = i / segmentsR; // 0 to 1
+			for (let j = 0; j <= segmentsTheta; j++) {
+				const theta = (j / segmentsTheta) * Math.PI * 2;
+
+				// Crescent organic perturbation: wider on one side, tapered on flanks
+				const crescent = 0.85 + 0.22 * Math.cos(theta + seed) + 0.08 * Math.sin(2 * theta + seed);
+				const currentR = normR * r * crescent;
+
+				const x = Math.cos(theta) * currentR;
+				const z = Math.sin(theta) * currentR;
+
+				// Smooth parabolic mound: peak at center (y = -0.55m), slopes to -2.8m at edges
+				const y = -0.55 - Math.pow(normR, 1.8) * 2.25;
+
+				vertices.push(x, y, z);
+				normals.push(0, 1, 0);
+			}
+		}
+
+		for (let i = 0; i < segmentsR; i++) {
+			for (let j = 0; j < segmentsTheta; j++) {
+				const a = i * (segmentsTheta + 1) + j;
+				const b = (i + 1) * (segmentsTheta + 1) + j;
+				const c = (i + 1) * (segmentsTheta + 1) + (j + 1);
+				const d = i * (segmentsTheta + 1) + (j + 1);
+
+				indices.push(a, b, d);
+				indices.push(b, c, d);
+			}
+		}
+
+		const shoalGeo = new THREE.BufferGeometry();
+		shoalGeo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+		shoalGeo.setIndex(indices);
+		shoalGeo.computeVertexNormals();
+
+		const shoalMat = new THREE.MeshStandardMaterial({
+			color: 0xdec68b, // Warm golden Caribbean shoal sand
+			roughness: 0.88,
+			metalness: 0.05,
+			flatShading: true
 		});
-		const sand = new THREE.Mesh(sandGeo, sandMat);
-		sand.position.y = -0.5; // Top surface at y = 0.5 (just touching/breaking waves)
-		sand.receiveShadow = true;
-		this.group.add(sand);
+		const shoalMesh = new THREE.Mesh(shoalGeo, shoalMat);
+		shoalMesh.receiveShadow = true;
+		this.group.add(shoalMesh);
 
-		// 2. Translucent Turquoise Shoal Surf Foam Rim
-		const surfGeo = new THREE.RingGeometry(r * 0.75, r * 1.05, 32);
+		// 2. Translucent Turquoise Shoal Surf Foam Rim along the crest
+		const surfGeo = new THREE.RingGeometry(r * 0.45, r * 0.95, 48);
 		surfGeo.rotateX(-Math.PI / 2);
 		const surfMat = new THREE.MeshStandardMaterial({
-			color: 0x80deea, // Light Caribbean turquoise
+			color: 0xa7ffeb, // Luminous aqua turquoise surf foam
 			transparent: true,
-			opacity: 0.45,
-			roughness: 0.2
+			opacity: 0.5,
+			roughness: 0.3
 		});
 		const surf = new THREE.Mesh(surfGeo, surfMat);
-		surf.position.y = 0.15; // Floats right at water surface
+		surf.position.y = 0.1; // Floats right at surface
 		this.group.add(surf);
 	}
 

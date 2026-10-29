@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { IslandMesh } from './IslandMesh';
 import { SandbarMesh } from './SandbarMesh';
+import { ReefMesh } from './ReefMesh';
 
 describe('3D Terrain Meshes (Island & Sandbar)', () => {
 	it('creates and positions an IslandMesh in Three.js scene coordinates', () => {
@@ -35,6 +36,22 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 
 		// Clean disposal
 		expect(() => sandbar.dispose()).not.toThrow();
+	});
+
+	it('creates and positions a ReefMesh with submerged hazard crags', () => {
+		const reef = new ReefMesh({
+			id: 5,
+			x: 950,
+			z: 1800,
+			radius: 100
+		});
+
+		expect(reef.group.position.x).toBe(950);
+		expect(reef.group.position.z).toBe(-1800); // Negated for Three.js North
+		expect(reef.group.children.length).toBeGreaterThanOrEqual(5);
+
+		// Clean disposal
+		expect(() => reef.dispose()).not.toThrow();
 	});
 
 	it('preserves relative East/West and North/South alignment with ship mesh', () => {

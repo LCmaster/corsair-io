@@ -39,13 +39,13 @@
 
 ## Bundle 3: Submerged Sandbanks & Navigational Rocky Reefs
 
-- [ ] **Task 3.1: Organic Crescent Submerged Sandbars (`SandbarMesh.ts`)**
-  - Reconstruct sandbars as curved submerged shoals resting at $Y \approx -0.5\,\text{m}$ under clear water with breaking white surf lines along the crest.
-- [ ] **Task 3.2: Rugged Submerged Rocky Reefs (`ReefMesh.ts`)**
+- [x] **Task 3.1: Organic Crescent Submerged Sandbars (`SandbarMesh.ts`)**
+  - Reconstruct sandbars as curved submerged shoals resting at $Y \approx -0.55\,\text{m}$ under clear water with breaking white surf lines along the crest.
+- [x] **Task 3.2: Rugged Submerged Rocky Reefs (`ReefMesh.ts`)**
   - Create rocky hazard reef mesh using faceted dark volcanic stone with breaking surf edges, visually signaling hazard to captains.
-- [ ] **Task 3.3: Unit Tests (`client/src/lib/game/scene/terrain.test.ts`)**
-  - Test sandbar and reef positioning and geometry.
-- [ ] **Task 3.4: Commit Bundle 3**
+- [x] **Task 3.3: Unit Tests (`client/src/lib/game/scene/terrain.test.ts`)**
+  - Test sandbar and reef positioning and geometry (109/109 vitest passing).
+- [x] **Task 3.4: Commit Bundle 3**
   - Git commit: `feat(world): organic submerged sandbanks and rocky hazard reefs`.
 
 ---
