@@ -33,16 +33,22 @@ func TestCannon_ArcValidation(t *testing.T) {
 		t.Fatal("expected 40 deg forward of beam to be valid")
 	}
 
-	// Target 4: Directly ahead (0 rad = bow deadzone) -> Rejected
-	validBow, _ := sim.ValidateBroadsideShot(ship.Heading(), 0)
-	if validBow {
-		t.Fatal("expected bow shot to be rejected")
+	// Target 4: Directly ahead (0 rad = bow) -> Valid (360-degree freedom)
+	validBow, sideBow := sim.ValidateBroadsideShot(ship.Heading(), 0)
+	if !validBow {
+		t.Fatal("expected bow shot to be valid in 360 degree combat")
+	}
+	if sideBow != sim.SideStarboard && sideBow != sim.SidePort {
+		t.Fatalf("expected valid side for bow shot, got %v", sideBow)
 	}
 
-	// Target 5: Directly behind (pi rad = stern deadzone) -> Rejected
-	validStern, _ := sim.ValidateBroadsideShot(ship.Heading(), float32(math.Pi))
-	if validStern {
-		t.Fatal("expected stern shot to be rejected")
+	// Target 5: Directly behind (pi rad = stern) -> Valid (360-degree freedom)
+	validStern, sideStern := sim.ValidateBroadsideShot(ship.Heading(), float32(math.Pi))
+	if !validStern {
+		t.Fatal("expected stern shot to be valid in 360 degree combat")
+	}
+	if sideStern != sim.SideStarboard && sideStern != sim.SidePort {
+		t.Fatalf("expected valid side for stern shot, got %v", sideStern)
 	}
 }
 

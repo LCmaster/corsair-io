@@ -22,23 +22,14 @@ var (
 	ErrInvalidAimArc   = errors.New("aim direction is outside broadside firing arc")
 )
 
-// ValidateBroadsideShot checks if aimYaw falls within +/- 50 deg of port or starboard beam.
+// ValidateBroadsideShot checks if aimYaw falls within the 360-degree firing arc
+// and determines whether the shot originates towards port or starboard.
 func ValidateBroadsideShot(shipHeading, aimYaw float32) (bool, uint8) {
-	const halfPi = float32(math.Pi / 2.0)
-
-	portBeam := NormalizeAngle(shipHeading - halfPi)
-	stbdBeam := NormalizeAngle(shipHeading + halfPi)
-
-	diffPort := float32(math.Abs(float64(NormalizeAngle(aimYaw - portBeam))))
-	diffStbd := float32(math.Abs(float64(NormalizeAngle(aimYaw - stbdBeam))))
-
-	if diffStbd <= BroadsideArcHalfAngle {
+	rel := NormalizeAngle(aimYaw - shipHeading)
+	if rel >= 0 {
 		return true, SideStarboard
 	}
-	if diffPort <= BroadsideArcHalfAngle {
-		return true, SidePort
-	}
-	return false, 0
+	return true, SidePort
 }
 
 // FireBroadside spawns a cannonball projectile if the shot is valid and ship is off cooldown.

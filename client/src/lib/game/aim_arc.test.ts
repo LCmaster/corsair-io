@@ -22,17 +22,17 @@ describe('Broadside Arc Targeting', () => {
 		expect(angledStbd.side).toBe('starboard');
 	});
 
-	it('rejects shots aimed into bow and stern deadzones', () => {
+	it('allows 360-degree freedom including bow and stern directions', () => {
 		const shipHeading = 0;
 
-		// Bow deadzone (directly forward)
+		// Bow (directly forward) -> Valid
 		const bowShot = checkBroadsideArc(shipHeading, 0);
-		expect(bowShot.valid).toBe(false);
-		expect(bowShot.side).toBeNull();
+		expect(bowShot.valid).toBe(true);
+		expect(bowShot.side).toBeDefined();
 
-		// Stern deadzone (directly backward)
+		// Stern (directly backward) -> Valid
 		const sternShot = checkBroadsideArc(shipHeading, Math.PI);
-		expect(sternShot.valid).toBe(false);
-		expect(sternShot.side).toBeNull();
+		expect(sternShot.valid).toBe(true);
+		expect(sternShot.side).toBeDefined();
 	});
 });

@@ -9,8 +9,8 @@ export interface BroadsideArcResult {
 }
 
 /**
- * Validates whether an aiming yaw is within the +/- 50 degree firing arc of
- * either the ship's port or starboard broadside beam.
+ * Validates aiming yaw for 360-degree omnidirectional combat, determining
+ * whether the shot is assigned to the starboard or port battery.
  */
 export function checkBroadsideArc(shipHeading: number, aimYaw: number): BroadsideArcResult {
 	const halfPi = Math.PI / 2;
@@ -21,25 +21,12 @@ export function checkBroadsideArc(shipHeading: number, aimYaw: number): Broadsid
 	const diffPort = Math.abs(normalizeAngle(aimYaw - portBeam));
 	const diffStbd = Math.abs(normalizeAngle(aimYaw - stbdBeam));
 
-	if (diffStbd <= BroadsideArcHalfAngle) {
-		return {
-			valid: true,
-			side: 'starboard',
-			diffFromBeam: diffStbd
-		};
-	}
-
-	if (diffPort <= BroadsideArcHalfAngle) {
-		return {
-			valid: true,
-			side: 'port',
-			diffFromBeam: diffPort
-		};
-	}
+	const rel = normalizeAngle(aimYaw - shipHeading);
+	const side: 'port' | 'starboard' = rel >= 0 ? 'starboard' : 'port';
 
 	return {
-		valid: false,
-		side: null,
+		valid: true,
+		side,
 		diffFromBeam: Math.min(diffPort, diffStbd)
 	};
 }
