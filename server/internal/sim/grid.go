@@ -73,6 +73,20 @@ func (g *SpatialGrid) Update(id uint32, x, z float32) {
 
 	item, ok := g.items[id]
 	if !ok {
+		cell := g.toCell(x, z)
+		item = &gridItem{
+			id:   id,
+			x:    x,
+			z:    z,
+			cell: cell,
+		}
+		g.items[id] = item
+		bucket, exists := g.cells[cell]
+		if !exists {
+			bucket = make(map[uint32]struct{})
+			g.cells[cell] = bucket
+		}
+		bucket[id] = struct{}{}
 		return
 	}
 

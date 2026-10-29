@@ -12,8 +12,8 @@ func TestHook_RangeAndStateTransition(t *testing.T) {
 	ship := sim.NewShipEntity(world.AllocID(), "Harpooner", 100, 100)
 	world.AddEntity(ship)
 
-	nearCrate := sim.SpawnCrate(world, 120, 100, 50, 10) // dist = 20 <= 35m max range
-	farCrate := sim.SpawnCrate(world, 150, 100, 50, 10)  // dist = 50 > 35m max range
+	nearCrate := sim.SpawnCrate(world, 150, 100, 50, 10) // dist = 50 <= 70m max range
+	farCrate := sim.SpawnCrate(world, 190, 100, 50, 10)  // dist = 90 > 70m max range
 
 	// Far crate rejected
 	err := sim.LaunchHook(world, ship, farCrate.ID())

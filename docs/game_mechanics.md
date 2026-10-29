@@ -83,12 +83,12 @@ To solve forward visibility obstruction when looking ahead from behind the stern
 - Name and level text are stripped to maintain a clean crosshair field of view.
 
 ### 3.4 Salvage Grappling Hook
-- Dedicated salvage tool for retrieving floating loot crates, barrels, and sunken treasure at range (max range $35\,\text{m}$).
+- Dedicated salvage tool for retrieving floating loot crates, barrels, and sunken treasure at range (max range $70\,\text{m}$, doubled from $35\,\text{m}$).
 - **Visual Model:** Three-pronged forged iron grapnel with curved barbed flukes radiating from a central shank and an eyelet ring tied to hemp rope.
 - **Launch Origin:** Midships / centered deck position, ensuring clean $360^\circ$ throwing without hull clipping.
-- **Dynamic Reticle:** In Hook mode, reticle displays a $35\,\text{m}$ range ring with snap-highlighting over valid salvage targets.
+- **Dynamic Reticle:** In Hook mode, reticle displays a $70\,\text{m}$ range ring with snap-highlighting over valid salvage targets.
 - **Hit & Reel:** On hit, an instant snag line connects to the crate, which rapidly slides into the hull over $0.3\,\text{s}$ with a catch sound and floating loot popup (`+X Gold`).
-- **Miss & Zip-Back:** If no target is struck, the hook flies to the cursor (up to $35\,\text{m}$), creates a subtle plunge puff, and rapidly zips back ($0.2\,\text{s}$), triggering the $2.0\,\text{s}$ cooldown.
+- **Miss & Zip-Back:** If no target is struck, the hook flies to the cursor (up to $70\,\text{m}$), creates a subtle plunge puff, and rapidly zips back ($0.2\,\text{s}$), triggering the $2.0\,\text{s}$ cooldown.
 
 ---
 

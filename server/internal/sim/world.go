@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"math"
 	"sync"
 	"sync/atomic"
 
@@ -290,6 +291,24 @@ func (p *ProjectileEntity) FlightTimeSec() float32     { return p.flightTimeSec 
 func (p *ProjectileEntity) SetFlightTimeSec(t float32) { p.flightTimeSec = t }
 func (p *ProjectileEntity) SetPos(x, z float32)        { p.x, p.z = x, z }
 func (p *ProjectileEntity) SourceID() uint32           { return p.sourceID }
+func (p *ProjectileEntity) Vx() float32 {
+	dx := p.targetX - p.x
+	dz := p.targetZ - p.z
+	dist := float32(math.Sqrt(float64(dx*dx + dz*dz)))
+	if dist <= 0.001 {
+		return 0
+	}
+	return (dx / dist) * p.speed
+}
+func (p *ProjectileEntity) Vz() float32 {
+	dx := p.targetX - p.x
+	dz := p.targetZ - p.z
+	dist := float32(math.Sqrt(float64(dx*dx + dz*dz)))
+	if dist <= 0.001 {
+		return 0
+	}
+	return (dz / dist) * p.speed
+}
 
 // CrateEntity represents floating loot.
 type CrateEntity struct {

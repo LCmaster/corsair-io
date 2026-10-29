@@ -68,3 +68,4 @@ describe('Combat FX & Projectile Visuals', () => {
 		expect(() => hook.dispose()).not.toThrow();
 	});
 });
+

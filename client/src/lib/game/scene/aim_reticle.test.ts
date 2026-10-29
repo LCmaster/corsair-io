@@ -19,7 +19,7 @@ describe('Water-Surface Aim Reticle System', () => {
 		expect(() => reticle.dispose()).not.toThrow();
 	});
 
-	it('switches between Cannon and Hook modes with 35m range ring and crate snap', () => {
+	it('switches between Cannon and Hook modes with 70m range ring and crate snap', () => {
 		const reticle = new AimReticle();
 
 		// Default is cannon mode

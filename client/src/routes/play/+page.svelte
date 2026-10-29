@@ -312,11 +312,11 @@
 
 			let isCrateLocked = false;
 			if (activeTool === 'hook') {
-				// Detect nearby salvage crates within 35m range of ship and 8m of cursor
+				// Detect nearby salvage crates within 70m range of ship and 8m of cursor
 				for (const cr of entityStore.getCrates().values()) {
 					const cdx = cr.x - currentPos.x;
 					const cdz = cr.z - currentPos.z;
-					if (cdx * cdx + cdz * cdz <= 35 * 35) {
+					if (cdx * cdx + cdz * cdz <= 70 * 70) {
 						const mdx = cr.x - aim.waterHitPoint.x;
 						const mdz = cr.z - aim.waterHitPoint.z;
 						if (mdx * mdx + mdz * mdz <= 8 * 8) {
@@ -393,7 +393,7 @@
 			for (const cr of entityStore.getCrates().values()) {
 				const cdx = cr.x - currentPos.x;
 				const cdz = cr.z - currentPos.z;
-				if (cdx * cdx + cdz * cdz <= 35 * 35) {
+				if (cdx * cdx + cdz * cdz <= 70 * 70) {
 					const mdx = cr.x - aim.waterHitPoint.x;
 					const mdz = cr.z - aim.waterHitPoint.z;
 					if (mdx * mdx + mdz * mdz <= 8 * 8) {
@@ -405,11 +405,11 @@
 			if (hitCrate) {
 				sceneManager.triggerSalvageReel(hitCrate.x, hitCrate.z);
 			} else {
-				// Miss: fire-and-zip-back within 35m range
+				// Miss: fire-and-zip-back within 70m range
 				const adx = aim.waterHitPoint.x - currentPos.x;
 				const adz = aim.waterHitPoint.z - currentPos.z;
 				const aDist = Math.sqrt(adx * adx + adz * adz) || 1;
-				const clampDist = Math.min(35, aDist);
+				const clampDist = Math.min(70, aDist);
 				const targetX = currentPos.x + (adx / aDist) * clampDist;
 				const targetZ = currentPos.z + (adz / aDist) * clampDist;
 				sceneManager.triggerSalvageMiss(targetX, targetZ);

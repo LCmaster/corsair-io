@@ -73,13 +73,15 @@ func (b *SnapshotBuilder) BuildSnapshot(world *World, self *ShipEntity, tick uin
 
 	// Filter projectiles in AOI
 	for _, p := range world.Projectiles() {
-		if _, inAOI := idSet[p.ID()]; inAOI {
+		dx := p.X() - self.X()
+		dz := p.Z() - self.Z()
+		if dx*dx+dz*dz <= b.aoiRadius*b.aoiRadius {
 			snap.Projectiles = append(snap.Projectiles, protocol.ProjectileSnapshot{
 				Id:      p.ID(),
 				X:       p.X(),
 				Z:       p.Z(),
-				Vx:      0,
-				Vz:      0,
+				Vx:      p.Vx(),
+				Vz:      p.Vz(),
 				OwnerId: p.SourceID(),
 			})
 		}

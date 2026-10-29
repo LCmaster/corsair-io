@@ -12,7 +12,7 @@ flowchart TD
     subgraph Client["Client Viewport & UI"]
         HUD["HUD Action Toggle Pill<br/>[1] Cannon | [2] Salvage Hook"]
         Input["Unified Left-Click / Tap"]
-        Aim["Dynamic Reticle System<br/>(360° Ballistic Arc vs 35m Crate Snap)"]
+        Aim["Dynamic Reticle System<br/>(360° Ballistic Arc vs 70m Crate Snap)"]
         FX["3D Visuals & FX<br/>(Wind Waker Cannonball, Plunge Puff, 3-Prong Grapnel, Rope)"]
     end
 
@@ -23,7 +23,7 @@ flowchart TD
 
     subgraph Server["Authoritative 20 Hz Go Engine"]
         CannonSim["Cannon Ballistics & Cooldown<br/>(2.0s Cooldown, 10 Base Damage)"]
-        HookSim["Salvage Hook Reel<br/>(35m Range, 0.3s Reel, Gold Award)"]
+        HookSim["Salvage Hook Reel<br/>(70m Range, 0.3s Reel, Gold Award)"]
         HitReg["Ship Hit Detection & Sinking<br/>(10 Hits to Sink Sloop, Loot Crate Spawn)"]
     end
 
@@ -44,8 +44,8 @@ flowchart TD
 - [x] Update `CannonReloadCooldownSec` in `server/internal/sim/cannon.go` from `3.0` to `2.0` seconds.
 - [x] Define `CannonBaseDamage uint16 = 10` in `server/internal/sim/cannon.go`.
 - [x] Update `HookCooldownDurationSec` in `server/internal/sim/hook.go` to `2.0` seconds and `HookReelDurationSec` to `0.3` seconds.
-- [x] Update `HookMaxRange` to `35.0` meters.
-- **Verification:** Unit tests in `cannon_test.go` and `hook_test.go` assert 2.0s cooldown and 0.3s reel duration.
+- [x] Update `HookMaxRange` to `70.0` meters (doubled from 35m).
+- **Verification:** Unit tests in `cannon_test.go` and `hook_test.go` assert 2.0s cooldown, 70m range, and 0.3s reel duration.
 
 ### S1.2: Server-Side Projectile Collision & Ship Hit Registration
 - [x] Implement projectile-to-ship sphere/capsule intersection in `server/internal/sim/cannon.go` (`StepProjectiles`):
@@ -64,7 +64,7 @@ flowchart TD
 
 ### S1.3: Salvage Hook Miss Handling & Cooldown Safety
 - [x] In `server/internal/sim/hook.go` and `server/internal/wsapi/manager.go`:
-  - When hook is triggered without a valid crate ID or if target crate is out of range ($> 35\,\text{m}$), transition ship to `HookStateCooldown` for $2.0\,\text{s}$ (fire-and-miss).
+  - When hook is triggered without a valid crate ID or if target crate is out of range ($> 70\,\text{m}$), transition ship to `HookStateCooldown` for $2.0\,\text{s}$ (fire-and-miss).
   - Ensure reel completion cleanly awards crate gold and removes crate from spatial grid.
 - **Verification:** Tested in `hook_test.go` and integration testkit.
 
@@ -83,13 +83,13 @@ flowchart TD
 - [x] Calibrated reload timers to 2.0s base (matching server `CannonReloadCooldownSec`).
 - **Verification:** Tested component rendering, tool switching, and cooldown bar percentages.
 
-### C2.2: Dynamic Dual-Mode Reticle (360° Cannon Arc vs 35m Crate Snap)
+### C2.2: Dynamic Dual-Mode Reticle (360° Cannon Arc vs 70m Crate Snap)
 - [x] Upgraded `AimReticle.ts`:
   - In `cannon` mode: Render the 360° omnidirectional aim reticle with valid arc coloring.
   - In `hook` mode:
-    - Render a $35\,\text{m}$ circular range ring on the water around the ship.
-    - Perform proximity test against nearby crates. If cursor hovers within $8\,\text{m}$ of a crate inside the $35\,\text{m}$ range, snap a bright golden lock-on target ring over that crate.
-- **Verification:** Unit tests in `aim_reticle.test.ts` verifying reticle state transitions between Cannon and Hook modes.
+    - Render a $70\,\text{m}$ circular range ring on the water around the ship.
+    - Perform proximity test against nearby crates. If cursor hovers within $8\,\text{m}$ of a crate inside the $70\,\text{m}$ range, snap a bright golden lock-on target ring over that crate.
+- **Verification:** Unit tests in `aim_reticle.test.ts` verifying reticle state transitions between Cannon and Hook modes with 70m range.
 
 ---
 
@@ -121,7 +121,7 @@ flowchart TD
 - [x] Reel & Zip-Back Animation:
   - Snag Line: 3D line geometry from ship midships $(0, 2, 0)$ to grapnel.
   - On Crate Hit: Crate rapidly slides into ship hull over $0.3\,\text{s}$.
-  - On Miss: Grapnel reaches target distance (max 35m), spawns plunge puff, and zips back to ship over $0.25\,\text{s}$.
+  - On Miss: Grapnel reaches target distance (max 70m), spawns plunge puff, and zips back to ship over $0.25\,\text{s}$.
 - **Verification:** Unit test in `combat_fx.test.ts` verifying grapnel geometry construction, rope interpolation, and disposal.
 
 ---

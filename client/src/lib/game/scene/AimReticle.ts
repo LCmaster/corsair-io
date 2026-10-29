@@ -9,7 +9,7 @@ export class AimReticle {
 	private readonly ringMat: THREE.MeshBasicMaterial;
 	private readonly coreMat: THREE.MeshBasicMaterial;
 
-	// 35m Salvage Hook Range Perimeter Ring
+	// 70m Salvage Hook Range Perimeter Ring
 	private readonly hookRangeMesh: THREE.Mesh;
 	private readonly hookRangeMat: THREE.MeshBasicMaterial;
 
@@ -48,8 +48,8 @@ export class AimReticle {
 		this.coreMesh = new THREE.Mesh(coreGeo, this.coreMat);
 		this.reticleGroup.add(this.coreMesh);
 
-		// 3. Salvage Hook 35m Range Perimeter Ring (Centered on ship in Hook mode)
-		const rangeGeo = new THREE.RingGeometry(34.6, 35.0, 64);
+		// 3. Salvage Hook 70m Range Perimeter Ring (Centered on ship in Hook mode)
+		const rangeGeo = new THREE.RingGeometry(69.4, 70.0, 64);
 		rangeGeo.rotateX(-Math.PI / 2);
 		this.hookRangeMat = new THREE.MeshBasicMaterial({
 			color: 0x00e5ff,
