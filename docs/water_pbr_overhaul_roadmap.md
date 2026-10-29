@@ -57,3 +57,4 @@ From the reference screenshots (`media_1793249214539_964364bb.jpg`, `media_17932
 - Run `npm --prefix client run check` for 0 TypeScript errors.
 - Run server tests (`cd server; go test ./...`).
 - Update visual documentation in `docs/`.
+

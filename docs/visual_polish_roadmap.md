@@ -63,3 +63,4 @@
   - Concentric 2-tier billboard sprite cloud formation (`THREE.Sprite`).
   - Wind rotation drift around Y axis.
   - Tests updated and passing.
+
