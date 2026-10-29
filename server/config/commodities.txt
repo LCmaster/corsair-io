@@ -1,0 +1,100 @@
+Sugar
+Coffee
+Cocoa
+Tobacco
+Corn
+Rice
+Wheat
+Salt
+Dried Fish
+Salt Beef
+Fruit
+Coconut
+Spices
+Vanilla
+Honey
+Rum
+Fine Rum
+Brandy
+Wine
+Ale
+Molasses
+Water
+Coconut Milk
+Timber
+Oak Planks
+Pine Logs
+Iron Ore
+Copper Ore
+Coal
+Stone
+Clay
+Limestone
+Sand
+Hemp
+Cotton
+Flax
+Tar
+Pitch
+Leather
+Charcoal
+Iron
+Copper
+Bronze
+Silver Ore
+Gold Ore
+Gold Bar
+Silver Bar
+Pearls
+Amber
+Jade
+Diamonds
+Rubies
+Sapphires
+Emeralds
+Obsidian
+Cotton Cloth
+Silk
+Linen
+Wool
+Dyed Cloth
+Boots
+Sailcloth
+Rope
+Nets
+Carpets
+Nails
+Anchor
+Barrels
+Bottles
+Pots
+Compass
+Spyglass
+Repair Kit
+Fishing Rod
+Lantern
+Ivory
+Feathers
+Hides
+Perfume
+Incense
+Porcelain
+Jewelry
+Relics
+Maps
+Books
+Weapons
+Stolen Gems
+Forged Papers
+Smuggled Tobacco
+Black Rum
+Stolen Art
+Firearms
+Pirate Flags
+Cargo Papers
+Cursed Relic
+Monster Scales
+Serpent Oil
+Wreckage
+Old Coins
+Magic Pearl

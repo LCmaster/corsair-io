@@ -91,3 +91,4 @@ func parseIslandNames(content string) []string {
 	}
 	return names
 }
+
