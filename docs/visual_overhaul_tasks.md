@@ -39,19 +39,19 @@
 
 ## Phase V2: Caribbean Ocean Translucency & Seabed Bathymetry
 
-- [ ] **V2.1 (Red): Seabed & Bathymetry Math Tests** (`client/src/lib/game/scene/seabed.test.ts`)
+- [x] **V2.1 (Red): Seabed & Bathymetry Math Tests** (`client/src/lib/game/scene/seabed.test.ts`)
   - Test optical depth color gradient interpolation.
   - Test seabed plane vertex height offset calculation around islands.
-- [ ] **V2.2 (Green): Translucent Water Shader with Depth Absorption** (`client/src/lib/game/scene/Ocean.ts`)
+- [x] **V2.2 (Green): Translucent Water Shader with Depth Absorption** (`client/src/lib/game/scene/Ocean.ts`)
   - Fragment shader optical absorption: crystalline turquoise (`#80deea`) shallows to deep royal navy (`#0d47a1`).
   - Wave normal perturbation for sparkling sun specular glints.
-- [ ] **V2.3: Procedural Seabed Floor Mesh** (`client/src/lib/game/scene/SeabedMesh.ts`)
+- [x] **V2.3: Procedural Seabed Floor Mesh** (`client/src/lib/game/scene/SeabedMesh.ts`)
   - Seabed ground plane at $Y = -6.0$ with undulating sandbanks.
   - Sand ripple texture with animated caustics synchronized with wave time.
-- [ ] **V2.4: Coral Reefs & Marine Flora Instancing**
+- [x] **V2.4: Coral Reefs & Marine Flora Instancing** (`client/src/lib/game/scene/CoralReefs.ts`)
   - Instanced coral heads and sea flora in island shallows (`THREE.InstancedMesh`).
   - Ship contact shadow projection onto shallow seabed.
-- [ ] **Commit V2:** `feat(graphics): translucent caribbean water, procedural seabed, coral reefs, and sun glint`
+- [x] **Commit V2:** `feat(graphics): translucent caribbean water, procedural seabed, coral reefs, and sun glint`
 
 ---
 

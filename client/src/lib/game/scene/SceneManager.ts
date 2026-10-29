@@ -6,6 +6,8 @@ import { IslandMesh } from './IslandMesh';
 import { SandbarMesh } from './SandbarMesh';
 import { AimReticle } from './AimReticle';
 import { SkyDome } from './SkyDome';
+import { SeabedMesh } from './SeabedMesh';
+import { CoralReefs } from './CoralReefs';
 import { CameraController, type CameraMode } from './CameraController';
 import { worldToScene, sceneToWorld } from './coords';
 import type { EntityStore } from '../entity_store';
@@ -27,6 +29,8 @@ export class SceneManager {
 	private readonly camera: THREE.PerspectiveCamera;
 	private readonly cameraController: CameraController;
 	private readonly skyDome: SkyDome;
+	private readonly seabed: SeabedMesh;
+	private readonly coralReefs: CoralReefs;
 
 	private readonly ocean: Ocean;
 	private readonly buoyPerimeter: BuoyPerimeter;
@@ -107,7 +111,13 @@ export class SceneManager {
 		sun.shadow.bias = -0.0005;
 		this.scene.add(sun);
 
-		// 6. Ocean & Perimeter Buoys
+		// 6. Ocean, Seabed, Corals & Perimeter Buoys
+		this.seabed = new SeabedMesh(6000, 100);
+		this.scene.add(this.seabed.mesh);
+
+		this.coralReefs = new CoralReefs();
+		this.scene.add(this.coralReefs.group);
+
 		this.ocean = new Ocean(6000, 150);
 		this.scene.add(this.ocean.mesh);
 
@@ -168,6 +178,7 @@ export class SceneManager {
 			terrainList.push({ x: sandbar.x, z: sandbar.z, radius: sandbar.radius });
 		}
 		this.ocean.setTerrain(terrainList);
+		this.coralReefs.setTerrain(terrainList);
 	}
 
 	getCameraRay(normalizedX: number, normalizedY: number): Ray3D {
@@ -312,9 +323,10 @@ export class SceneManager {
 		const lookTargetY = this.cameraController.getMode() === 'chase' ? shipY + 2.5 : shipY + 4;
 		this.camera.lookAt(targetScene.x, lookTargetY, targetScene.z);
 
-		// Update sky dome and infinite ocean around camera position
+		// Update sky dome, infinite ocean and seabed around camera position
 		this.skyDome.update(camX, camY, camZ, elapsed);
 		this.ocean.update(elapsed, camX, camZ);
+		this.seabed.update(camX, camZ, elapsed);
 
 		// 4. Update Remote Ships
 		const activeRemoteIds = new Set<number>();
@@ -407,6 +419,8 @@ export class SceneManager {
 			cancelAnimationFrame(this.animFrameId);
 		}
 		this.skyDome.dispose();
+		this.seabed.dispose();
+		this.coralReefs.dispose();
 		this.aimReticle.dispose();
 		this.ocean.dispose();
 		this.buoyPerimeter.dispose();
