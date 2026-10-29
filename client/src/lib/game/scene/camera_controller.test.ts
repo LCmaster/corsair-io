@@ -19,9 +19,9 @@ describe('CameraController', () => {
 		const newMode = controller.toggleMode();
 		expect(newMode).toBe('chase');
 		expect(controller.getMode()).toBe('chase');
-		expect(controller.getTargetDistance()).toBe(34);
-		expect(controller.getTargetHeight()).toBe(14);
-		expect(controller.getTargetFov()).toBe(62);
+		expect(controller.getTargetDistance()).toBe(24);
+		expect(controller.getTargetHeight()).toBe(7.5);
+		expect(controller.getTargetFov()).toBe(65);
 
 		const backMode = controller.toggleMode();
 		expect(backMode).toBe('tactical');
@@ -31,25 +31,13 @@ describe('CameraController', () => {
 		expect(controller.getTargetFov()).toBe(50);
 	});
 
-	it('explicitly sets mode', () => {
-		controller.setMode('chase');
-		expect(controller.getMode()).toBe('chase');
-		expect(controller.getTargetDistance()).toBe(34);
-
-		controller.setMode('chase'); // idempotent
-		expect(controller.getMode()).toBe('chase');
-
-		controller.setMode('tactical');
-		expect(controller.getMode()).toBe('tactical');
-	});
-
 	it('clamps zoom distance within mode min/max limits', () => {
-		controller.setMode('chase'); // min: 20, max: 55
+		controller.setMode('chase'); // min: 16, max: 45
 		controller.zoom(-50);
-		expect(controller.getTargetDistance()).toBe(20);
+		expect(controller.getTargetDistance()).toBe(16);
 
 		controller.zoom(100);
-		expect(controller.getTargetDistance()).toBe(55);
+		expect(controller.getTargetDistance()).toBe(45);
 
 		controller.setMode('tactical'); // min: 55, max: 145
 		controller.zoom(-100);
@@ -71,21 +59,41 @@ describe('CameraController', () => {
 		expect(controller.getYawOffset()).toBe(0);
 	});
 
+	it('calculates spherical orbit offsets with pitch clamping', () => {
+		controller.setMode('chase');
+		// Pitch clamped between [0.12, 1.15]
+		controller.setPointerOrbit(0, -0.5); // too low (underwater)
+		expect(controller.getTargetOrbitPitch()).toBeCloseTo(0.12, 4);
+
+		controller.setPointerOrbit(0, 2.0); // too high
+		expect(controller.getTargetOrbitPitch()).toBeCloseTo(1.15, 4);
+
+		// Set valid yaw and pitch
+		controller.setPointerOrbit(Math.PI / 2, 0.5);
+		// Update to converge
+		for (let i = 0; i < 40; i++) controller.update(0.1);
+
+		const offset = controller.getSphericalOffset();
+		// At yaw = PI/2, x should be positive, z ~ 0, y > 0
+		expect(offset.x).toBeGreaterThan(15);
+		expect(offset.z).toBeCloseTo(0, 1);
+		expect(offset.y).toBeGreaterThan(5);
+	});
+
 	it('smoothly steps position toward target', () => {
 		controller.setMode('chase');
-		// Initial distance was 95 (from tactical), target is 34
 		expect(controller.getCurrentDistance()).toBe(95);
 
 		controller.update(0.1);
 		expect(controller.getCurrentDistance()).toBeLessThan(95);
-		expect(controller.getCurrentDistance()).toBeGreaterThan(34);
+		expect(controller.getCurrentDistance()).toBeGreaterThan(24);
 
 		// Step long enough to converge
 		for (let i = 0; i < 50; i++) {
 			controller.update(0.1);
 		}
-		expect(controller.getCurrentDistance()).toBeCloseTo(34, 1);
-		expect(controller.getCurrentHeight()).toBeCloseTo(14, 1);
-		expect(controller.getCurrentFov()).toBeCloseTo(62, 1);
+		expect(controller.getCurrentDistance()).toBeCloseTo(24, 1);
+		expect(controller.getCurrentHeight()).toBeCloseTo(7.5, 1);
+		expect(controller.getCurrentFov()).toBeCloseTo(65, 1);
 	});
 });

@@ -221,6 +221,10 @@ export class SceneManager {
 		this.cameraController.addOrbitYaw(deltaYaw);
 	}
 
+	setPointerOrbit(yaw: number, pitch: number): void {
+		this.cameraController.setPointerOrbit(yaw, pitch);
+	}
+
 	resetCameraOrbit(): void {
 		this.cameraController.resetOrbit();
 	}
@@ -310,18 +314,37 @@ export class SceneManager {
 
 		// 3. Update Camera follow
 		const targetScene = worldToScene(targetX, targetZ);
-		const camAngle = -targetHeading + this.cameraController.getYawOffset();
-		const camDistance = this.cameraController.getCurrentDistance();
-		const camHeight = this.cameraController.getCurrentHeight();
 		const shipY = this.selfShipMesh.group.position.y;
+		let camX = 0;
+		let camY = 0;
+		let camZ = 0;
 
-		const camX = targetScene.x + Math.sin(camAngle) * camDistance;
-		const camZ = targetScene.z + Math.cos(camAngle) * camDistance;
-		const camY = shipY + camHeight;
+		if (this.cameraController.getMode() === 'chase') {
+			// Orbital Third-Person Camera: ship deck is central pivot, camera revolves around it
+			const pivotX = targetScene.x;
+			const pivotY = shipY + 2.5;
+			const pivotZ = targetScene.z;
 
-		this.camera.position.set(camX, camY, camZ);
-		const lookTargetY = this.cameraController.getMode() === 'chase' ? shipY + 2.5 : shipY + 4;
-		this.camera.lookAt(targetScene.x, lookTargetY, targetScene.z);
+			const offset = this.cameraController.getSphericalOffset();
+			camX = pivotX + offset.x;
+			camY = pivotY + offset.y;
+			camZ = pivotZ + offset.z;
+
+			this.camera.position.set(camX, camY, camZ);
+			this.camera.lookAt(pivotX, pivotY, pivotZ);
+		} else {
+			// Tactical Mode: high overhead aerial overview following ship heading
+			const camAngle = -targetHeading + this.cameraController.getYawOffset();
+			const camDistance = this.cameraController.getCurrentDistance();
+			const camHeight = this.cameraController.getCurrentHeight();
+
+			camX = targetScene.x + Math.sin(camAngle) * camDistance;
+			camZ = targetScene.z + Math.cos(camAngle) * camDistance;
+			camY = shipY + camHeight;
+
+			this.camera.position.set(camX, camY, camZ);
+			this.camera.lookAt(targetScene.x, shipY + 4, targetScene.z);
+		}
 
 		// Update sky dome, infinite ocean and seabed around camera position
 		this.skyDome.update(camX, camY, camZ, elapsed);

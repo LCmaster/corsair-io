@@ -1,3 +1,5 @@
+import { interpolateAngle, normalizeAngle } from '../math';
+
 export type CameraMode = 'chase' | 'tactical';
 
 export interface CameraPreset {
@@ -11,12 +13,12 @@ export interface CameraPreset {
 
 export const CAMERA_PRESETS: Record<CameraMode, CameraPreset> = {
 	chase: {
-		distance: 34,
-		height: 14,
-		fov: 62,
-		minDistance: 20,
-		maxDistance: 55,
-		heightRatio: 14 / 34
+		distance: 24,
+		height: 7.5,
+		fov: 65,
+		minDistance: 16,
+		maxDistance: 45,
+		heightRatio: 7.5 / 24
 	},
 	tactical: {
 		distance: 95,
@@ -28,10 +30,13 @@ export const CAMERA_PRESETS: Record<CameraMode, CameraPreset> = {
 	}
 };
 
+const MIN_PITCH = 0.12; // ~7 degrees above water surface
+const MAX_PITCH = 1.15; // ~66 degrees steep look-down
+
 export class CameraController {
 	private mode: CameraMode = 'tactical';
 
-	// Interpolated current values
+	// Interpolated current distance, height, fov
 	private currentDistance: number;
 	private currentHeight: number;
 	private currentFov: number;
@@ -41,11 +46,18 @@ export class CameraController {
 	private targetHeight: number;
 	private targetFov: number;
 
-	// Orbit yaw offset around ship
+	// Mouse orbit offset for tactical mode
 	private yawOffset = 0;
 
-	// Smooth transition rate
+	// Pointer spherical orbit angles for chase mode (ship as central pivot)
+	private currentOrbitYaw = 0;
+	private targetOrbitYaw = 0;
+	private currentOrbitPitch = 0.35; // default ~20 deg
+	private targetOrbitPitch = 0.35;
+
+	// Smooth transition rates
 	private readonly transitionSpeed = 6.0;
+	private readonly orbitSpeed = 8.0;
 
 	constructor(initialMode: CameraMode = 'tactical') {
 		this.mode = initialMode;
@@ -84,10 +96,7 @@ export class CameraController {
 	}
 
 	addOrbitYaw(delta: number): void {
-		this.yawOffset += delta;
-		// Wrap within [-PI, PI]
-		while (this.yawOffset > Math.PI) this.yawOffset -= 2 * Math.PI;
-		while (this.yawOffset < -Math.PI) this.yawOffset += 2 * Math.PI;
+		this.yawOffset = normalizeAngle(this.yawOffset + delta);
 	}
 
 	resetOrbit(): void {
@@ -96,6 +105,44 @@ export class CameraController {
 
 	getYawOffset(): number {
 		return this.yawOffset;
+	}
+
+	setPointerOrbit(yaw: number, pitch: number): void {
+		this.targetOrbitYaw = normalizeAngle(yaw);
+		this.targetOrbitPitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, pitch));
+	}
+
+	getTargetOrbitYaw(): number {
+		return this.targetOrbitYaw;
+	}
+
+	getTargetOrbitPitch(): number {
+		return this.targetOrbitPitch;
+	}
+
+	getCurrentOrbitYaw(): number {
+		return this.currentOrbitYaw;
+	}
+
+	getCurrentOrbitPitch(): number {
+		return this.currentOrbitPitch;
+	}
+
+	/**
+	 * Computes the relative 3D offset from the ship's pivot center in spherical coordinates.
+	 */
+	getSphericalOffset(): { x: number; y: number; z: number } {
+		const r = this.currentDistance;
+		const cosPitch = Math.cos(this.currentOrbitPitch);
+		const sinPitch = Math.sin(this.currentOrbitPitch);
+		const sinYaw = Math.sin(this.currentOrbitYaw);
+		const cosYaw = Math.cos(this.currentOrbitYaw);
+
+		return {
+			x: r * cosPitch * sinYaw,
+			y: r * sinPitch,
+			z: r * cosPitch * cosYaw
+		};
 	}
 
 	getTargetDistance(): number {
@@ -127,6 +174,15 @@ export class CameraController {
 		this.currentDistance += (this.targetDistance - this.currentDistance) * factor;
 		this.currentHeight += (this.targetHeight - this.currentHeight) * factor;
 		this.currentFov += (this.targetFov - this.currentFov) * factor;
+
+		// Smooth spherical orbit interpolation
+		const orbitFactor = Math.min(1.0, dt * this.orbitSpeed);
+		this.currentOrbitYaw = interpolateAngle(
+			this.currentOrbitYaw,
+			this.targetOrbitYaw,
+			orbitFactor
+		);
+		this.currentOrbitPitch += (this.targetOrbitPitch - this.currentOrbitPitch) * orbitFactor;
 	}
 
 	private applyPreset(preset: CameraPreset): void {

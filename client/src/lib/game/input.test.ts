@@ -100,7 +100,7 @@ describe('InputController', () => {
 		expect(cmd1.aimPitchDist).toBeCloseTo(100);
 	});
 
-	it('resets inputs on blur / focus loss', () => {
+	it('resets inputs on full session reset', () => {
 		const controller = new InputController();
 		controller.handleKeyDown('KeyW');
 		controller.handleKeyDown('KeyD');
@@ -112,5 +112,27 @@ describe('InputController', () => {
 		expect(controller.getRudder()).toBe(0);
 		const cmd = controller.sampleCommand({ aimYaw: 0, aimPitchDist: 0 });
 		expect(cmd.flags).toBe(0);
+	});
+
+	it('releases held steering and action keys while preserving sail trim on window blur', () => {
+		const controller = new InputController();
+		// Captain sets Battle Sails (notch 3) and steers hard starboard while firing
+		controller.setSailNotch(3);
+		controller.handleKeyDown('KeyD');
+		controller.setFlag(InputFlag.FirePort, true);
+
+		expect(controller.getThrottle()).toBe(3);
+		expect(controller.getRudder()).toBe(-1);
+
+		// Window loses focus / alt-tab:
+		controller.releaseHeldKeys();
+
+		// Rudder centers and fire flag clears
+		expect(controller.getRudder()).toBe(0);
+		const cmd = controller.sampleCommand({ aimYaw: 0, aimPitchDist: 0 });
+		expect(cmd.flags).toBe(0);
+
+		// CRUCIAL: Sail notch is preserved so the ship continues at cruising speed!
+		expect(controller.getThrottle()).toBe(3);
 	});
 });

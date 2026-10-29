@@ -128,6 +128,18 @@ export class InputController {
 		}
 	}
 
+	/**
+	 * Releases momentary held keys (steering, actions) on window blur/alt-tab
+	 * while preserving the set sail notch (sail trim) so the ship keeps cruising.
+	 */
+	releaseHeldKeys(): void {
+		this.forwardKeyDown = false;
+		this.backwardKeyDown = false;
+		this.port = false;
+		this.starboard = false;
+		this.flags = 0;
+	}
+
 	reset(): void {
 		this.sailNotch = 0;
 		this.forwardKeyDown = false;
