@@ -26,12 +26,12 @@
 
 ## Bundle 2: Fixed Horizontal Orbit in Chase Camera
 
-- [ ] **Task 2.1 (Red): Camera Controller Unit Tests** (`client/src/lib/game/scene/camera_controller.test.ts`)
+- [x] **Task 2.1 (Red): Camera Controller Unit Tests** (`client/src/lib/game/scene/camera_controller.test.ts`)
   - Test that in Chase mode, `setPointerScreenPosition(normX, normY)` maintains a fixed pitch of $0.38\,\text{rad}$ ($\approx 22^\circ$) regardless of `normY`.
   - Test that horizontal orbit yaw $X$ continues to map $[-1, 1]$ smoothly to $[-\pi, \pi]$.
-- [ ] **Task 2.2 (Green): Implement Fixed Pitch in `CameraController.ts`**
+- [x] **Task 2.2 (Green): Implement Fixed Pitch in `CameraController.ts`**
   - Lock `currentOrbitPitch` and `targetOrbitPitch` to `FIXED_CHASE_PITCH = 0.38` in chase mode.
-- [ ] **Task 2.3: Bundle 2 Verification & Commit**
+- [x] **Task 2.3: Bundle 2 Verification & Commit**
   - Run `npm --prefix client test` and `npm --prefix client run check`.
   - Git commit: `feat(client): lock chase camera pitch to fixed elevation with pure horizontal orbit`.
 

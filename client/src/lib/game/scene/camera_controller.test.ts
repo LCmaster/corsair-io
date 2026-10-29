@@ -59,29 +59,30 @@ describe('CameraController', () => {
 		expect(controller.getYawOffset()).toBe(0);
 	});
 
-	it('reacts to pointer screen position left/right and up/down', () => {
+	it('reacts to pointer screen position horizontally while locking pitch in chase mode', () => {
 		controller.setMode('chase');
 
 		// Center of screen (normX = 0, normY = 0)
 		controller.setPointerScreenPosition(0, 0);
 		expect(controller.getPointerOffsetYaw()).toBeCloseTo(0);
-		expect(controller.getTargetOrbitPitch()).toBeGreaterThan(0.5);
+		expect(controller.getTargetOrbitPitch()).toBeCloseTo(0.38, 2);
 
 		// Mouse to the right (+1.0)
 		controller.setPointerScreenPosition(1.0, 0);
 		expect(controller.getPointerOffsetYaw()).toBeCloseTo(-Math.PI, 4);
+		expect(controller.getTargetOrbitPitch()).toBeCloseTo(0.38, 2);
 
 		// Mouse to the left (-1.0)
 		controller.setPointerScreenPosition(-1.0, 0);
 		expect(controller.getPointerOffsetYaw()).toBeCloseTo(Math.PI, 4);
+		expect(controller.getTargetOrbitPitch()).toBeCloseTo(0.38, 2);
 
-		// Mouse to top of screen (normY = +1.0)
+		// Vertical movements do not alter pitch in chase mode (pure horizontal orbit)
 		controller.setPointerScreenPosition(0, 1.0);
-		expect(controller.getTargetOrbitPitch()).toBeCloseTo(1.15, 3); // high pitch
+		expect(controller.getTargetOrbitPitch()).toBeCloseTo(0.38, 2);
 
-		// Mouse to bottom of screen (normY = -1.0)
 		controller.setPointerScreenPosition(0, -1.0);
-		expect(controller.getTargetOrbitPitch()).toBeCloseTo(0.12, 3); // low pitch above water
+		expect(controller.getTargetOrbitPitch()).toBeCloseTo(0.38, 2);
 	});
 
 	it('calculates spherical orbit offsets with pitch clamping', () => {

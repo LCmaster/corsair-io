@@ -32,6 +32,7 @@ export const CAMERA_PRESETS: Record<CameraMode, CameraPreset> = {
 
 const MIN_PITCH = 0.12; // ~7 degrees above water surface
 const MAX_PITCH = 1.15; // ~66 degrees steep look-down
+export const FIXED_CHASE_PITCH = 0.38; // ~21.8 degrees classic deck angle elevation for chase mode
 
 export class CameraController {
 	private mode: CameraMode = 'tactical';
@@ -72,6 +73,11 @@ export class CameraController {
 		this.targetDistance = preset.distance;
 		this.targetHeight = preset.height;
 		this.targetFov = preset.fov;
+
+		if (this.mode === 'chase') {
+			this.currentOrbitPitch = FIXED_CHASE_PITCH;
+			this.targetOrbitPitch = FIXED_CHASE_PITCH;
+		}
 	}
 
 	getMode(): CameraMode {
@@ -82,6 +88,10 @@ export class CameraController {
 		if (this.mode === newMode) return;
 		this.mode = newMode;
 		this.applyPreset(CAMERA_PRESETS[this.mode]);
+		if (newMode === 'chase') {
+			this.targetOrbitPitch = FIXED_CHASE_PITCH;
+			this.currentOrbitPitch = FIXED_CHASE_PITCH;
+		}
 	}
 
 	toggleMode(): CameraMode {
@@ -113,14 +123,18 @@ export class CameraController {
 	/**
 	 * Reacts directly to normalized pointer screen coordinates:
 	 * normX in [-1, +1]: mouse left/right -> revolves camera horizontally around ship pivot.
-	 * normY in [-1, +1]: mouse down/up -> revolves camera vertically between water level (7°) and top-down (66°).
+	 * In chase mode: pitch is locked to FIXED_CHASE_PITCH (~22°) so looking ahead/behind orbits purely horizontally.
 	 */
 	setPointerScreenPosition(normX: number, normY: number): void {
 		this.pointerOffsetYaw = normX === 0 ? 0 : -normX * Math.PI;
 
-		// Map normalized Y [-1, 1] to clamped pitch [MIN_PITCH, MAX_PITCH]
-		const t = Math.max(0, Math.min(1, (normY + 1.0) * 0.5));
-		this.targetOrbitPitch = MIN_PITCH + t * (MAX_PITCH - MIN_PITCH);
+		if (this.mode === 'chase') {
+			this.targetOrbitPitch = FIXED_CHASE_PITCH;
+		} else {
+			// Map normalized Y [-1, 1] to clamped pitch [MIN_PITCH, MAX_PITCH]
+			const t = Math.max(0, Math.min(1, (normY + 1.0) * 0.5));
+			this.targetOrbitPitch = MIN_PITCH + t * (MAX_PITCH - MIN_PITCH);
+		}
 	}
 
 	getPointerOffsetYaw(): number {
