@@ -46,6 +46,30 @@ describe('SloopMesh', () => {
 		expect(sloop.getSailOpacity()).toBeCloseTo(1.0);
 	});
 
+	it('smoothly interpolates ship opacity when docked in safe harbor', () => {
+		const sloop = new SloopMesh(true);
+		expect(sloop.getShipOpacity()).toBeCloseTo(1.0);
+		expect(sloop.isShipDocked()).toBe(false);
+
+		// Dock ship: target opacity becomes 0.65
+		sloop.setDocked(true);
+		expect(sloop.isShipDocked()).toBe(true);
+
+		// Step delta-time by 0.1s: opacity decreases towards 0.65
+		sloop.updateDockedOpacity(0.1);
+		expect(sloop.getShipOpacity()).toBeLessThan(1.0);
+		expect(sloop.getShipOpacity()).toBeGreaterThan(0.65);
+
+		// Step delta-time to completion (0.5s total)
+		sloop.updateDockedOpacity(0.5);
+		expect(sloop.getShipOpacity()).toBeCloseTo(0.65, 2);
+
+		// Undock ship: target opacity returns to 1.0
+		sloop.setDocked(false);
+		sloop.updateDockedOpacity(0.5);
+		expect(sloop.getShipOpacity()).toBeCloseTo(1.0, 2);
+	});
+
 	it('disposes all geometries and materials cleanly', () => {
 		const sloop = new SloopMesh(true);
 		expect(() => sloop.dispose()).not.toThrow();

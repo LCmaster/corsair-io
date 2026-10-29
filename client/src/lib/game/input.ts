@@ -41,9 +41,31 @@ export class InputController {
 	private starboard = false;
 	private flags = 0;
 	private currentSpeed = 0;
+	private isMoored = false;
 
 	setCurrentSpeed(speed: number): void {
 		this.currentSpeed = Math.max(0, speed);
+	}
+
+	setMoored(moored: boolean): void {
+		this.isMoored = moored;
+		if (moored) {
+			this.sailNotch = 0;
+		}
+	}
+
+	isShipMoored(): boolean {
+		return this.isMoored;
+	}
+
+	furlSails(): void {
+		this.sailNotch = 0;
+	}
+
+	castOff(): void {
+		this.isMoored = false;
+		this.sailNotch = 1;
+		this.flags |= InputFlag.ToggleDock;
 	}
 
 	handleKeyDown(code: string): void {
@@ -52,7 +74,10 @@ export class InputController {
 			case 'ArrowUp':
 				if (!this.forwardKeyDown) {
 					this.forwardKeyDown = true;
-					if (this.sailNotch < 5) {
+					if (this.isMoored) {
+						// Casting off by raising sails
+						this.castOff();
+					} else if (this.sailNotch < 5) {
 						this.sailNotch++;
 					}
 				}
@@ -76,6 +101,11 @@ export class InputController {
 				break;
 			case 'KeyE':
 				this.flags |= InputFlag.ToggleDock;
+				if (this.isMoored) {
+					this.isMoored = false;
+				} else {
+					this.furlSails();
+				}
 				break;
 		}
 	}
@@ -102,6 +132,9 @@ export class InputController {
 	}
 
 	getThrottle(): number {
+		if (this.isMoored) {
+			return 0;
+		}
 		return this.sailNotch;
 	}
 
@@ -111,6 +144,9 @@ export class InputController {
 
 	setSailNotch(notch: number): void {
 		this.sailNotch = Math.max(0, Math.min(5, notch));
+		if (this.isMoored && this.sailNotch > 0) {
+			this.isMoored = false;
+		}
 	}
 
 	getRudder(): number {
@@ -155,6 +191,11 @@ export class InputController {
 
 	requestToggleDock(): void {
 		this.flags |= InputFlag.ToggleDock;
+		if (this.isMoored) {
+			this.isMoored = false;
+		} else {
+			this.furlSails();
+		}
 	}
 
 	sampleCommand(aim: AimState): SampledCommand {

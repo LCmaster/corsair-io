@@ -446,6 +446,11 @@ export class SceneManager {
 			this.camera.updateProjectionMatrix();
 		}
 
+		// Update self ship safe harbor docked opacity
+		const isSelfDocked = this.entityStore.isSelfDocked();
+		this.selfShipMesh.setDocked(isSelfDocked);
+		this.selfShipMesh.updateDockedOpacity(dt);
+
 		// Update sky dome, infinite ocean and seabed around camera position
 		this.skyDome.update(camX, camY, camZ, elapsed);
 		this.ocean.update(elapsed, camX, camZ);
@@ -468,6 +473,10 @@ export class SceneManager {
 					this.remoteShipMeshes.set(shipPose.id, mesh);
 				}
 				mesh.updatePose(shipPose.x, shipPose.z, shipPose.heading, elapsed);
+				const remoteShipData = this.entityStore.getShips().get(shipPose.id);
+				const isRemoteDocked = ((remoteShipData?.flags ?? 0) & 0x01) !== 0;
+				mesh.setDocked(isRemoteDocked);
+				mesh.updateDockedOpacity(dt);
 				mesh.billboard.update(`Ship #${shipPose.id}`, 200, 200, 1);
 			}
 		}

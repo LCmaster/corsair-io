@@ -154,17 +154,18 @@ func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
 			if entity, ok := m.simManager.World().GetEntity(c.shipId); ok && entity.Type() == sim.EntityShip {
 				ship := entity.(*sim.ShipEntity)
 				input := msg.(*protocol.CmdInputPayload)
-				ship.SetThrottle(input.Throttle)
-				ship.SetRudder(input.Rudder)
-				if input.Flags&0x01 != 0 || input.Flags&0x02 != 0 {
-					_, _ = sim.FireBroadside(m.simManager.World(), ship, input.AimYaw, input.AimPitchDist)
-				}
 				if input.Flags&protocol.InputFlagToggleDock != 0 {
 					_, _ = sim.ToggleDock(m.simManager.World(), ship)
-				} else if ship.IsDocked() && input.Throttle > 0 {
-					// Hoisting sails while moored automatically casts off / undocks
-					ship.SetDocked(false, 0)
+				}
+				if ship.IsDocked() {
+					ship.SetThrottle(0)
+					ship.SetRudder(0)
+				} else {
 					ship.SetThrottle(input.Throttle)
+					ship.SetRudder(input.Rudder)
+				}
+				if input.Flags&0x01 != 0 || input.Flags&0x02 != 0 {
+					_, _ = sim.FireBroadside(m.simManager.World(), ship, input.AimYaw, input.AimPitchDist)
 				}
 				if input.Flags&0x04 != 0 {
 					hooked := false

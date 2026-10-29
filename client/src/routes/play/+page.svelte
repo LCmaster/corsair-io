@@ -5,7 +5,7 @@
 	import { SceneManager } from '$lib/game/scene/SceneManager';
 	import { calculateAimFromRay } from '$lib/game/aim';
 	import { checkBroadsideArc } from '$lib/game/aim_arc';
-	import { encodeCmdAuth, encodeCmdInput } from '$lib/network/messages';
+	import { encodeCmdAuth, encodeCmdInput, ShipFlag } from '$lib/network/messages';
 	import { decodeServerMessage } from '$lib/network/decoders';
 
 	import Speedometer from '$lib/components/game/Speedometer.svelte';
@@ -59,12 +59,36 @@
 	}
 
 	// Safe Harbor Docking State & Reactive Proximity
-	let isDocked = $derived(entityStore.isSelfDocked());
-	let inCombat = $derived(entityStore.isSelfInCombat());
+	let selfFlags = $state(0);
+	let isDocked = $derived((selfFlags & ShipFlag.Docked) !== 0);
+	let inCombat = $derived((selfFlags & ShipFlag.InCombat) !== 0);
 	let nearbyIsland = $derived(entityStore.getNearbyDockableIsland(selfPos.x, selfPos.z));
 
+	// Anchor Drop Channeling State (3.0s countdown)
+	let dockingChannelRemaining = $state(0);
+	let isChannelingDock = $derived(dockingChannelRemaining > 0);
+
+	// Combat Lockout Countdown (10.0s to 0.0s)
+	let combatLockoutRemaining = $state(0);
+
 	function handleToggleDock() {
-		inputController.requestToggleDock();
+		if (isDocked) {
+			// Already moored: instant cast off
+			dockingChannelRemaining = 0;
+			inputController.requestToggleDock();
+		} else if (inCombat || combatLockoutRemaining > 0) {
+			// Cannot dock during combat lockout
+			return;
+		} else if (nearbyIsland) {
+			if (isChannelingDock) {
+				// Cancel ongoing channel
+				dockingChannelRemaining = 0;
+			} else {
+				// Start 3.0s dropping anchor countdown
+				dockingChannelRemaining = 3.0;
+				inputController.furlSails();
+			}
+		}
 	}
 
 	onMount(() => {
@@ -163,6 +187,8 @@
 						selfSpeed = msg.selfState.speed;
 						selfHeading = msg.selfState.yaw;
 						selfPos = { x: msg.selfState.x, z: msg.selfState.z };
+						selfFlags = msg.selfState.flags ?? 0;
+						inputController.setMoored((selfFlags & ShipFlag.Docked) !== 0);
 					}
 				}
 			};
@@ -224,6 +250,30 @@
 				} else if (activeTool === 'hook' && hookCooldownMs <= 0) {
 					triggerHook();
 				}
+			}
+
+			// Manage anchor-drop channeling countdown (decrements 0.05s every 50ms tick)
+			if (dockingChannelRemaining > 0) {
+				dockingChannelRemaining = Math.max(0, dockingChannelRemaining - 0.05);
+				// Abort channel if sails hoisted, steered, moved out of range, or combat entered
+				if (
+					inputController.getThrottle() > 0 ||
+					!nearbyIsland ||
+					inCombat ||
+					combatLockoutRemaining > 0
+				) {
+					dockingChannelRemaining = 0;
+				} else if (dockingChannelRemaining <= 0.001) {
+					dockingChannelRemaining = 0;
+					inputController.requestToggleDock();
+				}
+			}
+
+			// Manage combat lockout countdown
+			if (inCombat) {
+				combatLockoutRemaining = 10.0;
+			} else if (combatLockoutRemaining > 0) {
+				combatLockoutRemaining = Math.max(0, combatLockoutRemaining - 0.05);
 			}
 
 			const cmd = inputController.sampleCommand(aim);
@@ -309,6 +359,11 @@
 
 		if (chartToggle.handleKeyDown(e.code, e.repeat)) {
 			chartOpen = chartToggle.isOpen;
+			return;
+		}
+
+		if (e.code === 'KeyE') {
+			handleToggleDock();
 			return;
 		}
 
@@ -644,6 +699,8 @@
 			island={nearbyIsland}
 			{isDocked}
 			{inCombat}
+			combatLockoutSec={combatLockoutRemaining}
+			channelRemaining={dockingChannelRemaining}
 			onToggleDock={handleToggleDock}
 		/>
 

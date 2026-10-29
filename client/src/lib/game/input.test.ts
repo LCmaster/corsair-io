@@ -174,4 +174,35 @@ describe('InputController', () => {
 		const cmd4 = controller.sampleCommand({ aimYaw: 0, aimPitchDist: 100 });
 		expect(cmd4.flags & InputFlag.ToggleDock).toBe(0);
 	});
+
+	it('furls sails on docking and prevents throttle while moored until cast off', () => {
+		const controller = new InputController();
+
+		// Sail up to notch 3
+		controller.handleKeyDown('KeyW');
+		controller.handleKeyUp('KeyW');
+		controller.handleKeyDown('KeyW');
+		controller.handleKeyUp('KeyW');
+		controller.handleKeyDown('KeyW');
+		controller.handleKeyUp('KeyW');
+		expect(controller.getThrottle()).toBe(3);
+
+		// Docking initiated: furl sails
+		controller.furlSails();
+		expect(controller.getThrottle()).toBe(0);
+
+		// Vessel becomes moored
+		controller.setMoored(true);
+		expect(controller.isShipMoored()).toBe(true);
+		expect(controller.getThrottle()).toBe(0);
+
+		// Forward key while moored triggers castOff (sets notch 1 and ToggleDock flag)
+		controller.handleKeyDown('KeyW');
+		expect(controller.isShipMoored()).toBe(false);
+		expect(controller.getThrottle()).toBe(1);
+
+		const cmd = controller.sampleCommand({ aimYaw: 0, aimPitchDist: 100 });
+		expect(cmd.flags & InputFlag.ToggleDock).toBe(InputFlag.ToggleDock);
+		expect(cmd.throttle).toBe(1);
+	});
 });

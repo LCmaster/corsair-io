@@ -74,6 +74,10 @@ export class SloopMesh {
 	public readonly billboard: ShipBillboard;
 	private readonly hull: THREE.Group;
 	private readonly sailMaterial: THREE.MeshStandardMaterial;
+	private isDocked = false;
+	private currentShipOpacity = 1.0;
+	private chaseSailOpacity = 1.0;
+	private readonly shipMaterials: (THREE.Material & { opacity: number; transparent: boolean })[] = [];
 
 	constructor(isSelf = false) {
 		this.group = new THREE.Group();
@@ -84,28 +88,40 @@ export class SloopMesh {
 		this.group.add(this.bowSpray.group);
 		this.group.add(this.billboard.sprite);
 
-		// Common Materials
+		// Common Materials with Dynamic Transparency for Safe Harbor Protection
 		const oakWoodMat = new THREE.MeshStandardMaterial({
 			color: isSelf ? 0x2e7d32 : 0x5d4037, // Greenish trim for player, rich weathered oak for others
 			roughness: 0.75,
-			metalness: 0.1
+			metalness: 0.1,
+			transparent: true,
+			opacity: 1.0,
+			depthWrite: true
 		});
 
 		const darkTrimMat = new THREE.MeshStandardMaterial({
 			color: 0x3e2723, // Dark charred timber
-			roughness: 0.85
+			roughness: 0.85,
+			transparent: true,
+			opacity: 1.0,
+			depthWrite: true
 		});
 
 		const ironMat = new THREE.MeshStandardMaterial({
 			color: 0x212121, // Black cast iron
 			roughness: 0.5,
-			metalness: 0.8
+			metalness: 0.8,
+			transparent: true,
+			opacity: 1.0,
+			depthWrite: true
 		});
 
 		const brassMat = new THREE.MeshStandardMaterial({
 			color: 0xd4af37, // Burnished brass
 			roughness: 0.35,
-			metalness: 0.85
+			metalness: 0.85,
+			transparent: true,
+			opacity: 1.0,
+			depthWrite: true
 		});
 
 		// 1. Procedural Tapered Wooden Hull
@@ -257,7 +273,9 @@ export class SloopMesh {
 
 		const lineMat = new THREE.LineBasicMaterial({
 			color: 0x1a120b,
-			linewidth: 1
+			linewidth: 1,
+			transparent: true,
+			opacity: 1.0
 		});
 
 		const linePoints: THREE.Vector3[] = [
@@ -279,6 +297,44 @@ export class SloopMesh {
 		const rigging = new THREE.LineSegments(lineGeo, lineMat);
 		riggingGroup.add(rigging);
 		this.group.add(riggingGroup);
+
+		this.shipMaterials.push(
+			oakWoodMat,
+			darkTrimMat,
+			ironMat,
+			brassMat,
+			this.sailMaterial,
+			lineMat
+		);
+	}
+
+	setDocked(isDocked: boolean): void {
+		this.isDocked = isDocked;
+	}
+
+	isShipDocked(): boolean {
+		return this.isDocked;
+	}
+
+	getShipOpacity(): number {
+		return this.currentShipOpacity;
+	}
+
+	updateDockedOpacity(dt: number): void {
+		const targetOpacity = this.isDocked ? 0.65 : 1.0;
+		if (Math.abs(this.currentShipOpacity - targetOpacity) > 0.005) {
+			const step = 2.0 * dt; // Fade transition takes ~0.35s - 0.5s
+			if (this.currentShipOpacity < targetOpacity) {
+				this.currentShipOpacity = Math.min(targetOpacity, this.currentShipOpacity + step);
+			} else {
+				this.currentShipOpacity = Math.max(targetOpacity, this.currentShipOpacity - step);
+			}
+
+			for (const mat of this.shipMaterials) {
+				mat.opacity = this.currentShipOpacity;
+			}
+			this.sailMaterial.opacity = Math.min(this.chaseSailOpacity, this.currentShipOpacity);
+		}
 	}
 
 	updatePose(
@@ -325,8 +381,10 @@ export class SloopMesh {
 
 	setSailOpacity(opacity: number): void {
 		const clamped = Math.max(0.1, Math.min(1.0, opacity));
-		if (Math.abs(this.sailMaterial.opacity - clamped) > 0.005) {
-			this.sailMaterial.opacity = clamped;
+		this.chaseSailOpacity = clamped;
+		const effective = Math.min(clamped, this.currentShipOpacity);
+		if (Math.abs(this.sailMaterial.opacity - effective) > 0.005) {
+			this.sailMaterial.opacity = effective;
 		}
 	}
 
