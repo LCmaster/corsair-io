@@ -102,13 +102,13 @@ func TestGeneratedTerrainAvoidsSpawnZone(t *testing.T) {
 	}
 }
 
-func TestVoronoiArchipelagoDistribution(t *testing.T) {
+func TestTectonicArchipelagoDistribution(t *testing.T) {
 	for seed := int64(0); seed < 1000; seed++ {
 		s := config.Generate(seed)
 
-		// Assert island count is predetermined 6 to 7
-		if len(s.Islands) < 6 || len(s.Islands) > 7 {
-			t.Fatalf("seed %d: expected 6 to 7 islands, got %d", seed, len(s.Islands))
+		// Assert island count is 7 (4 Outer + 2 Inner + 1 Lone Outpost)
+		if len(s.Islands) != 7 {
+			t.Fatalf("seed %d: expected 7 islands, got %d", seed, len(s.Islands))
 		}
 
 		// Assert strictly unique island names

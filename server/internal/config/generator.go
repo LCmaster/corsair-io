@@ -43,7 +43,7 @@ func ApplyOverrides(s *Session, o Overrides) ValidationResult {
 	return Validate(s)
 }
 
-// Generate procedurally creates a valid Session configuration from a random seed using Voronoi sectoring.
+// Generate procedurally creates a valid Session configuration from a random seed using tectonic island arc generation.
 func Generate(seed int64) *Session {
 	rng := rand.New(rand.NewPCG(uint64(seed), uint64(seed>>32)^0xDEADBEEF))
 
@@ -52,7 +52,7 @@ func Generate(seed int64) *Session {
 
 	commodities := GetCommodities()
 
-	islands, sandbars := GenerateVoronoiSectors(rng, worldSize, spawnMargin)
+	islands, sandbars := GenerateTectonicArchipelago(rng, worldSize, spawnMargin)
 
 	session := &Session{
 		WorldSize:           worldSize,

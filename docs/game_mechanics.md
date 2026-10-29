@@ -109,13 +109,16 @@ To solve forward visibility obstruction when looking ahead from behind the stern
   $$\forall \text{island } i, \quad \|\mathbf{p}_{\text{spawn}} - \mathbf{p}_i\| > R_{\text{dock}, i} + 150.0\,\text{m}$$
 - **Post-Spawn Damage Immunity:** Freshly spawned vessels receive $5.0\,\text{seconds}$ of absolute damage immunity (`spawnProtected`), ensuring ample time to orient sails and adjust headings.
 
-### 4.2 Voronoi Archipelago Partitioning & Strategic Chokepoints
-- **14 to 16 Voronoi Sectors with Empty Ocean Cells:** The $8000\,\text{m} \times 8000\,\text{m}$ world ocean is partitioned into 14 to 16 regional Voronoi sectors using 1 gentle pass of damped Lloyd's relaxation ($50\%$ seed, $50\%$ centroid), preventing artificial hexagonal grid formation.
-- **Predetermined Island Allocation (6 to 7 Islands):** Only a predetermined subset of 6 to 7 sectors are selected to host port islands. The remaining 7 to 10 sectors remain **Empty Open-Sea Cells**, generating realistic expanses of open ocean and varied archipelago clusters.
-- **Organic Intra-Cell Placement (Eliminating Centroid Pinning):** Islands are not pinned to sector centers; each island is placed with up to $280\,\text{m}$ of organic displacement from the sector center, obeying pairwise safe trade clearance ($d \ge R_{\text{dock}, A} + R_{\text{dock}, B} + 220\,\text{m}$) and world margin boundaries.
+### 4.2 Tectonic Arc Archipelago & Submerged Ridge Saddles
+- **Curved Tectonic Ridges (Cubic Bézier Splines):** Island placement is governed by oceanic curved ridges modeled after real-world subduction chains (e.g. the Antilles, Aleutians, and Cyclades), replacing cell-based Voronoi partitioning with natural, sweeping island chains.
+- **Dual-Arc Geography + Lone Deep-Sea Outpost (7 Islands):**
+  - **Grand Outer Arc (4 Islands):** Sweeping primary ridge curve spanning across the northern and eastern oceanic perimeter.
+  - **Inner Crescent Chain (2 Islands):** Secondary tighter curved ridge framing central archipelago waters.
+  - **Lone Deep-Sea Outpost (1 Island):** Solitary pirate haven island situated in the vast, deep-water oceanic gulf, maintaining $\ge 1600\,\text{m}$ clearance from all other ports.
+- **Organic Spline Jitter:** Islands are positioned along the splines with non-uniform intervals and $\pm 300\,\text{m}$ lateral perpendicular jitter, preventing artificial bead-on-a-string alignment while maintaining pairwise trade corridors ($d \ge R_{\text{dock}, A} + R_{\text{dock}, B} + 220\,\text{m}$).
+- **Submerged Ridge Saddles (3 to 5 Sandbars):** Tactical shallow-water shoals ($R \in [100\,\text{m}, 135\,\text{m}]$) are generated along the arc spline at saddle midpoints between adjacent islands, forming authentic coastal straits while leaving the open gulf 100% deep and clear.
 - **South-West Starter Waters Nursery:** The South-West quadrant ($[0, 2250\,\text{m}] \times [0, 2150\,\text{m}]$) is preserved as an open-sea expanse free of major landmasses, providing calm sailing room for newly spawned vessels.
-- **Unique Pirate Lore Names:** An expanded pool of 20 nautical pirate names is shuffled without replacement, guaranteeing zero duplicate port names in any game session.
-- **Sandbars Strictly on Straits / Chokepoints (3 to 5 Shoals):** Shallow sandbars ($R \in [100\,\text{m}, 135\,\text{m}]$) are placed strictly along straits and navigable chokepoints between neighboring islands ($d \in [1200\,\text{m}, 3400\,\text{m}]$) with lateral channel offsets. Empty ocean cells remain 100% pure deep water without obstacle clutter.
+- **Dynamic Config Lore:** Island names and commodities are loaded dynamically from [`server/config/island_names.txt`](file:///d:/Workspace/corsair-io/server/config/island_names.txt) and [`server/config/commodities.txt`](file:///d:/Workspace/corsair-io/server/config/commodities.txt), with 100% unique names and $\pm 30\%$ local price variance creating natural trade arbitrage.
 
 ### 4.3 Fog of War & Spatial Partitioning (AOI)
 - Server implements Area-of-Interest (AOI) spatial hashing with an authoritative detection radius:
