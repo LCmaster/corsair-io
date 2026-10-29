@@ -180,6 +180,7 @@ export class SceneManager {
 			terrainList.push({ x: sandbar.x, z: sandbar.z, radius: sandbar.radius });
 		}
 		this.ocean.setTerrain(terrainList);
+		this.seabed.setTerrain(terrainList);
 		this.coralReefs.setTerrain(terrainList);
 	}
 

@@ -26,13 +26,13 @@
 
 ## Bundle 2: Sloping Bathymetric Seabed & Animated Sunlight Caustics
 
-- [ ] **Task 2.1: Sloping Bathymetric Elevation (`SeabedMesh.ts`)**
+- [x] **Task 2.1: Sloping Bathymetric Elevation (`SeabedMesh.ts`)**
   - Sculpt procedural seabed relief rising beneath islands and sandbars ($-1.5\,\text{m}$ to $-3.0\,\text{m}$) and dropping into deep ocean trenches ($-12\,\text{m}$ to $-18\,\text{m}$).
-- [ ] **Task 2.2: Directional Sand Ripples & Multi-Frequency Caustics (`SeabedMesh.ts`)**
+- [x] **Task 2.2: Directional Sand Ripples & Multi-Frequency Caustics (`SeabedMesh.ts`)**
   - Shader animation with dual-frequency caustic light webs and anisotropic sand ripple ridges.
-- [ ] **Task 2.3: Unit Tests (`client/src/lib/game/scene/seabed.test.ts`)**
-  - Test bathymetric elevation sampling and updates.
-- [ ] **Task 2.4: Commit Bundle 2**
+- [x] **Task 2.3: Unit Tests (`client/src/lib/game/scene/seabed.test.ts`)**
+  - Test bathymetric elevation sampling and updates (108/108 vitest passing).
+- [x] **Task 2.4: Commit Bundle 2**
   - Git commit: `feat(graphics): bathymetric seabed elevation and animated caustic sand dunes`.
 
 ---
