@@ -135,9 +135,9 @@ export class Ocean {
 				uNormalMap: { value: this.normalTexture },
 				uCausticMap: { value: this.causticTexture },
 				uFoamMap: { value: this.foamTexture },
-				uDeepColor: { value: new THREE.Color(0x0c3d69) }, // Rich Caribbean sapphire
-				uShallowColor: { value: new THREE.Color(0x19bad0) }, // Crystalline turquoise shallows
-				uBeachColor: { value: new THREE.Color(0x6feae4) }, // Pale aqua-cyan near sandbars
+				uDeepColor: { value: new THREE.Color(0x13658d) }, // Vibrant Caribbean azure (not murky black)
+				uShallowColor: { value: new THREE.Color(0x1ec3d4) }, // Crystal turquoise shallows
+				uBeachColor: { value: new THREE.Color(0x62efe3) }, // Pale aqua-cyan near sandbars
 				uFoamColor: { value: new THREE.Color(0xf6fcff) }, // Crisp white surf froth
 				uCausticColor: { value: new THREE.Color(0xbaf7fc) }, // Sunlight caustics
 				uSunDir: { value: new THREE.Vector3(0.6, 0.7, 0.4).normalize() },
@@ -246,85 +246,82 @@ export class Ocean {
 
 					// 3. Modulate slightly with wave elevation for surface light play
 					float waveMix = clamp((vElevation + 0.85) / 1.7, 0.0, 1.0);
-					waterColor = mix(waterColor * 0.95, waterColor * 1.05, waveMix);
+					waterColor = mix(waterColor * 0.94, waterColor * 1.08, waveMix);
 
 					// 4. Dual scrolling PBR normal map sampling (Macro wavelets + micro ripples)
-					vec2 uvMacro = vWorldPos.xz * 0.032 + vec2(uTime * 0.022, uTime * 0.012);
-					vec2 uvMicro = vWorldPos.xz * 0.105 - vec2(uTime * 0.016, -uTime * 0.026);
+					vec2 uvMacro = vWorldPos.xz * 0.042 + vec2(uTime * 0.022, uTime * 0.012);
+					vec2 uvMicro = vWorldPos.xz * 0.145 - vec2(uTime * 0.018, -uTime * 0.028);
 
 					vec3 nMacro = texture2D(uNormalMap, uvMacro).rgb * 2.0 - 1.0;
 					vec3 nMicro = texture2D(uNormalMap, uvMicro).rgb * 2.0 - 1.0;
 
 					// Reoriented normal blend
-					vec3 blendedTangent = normalize(vec3(nMacro.xy * 0.7 + nMicro.xy * 0.45, nMacro.z * nMicro.z));
+					vec3 blendedNormalMap = normalize(vec3(nMacro.xy * 0.7 + nMicro.xy * 0.5, nMacro.z * nMicro.z));
 
 					// Perturb world normal
 					vec3 perturbedNormal = normalize(vec3(
-						vNormal.x + blendedTangent.x * 0.22,
-						vNormal.y,
-						vNormal.z + blendedTangent.y * 0.22
+						vNormal.x + blendedNormalMap.x * 0.35,
+						vNormal.y * blendedNormalMap.z,
+						vNormal.z + blendedNormalMap.y * 0.35
 					));
+
+					// 5. Hemisphere ambient skylight (gives water vibrant tropical body from all angles)
+					float skyHemisphere = clamp(perturbedNormal.y * 0.5 + 0.5, 0.0, 1.0);
+					vec3 ambientSky = mix(waterColor * 0.85, vec3(0.20, 0.72, 0.92), skyHemisphere * 0.35);
+					waterColor = mix(waterColor, ambientSky, 0.55);
 
 					vec3 viewDir = normalize(cameraPosition - vWorldPos);
 
-					// 5. Physical Schlick Fresnel reflection
+					// 6. Physical Schlick Fresnel reflection
 					float NdotV = max(0.0, dot(perturbedNormal, viewDir));
 					float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
 					// Glancing angles reflect horizon sky color
-					waterColor = mix(waterColor, uFogColor, fresnel * 0.45);
+					waterColor = mix(waterColor, uFogColor, fresnel * 0.50);
 
-					// 6. Sunlight Caustics in shallow waters
+					// 7. Sunlight Caustics in shallow waters
 					if (minShoreDist < 180.0) {
 						vec2 causticUv1 = vWorldPos.xz * 0.075 + vec2(uTime * 0.035, uTime * 0.018);
 						vec2 causticUv2 = vWorldPos.xz * 0.075 - vec2(uTime * 0.025, -uTime * 0.032);
 						float c1 = texture2D(uCausticMap, causticUv1).r;
 						float c2 = texture2D(uCausticMap, causticUv2).r;
-						float causticSamp = min(c1, c2) * 1.6;
+						float causticSamp = min(c1, c2) * 1.5;
 
 						float shallowFactor = smoothstep(180.0, 5.0, minShoreDist);
-						waterColor += uCausticColor * causticSamp * shallowFactor * 0.75;
+						waterColor += uCausticColor * causticSamp * shallowFactor * 0.65;
 					}
 
-					// 7. Sunward subsurface scattering on wave crests
+					// 8. Sunward subsurface scattering on wave crests
 					float sunViewDot = max(0.0, dot(-viewDir, uSunDir));
-					float sss = pow(sunViewDot, 3.5) * smoothstep(0.15, 0.65, vElevation);
-					vec3 sssColor = vec3(0.14, 0.92, 0.98);
-					waterColor += sssColor * sss * 0.38;
+					float sss = pow(sunViewDot, 2.5) * smoothstep(0.05, 0.65, vElevation);
+					vec3 sssColor = vec3(0.12, 0.92, 0.96);
+					waterColor += sssColor * sss * 0.45;
 
-					// 8. Dual-lobe PBR specular glitter (broad sheen + sharp glint)
+					// 9. Dual-lobe PBR specular glitter (broad sheen + sharp glint)
 					vec3 halfVec = normalize(uSunDir + viewDir);
 					float NdotH = max(0.0, dot(perturbedNormal, halfVec));
 
 					float distToCam = length(cameraPosition - vWorldPos);
-					float specDistAtten = smoothstep(1200.0, 70.0, distToCam);
+					float specDistAtten = smoothstep(1400.0, 60.0, distToCam);
 
-					float broadSheen = pow(NdotH, 16.0) * 0.22;
-					float sharpGlint = pow(NdotH, 64.0) * 0.92;
+					float broadSheen = pow(NdotH, 14.0) * 0.25;
+					float sharpGlint = pow(NdotH, 64.0) * 0.88;
 					float specular = (broadSheen + sharpGlint) * specDistAtten;
 
 					waterColor += vec3(1.0, 0.98, 0.90) * specular;
 
-					// 9. Cellular Seafoam on wave crests & shorelines
-					vec2 foamUv = vWorldPos.xz * 0.07 + vec2(uTime * 0.01, uTime * 0.015);
-					float foamTex = texture2D(uFoamMap, foamUv).a;
-
-					float crestFoam = smoothstep(0.42, 0.72, vElevation) * foamTex * 0.75;
-
-					float shoreFoam = 0.0;
+					// 10. Shoreline surf breaker foam along islands and sandbars (NO open-sea honeycomb patches)
 					if (minShoreDist < 30.0 && minShoreDist > -15.0) {
+						vec2 foamUv = vWorldPos.xz * 0.09 + vec2(uTime * 0.012, uTime * 0.018);
+						float foamTex = texture2D(uFoamMap, foamUv).a;
 						float shoreNoise = sin(dot(vWorldPos.xz, vec2(0.707, 0.707)) * 0.32 + uTime * 2.0) * 0.6
 						                 + sin(dot(vWorldPos.xz, vec2(-0.6, 0.8)) * 0.51 - uTime * 1.6) * 0.4;
 						float foamDist = abs(minShoreDist - (2.5 + shoreNoise * 3.5));
-						shoreFoam = smoothstep(14.0, 0.0, foamDist) * foamTex;
+						float shoreFoam = smoothstep(14.0, 0.0, foamDist) * foamTex;
+						waterColor = mix(waterColor, uFoamColor, shoreFoam * 0.88);
+						alpha = max(alpha, shoreFoam * 0.94);
 					}
 
-					float totalFoam = clamp(crestFoam + shoreFoam * 0.9, 0.0, 1.0);
-					if (totalFoam > 0.02) {
-						waterColor = mix(waterColor, uFoamColor, totalFoam * 0.88);
-						alpha = max(alpha, totalFoam * 0.94);
-					}
-
-					// 10. Horizon atmospheric fog
+					// 11. Horizon atmospheric fog
 					float dist = length(vWorldPos - cameraPosition);
 					float fogFactor = 1.0 - exp(-pow(uFogDensity * dist, 2.0));
 					fogFactor = clamp(fogFactor, 0.0, 1.0);
