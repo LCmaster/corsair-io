@@ -178,11 +178,16 @@ func GenerateVoronoiSectors(rng *rand.Rand, worldSize float32, margin float32) (
 		islandID := uint8(len(islands) + 1)
 		name := namesPool[nameIndices[len(islands)]]
 
-		// Pricing with variance per island
-		prices := make(map[uint8]uint16)
-		prices[0] = uint16(30 + rng.IntN(25)) // Molasses 30-54
-		prices[1] = uint16(90 + rng.IntN(50)) // Rum 90-139
-		prices[2] = uint16(55 + rng.IntN(30)) // Tobacco 55-84
+		// Dynamic catalog and per-island pricing with variance
+		commodities := GetCommodities()
+		catalog := make([]uint8, len(commodities))
+		prices := make(map[uint8]uint16, len(commodities))
+		for cIdx, c := range commodities {
+			catalog[cIdx] = c.Id
+			factor := 0.70 + rng.Float64()*0.60
+			islePrice := uint16(math.Max(10, float64(c.DefaultPrice)*factor))
+			prices[c.Id] = islePrice
+		}
 
 		islands = append(islands, Island{
 			Id:         islandID,
@@ -191,7 +196,7 @@ func GenerateVoronoiSectors(rng *rand.Rand, worldSize float32, margin float32) (
 			Z:          bestZ,
 			Radius:     radius,
 			DockRadius: dockRadius,
-			Catalog:    []uint8{0, 1, 2},
+			Catalog:    catalog,
 			Prices:     prices,
 		})
 	}
@@ -203,8 +208,13 @@ func GenerateVoronoiSectors(rng *rand.Rand, worldSize float32, margin float32) (
 		dockRadius := float32(350)
 		candX := float32(3500 + len(islands)*600)
 		candZ := float32(4000)
-		prices := make(map[uint8]uint16)
-		prices[0], prices[1], prices[2] = 40, 120, 70
+		commodities := GetCommodities()
+		catalog := make([]uint8, len(commodities))
+		prices := make(map[uint8]uint16, len(commodities))
+		for cIdx, c := range commodities {
+			catalog[cIdx] = c.Id
+			prices[c.Id] = c.DefaultPrice
+		}
 		islands = append(islands, Island{
 			Id:         uint8(len(islands) + 1),
 			Name:       name,
@@ -212,7 +222,7 @@ func GenerateVoronoiSectors(rng *rand.Rand, worldSize float32, margin float32) (
 			Z:          candZ,
 			Radius:     radius,
 			DockRadius: dockRadius,
-			Catalog:    []uint8{0, 1, 2},
+			Catalog:    catalog,
 			Prices:     prices,
 		})
 	}

@@ -10,7 +10,6 @@ Spices
 Vanilla
 Honey
 Rum
-Brandy
 Wine
 Ale
 Molasses
@@ -19,7 +18,7 @@ Leather
 Charcoal
 Silk
 Wool
-Carpets
+Carpet
 Ivory
 Perfume
 Incense

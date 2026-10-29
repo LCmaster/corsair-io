@@ -50,11 +50,7 @@ func Generate(seed int64) *Session {
 	worldSize := float32(8000)
 	spawnMargin := float32(600) // keep terrain comfortably away from the world edge (frame is [0, worldSize])
 
-	commodities := []Commodity{
-		{Id: 0, Name: "Molasses", DefaultPrice: 40},
-		{Id: 1, Name: "Rum", DefaultPrice: 120},
-		{Id: 2, Name: "Tobacco", DefaultPrice: 70},
-	}
+	commodities := GetCommodities()
 
 	islands, sandbars := GenerateVoronoiSectors(rng, worldSize, spawnMargin)
 
