@@ -1,62 +1,50 @@
 import * as THREE from 'three';
 import { worldToScene } from './coords';
 
-export interface WaveSample {
-	y: number;
-	normal: THREE.Vector3;
-}
-
 export interface TerrainItem {
 	x: number;
 	z: number;
 	radius: number;
 }
 
-// Wave parameters (visual only, synced between CPU ship bobbing and GPU shader)
+// 4-Harmonic Gerstner wave spectrum tuned for tropical Caribbean waters
 export const WaveParams = {
-	// Primary rolling swell (broad 55m wavelength, slow 1.0 m/s)
-	amplitude1: 0.45,
-	wavelength1: 55.0,
-	speed1: 1.0,
 	dir1: new THREE.Vector2(0.8, 0.6).normalize(),
-
-	// Secondary angled cross swell (38m wavelength)
-	amplitude2: 0.25,
-	wavelength2: 38.0,
-	speed2: 1.4,
 	dir2: new THREE.Vector2(-0.6, 0.8).normalize(),
-
-	// Fine surface ripples
-	amplitude3: 0.10,
-	wavelength3: 16.0,
-	speed3: 2.2,
 	dir3: new THREE.Vector2(0.9, -0.4).normalize(),
-
+	dir4: new THREE.Vector2(-0.3, -0.95).normalize(),
+	length1: 55.0,
+	length2: 38.0,
+	length3: 16.0,
+	length4: 10.0,
+	amplitude1: 0.45,
+	amplitude2: 0.25,
+	amplitude3: 0.10,
 	amplitude4: 0.05,
-	wavelength4: 10.0,
-	speed4: 2.8,
-	dir4: new THREE.Vector2(-0.3, -0.95).normalize()
+	speed1: 1.0,
+	speed2: 1.4,
+	speed3: 2.2,
+	speed4: 2.8
 };
 
-/**
- * Samples visual wave height and surface normal at world coordinate (x, z).
- * Used by vessels to calculate authentic nautical pitch, roll, and bobbing.
- */
-export function sampleWaveHeight(x: number, z: number, time: number): WaveSample {
-	const k1 = (2 * Math.PI) / WaveParams.wavelength1;
-	const phase1 = k1 * (WaveParams.dir1.x * x + WaveParams.dir1.y * z) + WaveParams.speed1 * time;
+export function sampleWaveHeight(
+	worldX: number,
+	worldZ: number,
+	time: number
+): { y: number; normal: THREE.Vector3 } {
+	const k1 = (2.0 * Math.PI) / WaveParams.length1;
+	const k2 = (2.0 * Math.PI) / WaveParams.length2;
+	const k3 = (2.0 * Math.PI) / WaveParams.length3;
+	const k4 = (2.0 * Math.PI) / WaveParams.length4;
+
+	const phase1 = k1 * (WaveParams.dir1.x * worldX + WaveParams.dir1.y * worldZ) + WaveParams.speed1 * time;
+	const phase2 = k2 * (WaveParams.dir2.x * worldX + WaveParams.dir2.y * worldZ) + WaveParams.speed2 * time;
+	const phase3 = k3 * (WaveParams.dir3.x * worldX + WaveParams.dir3.y * worldZ) + WaveParams.speed3 * time;
+	const phase4 = k4 * (WaveParams.dir4.x * worldX + WaveParams.dir4.y * worldZ) + WaveParams.speed4 * time;
+
 	const h1 = WaveParams.amplitude1 * Math.sin(phase1);
-
-	const k2 = (2 * Math.PI) / WaveParams.wavelength2;
-	const phase2 = k2 * (WaveParams.dir2.x * x + WaveParams.dir2.y * z) + WaveParams.speed2 * time;
 	const h2 = WaveParams.amplitude2 * Math.sin(phase2);
-
-	const k3 = (2 * Math.PI) / WaveParams.wavelength3;
-	const phase3 = k3 * (WaveParams.dir3.x * x + WaveParams.dir3.y * z) + WaveParams.speed3 * time;
 	const h3 = WaveParams.amplitude3 * Math.sin(phase3);
-
-	const k4 = (2 * Math.PI) / WaveParams.wavelength4;
-	const phase4 = k4 * (WaveParams.dir4.x * x + WaveParams.dir4.y * z) + WaveParams.speed4 * time;
 	const h4 = WaveParams.amplitude4 * Math.sin(phase4);
 
 	const y = h1 + h2 + h3 + h4;
@@ -80,6 +68,20 @@ export function sampleWaveHeight(x: number, z: number, time: number): WaveSample
 }
 
 const MAX_TERRAIN = 16;
+
+function loadTextureSafe(url: string): THREE.Texture {
+	if (typeof document !== 'undefined') {
+		const loader = new THREE.TextureLoader();
+		const tex = loader.load(url);
+		tex.wrapS = THREE.RepeatWrapping;
+		tex.wrapT = THREE.RepeatWrapping;
+		return tex;
+	}
+	const tex = new THREE.Texture();
+	tex.wrapS = THREE.RepeatWrapping;
+	tex.wrapT = THREE.RepeatWrapping;
+	return tex;
+}
 
 function createRadialOceanGeometry(size: number, segments: number): THREE.BufferGeometry {
 	const geo = new THREE.PlaneGeometry(size, size, segments, segments);
@@ -106,6 +108,9 @@ export class Ocean {
 	public readonly material: THREE.ShaderMaterial;
 	private readonly size: number;
 	private readonly segments: number;
+	private readonly normalTexture: THREE.Texture;
+	private readonly causticTexture: THREE.Texture;
+	private readonly foamTexture: THREE.Texture;
 
 	constructor(size = 6000, segments = 150) {
 		this.size = size;
@@ -118,15 +123,23 @@ export class Ocean {
 			terrainVectors.push(new THREE.Vector4(0, 0, 0, 0));
 		}
 
+		// Load baked seamless PBR textures
+		this.normalTexture = loadTextureSafe('/textures/water/water_normal.png');
+		this.causticTexture = loadTextureSafe('/textures/water/water_caustic.png');
+		this.foamTexture = loadTextureSafe('/textures/water/water_foam.png');
+
 		this.material = new THREE.ShaderMaterial({
 			transparent: true,
 			uniforms: {
 				uTime: { value: 0 },
-				uDeepColor: { value: new THREE.Color(0x09315c) }, // Deep Caribbean azure
-				uShallowColor: { value: new THREE.Color(0x21b5cf) }, // Crystal turquoise shallows
-				uBeachColor: { value: new THREE.Color(0x76e2ee) }, // Pale aqua-cyan near sand
-				uFoamColor: { value: new THREE.Color(0xf6fcff) }, // Crisp white frothy surf
-				uCausticColor: { value: new THREE.Color(0xa5f3fc) }, // Sunlight caustics
+				uNormalMap: { value: this.normalTexture },
+				uCausticMap: { value: this.causticTexture },
+				uFoamMap: { value: this.foamTexture },
+				uDeepColor: { value: new THREE.Color(0x0c3d69) }, // Rich Caribbean sapphire
+				uShallowColor: { value: new THREE.Color(0x19bad0) }, // Crystalline turquoise shallows
+				uBeachColor: { value: new THREE.Color(0x6feae4) }, // Pale aqua-cyan near sandbars
+				uFoamColor: { value: new THREE.Color(0xf6fcff) }, // Crisp white surf froth
+				uCausticColor: { value: new THREE.Color(0xbaf7fc) }, // Sunlight caustics
 				uSunDir: { value: new THREE.Vector3(0.6, 0.7, 0.4).normalize() },
 				uTerrainCount: { value: 0 },
 				uTerrainPosRadius: { value: terrainVectors },
@@ -185,6 +198,9 @@ export class Ocean {
 			`,
 			fragmentShader: `
 				uniform float uTime;
+				uniform sampler2D uNormalMap;
+				uniform sampler2D uCausticMap;
+				uniform sampler2D uFoamMap;
 				uniform vec3 uDeepColor;
 				uniform vec3 uShallowColor;
 				uniform vec3 uBeachColor;
@@ -211,85 +227,104 @@ export class Ocean {
 						minShoreDist = min(minShoreDist, distToShore);
 					}
 
-					// 2. Optical depth absorption (Beer-Lambert law simulation)
+					// 2. Optical depth absorption & shallow transparency (exposing corals & sandbars)
 					vec3 waterColor = uDeepColor;
-					float alpha = 0.96; // Open ocean is deeply colored
+					float alpha = 0.96; // Deep sea is rich and opaque
 
 					if (minShoreDist < 350.0) {
 						if (minShoreDist < 60.0) {
 							float t = clamp((minShoreDist + 15.0) / 75.0, 0.0, 1.0);
 							waterColor = mix(uBeachColor, uShallowColor, t);
 							// Crystal clear shallows revealing seabed caustics & reefs
-							alpha = mix(0.70, 0.86, t);
+							alpha = mix(0.58, 0.78, t);
 						} else {
 							float t = clamp((minShoreDist - 60.0) / 290.0, 0.0, 1.0);
 							waterColor = mix(uShallowColor, uDeepColor, t);
-							alpha = mix(0.86, 0.96, t);
+							alpha = mix(0.78, 0.96, t);
 						}
 					}
 
 					// 3. Modulate slightly with wave elevation for surface light play
 					float waveMix = clamp((vElevation + 0.85) / 1.7, 0.0, 1.0);
-					waterColor = mix(waterColor * 0.94, waterColor * 1.06, waveMix);
+					waterColor = mix(waterColor * 0.95, waterColor * 1.05, waveMix);
 
-					// 4. Sunward subsurface scattering on wave crests
+					// 4. Dual scrolling PBR normal map sampling (Macro wavelets + micro ripples)
+					vec2 uvMacro = vWorldPos.xz * 0.032 + vec2(uTime * 0.022, uTime * 0.012);
+					vec2 uvMicro = vWorldPos.xz * 0.105 - vec2(uTime * 0.016, -uTime * 0.026);
+
+					vec3 nMacro = texture2D(uNormalMap, uvMacro).rgb * 2.0 - 1.0;
+					vec3 nMicro = texture2D(uNormalMap, uvMicro).rgb * 2.0 - 1.0;
+
+					// Reoriented normal blend
+					vec3 blendedTangent = normalize(vec3(nMacro.xy * 0.7 + nMicro.xy * 0.45, nMacro.z * nMicro.z));
+
+					// Perturb world normal
+					vec3 perturbedNormal = normalize(vec3(
+						vNormal.x + blendedTangent.x * 0.22,
+						vNormal.y,
+						vNormal.z + blendedTangent.y * 0.22
+					));
+
 					vec3 viewDir = normalize(cameraPosition - vWorldPos);
+
+					// 5. Physical Schlick Fresnel reflection
+					float NdotV = max(0.0, dot(perturbedNormal, viewDir));
+					float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
+					// Glancing angles reflect horizon sky color
+					waterColor = mix(waterColor, uFogColor, fresnel * 0.45);
+
+					// 6. Sunlight Caustics in shallow waters
+					if (minShoreDist < 180.0) {
+						vec2 causticUv1 = vWorldPos.xz * 0.075 + vec2(uTime * 0.035, uTime * 0.018);
+						vec2 causticUv2 = vWorldPos.xz * 0.075 - vec2(uTime * 0.025, -uTime * 0.032);
+						float c1 = texture2D(uCausticMap, causticUv1).r;
+						float c2 = texture2D(uCausticMap, causticUv2).r;
+						float causticSamp = min(c1, c2) * 1.6;
+
+						float shallowFactor = smoothstep(180.0, 5.0, minShoreDist);
+						waterColor += uCausticColor * causticSamp * shallowFactor * 0.75;
+					}
+
+					// 7. Sunward subsurface scattering on wave crests
 					float sunViewDot = max(0.0, dot(-viewDir, uSunDir));
 					float sss = pow(sunViewDot, 3.5) * smoothstep(0.15, 0.65, vElevation);
-					vec3 sssColor = vec3(0.12, 0.88, 0.96);
-					waterColor += sssColor * sss * 0.35;
+					vec3 sssColor = vec3(0.14, 0.92, 0.98);
+					waterColor += sssColor * sss * 0.38;
 
-					// 5. Sun specular highlights with organic multi-angle ripples (no checkerboard moiré)
+					// 8. Dual-lobe PBR specular glitter (broad sheen + sharp glint)
 					vec3 halfVec = normalize(uSunDir + viewDir);
-
-					// Non-orthogonal directional micro-ripples to eliminate grid lattices
-					vec2 d1 = vec2(0.53, 0.85);   // ~58 deg
-					vec2 d2 = vec2(-0.83, 0.56);  // ~146 deg
-					vec2 d3 = vec2(0.28, -0.96);  // ~286 deg
-
-					float p1 = dot(vWorldPos.xz, d1) * 0.38 + uTime * 1.6;
-					float p2 = dot(vWorldPos.xz, d2) * 0.58 - uTime * 1.9;
-					float p3 = dot(vWorldPos.xz, d3) * 0.92 + uTime * 2.4;
-
-					// Analytical 2D gradient of ripples
-					vec2 rippleGrad =
-						d1 * (cos(p1) * 0.032) +
-						d2 * (cos(p2) * 0.024) +
-						d3 * (cos(p3) * 0.015);
-
-					vec3 perturbedNormal = normalize(vNormal + vec3(rippleGrad.x, 0.0, rippleGrad.y));
-
 					float NdotH = max(0.0, dot(perturbedNormal, halfVec));
 
-					// Distance attenuation to prevent far-field specular aliasing & moiré
 					float distToCam = length(cameraPosition - vWorldPos);
-					float specDistAtten = smoothstep(1000.0, 70.0, distToCam);
+					float specDistAtten = smoothstep(1200.0, 70.0, distToCam);
 
-					// Dual-lobe specular: soft broad sheen + crisp glint
-					float broadSheen = pow(NdotH, 16.0) * 0.16;
-					float sharpGlint = pow(NdotH, 48.0) * 0.65;
+					float broadSheen = pow(NdotH, 16.0) * 0.22;
+					float sharpGlint = pow(NdotH, 64.0) * 0.92;
 					float specular = (broadSheen + sharpGlint) * specDistAtten;
 
-					waterColor += vec3(1.0, 0.97, 0.88) * specular;
+					waterColor += vec3(1.0, 0.98, 0.90) * specular;
 
-					// 6. Breaking surf foam line along island and sandbar edges
+					// 9. Cellular Seafoam on wave crests & shorelines
+					vec2 foamUv = vWorldPos.xz * 0.07 + vec2(uTime * 0.01, uTime * 0.015);
+					float foamTex = texture2D(uFoamMap, foamUv).a;
+
+					float crestFoam = smoothstep(0.42, 0.72, vElevation) * foamTex * 0.75;
+
+					float shoreFoam = 0.0;
 					if (minShoreDist < 30.0 && minShoreDist > -15.0) {
 						float shoreNoise = sin(dot(vWorldPos.xz, vec2(0.707, 0.707)) * 0.32 + uTime * 2.0) * 0.6
 						                 + sin(dot(vWorldPos.xz, vec2(-0.6, 0.8)) * 0.51 - uTime * 1.6) * 0.4;
 						float foamDist = abs(minShoreDist - (2.5 + shoreNoise * 3.5));
-						float shoreFoam = smoothstep(14.0, 0.0, foamDist);
-						waterColor = mix(waterColor, uFoamColor, shoreFoam * 0.8);
-						alpha = max(alpha, shoreFoam * 0.95);
+						shoreFoam = smoothstep(14.0, 0.0, foamDist) * foamTex;
 					}
 
-					// 7. Wave crest foam for whitecaps on swell peaks
-					if (vElevation > 0.60) {
-						float crestFoam = smoothstep(0.60, 0.85, vElevation);
-						waterColor = mix(waterColor, uFoamColor, crestFoam * 0.65);
-						alpha = max(alpha, crestFoam);
+					float totalFoam = clamp(crestFoam + shoreFoam * 0.9, 0.0, 1.0);
+					if (totalFoam > 0.02) {
+						waterColor = mix(waterColor, uFoamColor, totalFoam * 0.88);
+						alpha = max(alpha, totalFoam * 0.94);
 					}
 
-					// 8. Horizon atmospheric fog
+					// 10. Horizon atmospheric fog
 					float dist = length(vWorldPos - cameraPosition);
 					float fogFactor = 1.0 - exp(-pow(uFogDensity * dist, 2.0));
 					fogFactor = clamp(fogFactor, 0.0, 1.0);
@@ -328,5 +363,8 @@ export class Ocean {
 	dispose(): void {
 		this.mesh.geometry.dispose();
 		this.material.dispose();
+		this.normalTexture?.dispose();
+		this.causticTexture?.dispose();
+		this.foamTexture?.dispose();
 	}
 }

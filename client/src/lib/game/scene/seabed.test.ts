@@ -2,11 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { SeabedMesh } from './SeabedMesh';
 
 describe('SeabedMesh', () => {
-	it('creates seabed ground mesh with geometry and material', () => {
+	it('creates seabed ground mesh with geometry, PBR caustics, and material', () => {
 		const seabed = new SeabedMesh(6000, 100);
 		expect(seabed.mesh).toBeDefined();
 		expect(seabed.mesh.geometry).toBeDefined();
 		expect(seabed.mesh.material).toBeDefined();
+		expect(seabed.material.uniforms.uCausticMap).toBeDefined();
 	});
 
 	it('updates position snapped to grid around camera', () => {
