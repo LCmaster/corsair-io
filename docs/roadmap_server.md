@@ -38,8 +38,8 @@ flowchart TD
 ### Milestone 2: Combat Simulation & 360° Omnidirectional Firing (Completed)
 - **360° Omnidirectional Cannons:** Refactored cannon firing logic from fixed broadsides to full $360^\circ$ aim vectors (`cannon.go`, `cannon_test.go`).
 - **Parabolic Ballistic Simulation:** Server-side trajectory integration modeling time-of-flight, gravity, and shell velocity ($45\,\text{u}/\text{s}$).
-- **Hit Detection & Damage:** Circular hull intersection testing validating cannonball impacts against ship bounding radii, deducting $25\,\text{HP}$ on confirmed hits.
-- **Reload Verification:** Anti-cheat enforcement of a strict $3.0\,\text{second}$ cooldown per cannon shot.
+- **Hit Detection & Damage:** Circular hull intersection testing validating cannonball impacts against ship bounding radii, deducting $10\,\text{HP}$ base damage on confirmed hits (upgradeable).
+- **Reload Verification:** Anti-cheat enforcement of a strict $2.0\,\text{second}$ base cooldown per cannon shot (upgradeable).
 
 ---
 

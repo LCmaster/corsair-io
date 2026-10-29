@@ -59,20 +59,20 @@ To solve forward visibility obstruction when looking ahead from behind the stern
 
 ## 3. Combat, Ballistics & Tactical Systems
 
-### 3.1 360° Omnidirectional Aiming & Firing
-- Players can aim and fire in any direction ($360^\circ$) independent of ship heading.
-- Cannons track mouse cursor world coordinates translated into an aim angle $\theta_{\text{aim}}$ relative to the ship.
-- **Aim Arc Projection:** The client projects a parabolic trajectory ribbon on the ocean surface terminating in an animated targeting reticle ring.
-- **Reload Cooldown:** Cannon fire enforces a $3.0\,\text{second}$ server-validated cooldown per shot.
+### 3.1 360° Omnidirectional Aiming & Unified Control
+- Unified single-action control: Left-Click (or single-tap touch) is the universal trigger for both Cannons and Salvage Hook.
+- **Active Mode Toggle:** Hotkeys `[1]` (Cannons) and `[2]` (Salvage Hook) plus a prominent HUD toggle pill allow seamless switching.
+- Cannons track cursor world coordinates translated into an aim angle $\theta_{\text{aim}}$ ($360^\circ$ coverage).
+- **Aim Arc Projection:** The client projects a distance-scaled parabolic trajectory ribbon terminating in an animated targeting reticle ring.
+- **Reload Cooldown:** Cannon fire enforces a **$2.0\,\text{second}$ base** server-validated cooldown per shot (scales faster with ship upgrades).
+- **Ship Cannons Visual Sugar:** Hull-mounted cannons are cosmetic visual sugar; upon firing, the nearest barrel emits a muzzle flash sprite while the projectile launches along the aim vector.
 
-### 3.2 Ballistic Simulation & Hit Registration
-- Cannonballs travel with parabolic vertical ballistics:
-  $$x(t) = x_0 + v_x \cdot t, \quad z(t) = z_0 + v_z \cdot t, \quad y(t) = y_0 + v_y \cdot t - \frac{1}{2} g t^2$$
-- Cannonball speed is $45\,\text{u}/\text{s}$; gravity $g = 9.81\,\text{u}/\text{s}^2$.
-- When a cannonball intersects a ship's planar collision circle (radius $R_{\text{sloop}} = 4.2\,\text{m}$):
-  1. Server confirms valid hit and deducts $25\,\text{HP}$.
-  2. Spawns splinter impact particle puff on target.
-  3. Updates target's health state in next broadcast snapshot.
+### 3.2 Ballistic Simulation, Damage & Hit Registration
+- Cannonballs travel with distance-scaled parabolic vertical ballistics (peak $\approx 4\,\text{m}$ on close shots, up to $\approx 20\,\text{m}$ at $150\,\text{m}$ max range).
+- Visual asset is a matte charcoal-black cast-iron sphere with a stylized white specular highlight dot (Wind Waker style) and subtle white tracer ribbon.
+- **Base Damage:** Each confirmed hit deducts **$10\,\text{HP}$ base damage** (can increase with ship cannon upgrades). A standard $100\,\text{HP}$ Sloop takes 10 base hits to sink.
+- Ships sink immediately upon reaching $0\,\text{HP}$.
+- **Impact Feedback:** Direct ship strikes produce an instantaneous hit flash; misses in water produce a subtle plunge puff with a minimal flat splash ring.
 
 ### 3.3 Masthead Health Bar
 - Rendered on a compact 3D billboard sprite ($10\,\text{m} \times 1.4\,\text{m}$) anchored at **$Y = 21.5\,\text{m}$** (hovering $2\,\text{m}$ above the $19.5\,\text{m}$ masthead).
@@ -82,10 +82,13 @@ To solve forward visibility obstruction when looking ahead from behind the stern
   - Red (`#d32f2f`) when $\text{HP} < 25\%$
 - Name and level text are stripped to maintain a clean crosshair field of view.
 
-### 3.4 Grappling Hook Boarding
-- Thrown hook locks onto enemy hulls within $28\,\text{m}$ range.
-- Tether acts as a spring damper, equalizing relative velocities between the two vessels and allowing boarding or close-quarters cannon volleys.
-- Can be severed by cutting ropes or exceeding maximum tension distance ($38\,\text{m}$).
+### 3.4 Salvage Grappling Hook
+- Dedicated salvage tool for retrieving floating loot crates, barrels, and sunken treasure at range (max range $35\,\text{m}$).
+- **Visual Model:** Three-pronged forged iron grapnel with curved barbed flukes radiating from a central shank and an eyelet ring tied to hemp rope.
+- **Launch Origin:** Midships / centered deck position, ensuring clean $360^\circ$ throwing without hull clipping.
+- **Dynamic Reticle:** In Hook mode, reticle displays a $35\,\text{m}$ range ring with snap-highlighting over valid salvage targets.
+- **Hit & Reel:** On hit, an instant snag line connects to the crate, which rapidly slides into the hull over $0.3\,\text{s}$ with a catch sound and floating loot popup (`+X Gold`).
+- **Miss & Zip-Back:** If no target is struck, the hook flies to the cursor (up to $35\,\text{m}$), creates a subtle plunge puff, and rapidly zips back ($0.2\,\text{s}$), triggering the $2.0\,\text{s}$ cooldown.
 
 ---
 
