@@ -2,17 +2,24 @@
 	interface Props {
 		cannonReloadMs?: number;
 		hookCooldownMs?: number;
+		activeTool?: 'cannon' | 'hook';
+		onSelectTool?: (tool: 'cannon' | 'hook') => void;
 	}
 
-	let { cannonReloadMs = 0, hookCooldownMs = 0 }: Props = $props();
+	let {
+		cannonReloadMs = 0,
+		hookCooldownMs = 0,
+		activeTool = 'cannon',
+		onSelectTool
+	}: Props = $props();
 
-	// Standard cooldown totals (3000ms each)
-	let cannonPct = $derived(Math.max(0, Math.min(100, (1 - cannonReloadMs / 3000) * 100)));
-	let hookPct = $derived(Math.max(0, Math.min(100, (1 - hookCooldownMs / 3000) * 100)));
+	// Standard calibrated cooldown totals (2000ms base each)
+	let cannonPct = $derived(Math.max(0, Math.min(100, (1 - cannonReloadMs / 2000) * 100)));
+	let hookPct = $derived(Math.max(0, Math.min(100, (1 - hookCooldownMs / 2000) * 100)));
 </script>
 
 <div
-	class="bg-gunpowder relative rounded-xl p-3 shadow-2xl flex flex-col space-y-2.5 min-w-[190px] select-none text-stone-100 pointer-events-auto border-2 border-[#545564]"
+	class="bg-gunpowder relative rounded-xl p-3 shadow-2xl flex flex-col space-y-2.5 min-w-[210px] select-none text-stone-100 pointer-events-auto border-2 border-[#545564]"
 >
 	<!-- Corner Iron Rivets -->
 	<div class="brass-rivet absolute top-1.5 left-1.5 opacity-80"></div>
@@ -21,10 +28,16 @@
 	<div class="brass-rivet absolute bottom-1.5 right-1.5 opacity-80"></div>
 
 	<!-- Cannon Broadsides Battery -->
-	<div>
+	<button
+		type="button"
+		class="text-left w-full p-1.5 rounded-lg transition-all duration-150 border {activeTool === 'cannon'
+			? 'border-amber-400 bg-amber-950/40 ring-1 ring-amber-400/50'
+			: 'border-transparent hover:bg-stone-800/40'}"
+		onclick={() => onSelectTool?.('cannon')}
+	>
 		<div class="flex justify-between items-center text-[10px] font-nautical font-bold mb-1 px-0.5">
 			<span class="flex items-center gap-1.5 text-amber-200">
-				<span class="text-xs">💣</span> Broadsides
+				<span class="text-xs">💣</span> Cannons <span class="text-[9px] text-amber-400/70 font-mono">[1]</span>
 			</span>
 			<span
 				class="text-[9px] font-pirate tracking-wider px-1.5 py-0.2 rounded border"
@@ -35,7 +48,7 @@
 				class:border-amber-600={cannonReloadMs > 0}
 				class:bg-amber-950={cannonReloadMs > 0}
 			>
-				{cannonReloadMs <= 0 ? 'READY! 💥' : `${(cannonReloadMs / 1000).toFixed(1)}s`}
+				{cannonReloadMs <= 0 ? (activeTool === 'cannon' ? 'ACTIVE 💥' : 'READY') : `${(cannonReloadMs / 1000).toFixed(1)}s`}
 			</span>
 		</div>
 
@@ -56,13 +69,19 @@
 					: '0 0 8px rgba(52, 211, 153, 0.6)'};"
 			></div>
 		</div>
-	</div>
+	</button>
 
 	<!-- Harpoon Grapple Hook Station -->
-	<div>
+	<button
+		type="button"
+		class="text-left w-full p-1.5 rounded-lg transition-all duration-150 border {activeTool === 'hook'
+			? 'border-cyan-400 bg-cyan-950/40 ring-1 ring-cyan-400/50'
+			: 'border-transparent hover:bg-stone-800/40'}"
+		onclick={() => onSelectTool?.('hook')}
+	>
 		<div class="flex justify-between items-center text-[10px] font-nautical font-bold mb-1 px-0.5">
 			<span class="flex items-center gap-1.5 text-stone-200">
-				<span class="text-xs">🪝</span> Grapple Hook
+				<span class="text-xs">🪝</span> Salvage Hook <span class="text-[9px] text-cyan-400/70 font-mono">[2]</span>
 			</span>
 			<span
 				class="text-[9px] font-pirate tracking-wider px-1.5 py-0.2 rounded border"
@@ -73,7 +92,7 @@
 				class:border-stone-600={hookCooldownMs > 0}
 				class:bg-stone-900={hookCooldownMs > 0}
 			>
-				{hookCooldownMs <= 0 ? 'PRIMED ⚓' : `${(hookCooldownMs / 1000).toFixed(1)}s`}
+				{hookCooldownMs <= 0 ? (activeTool === 'hook' ? 'ACTIVE ⚓' : 'PRIMED') : `${(hookCooldownMs / 1000).toFixed(1)}s`}
 			</span>
 		</div>
 
@@ -93,5 +112,5 @@
 					: 'none'};"
 			></div>
 		</div>
-	</div>
+	</button>
 </div>

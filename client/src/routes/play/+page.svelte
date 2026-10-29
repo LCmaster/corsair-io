@@ -45,9 +45,15 @@
 	// Mouse screen position for raycast aiming [-1, 1]
 	let mouseNormalized = { x: 0, y: 0 };
 
-	// Weapon Cooldown Timers
+	// Weapon & Tool State (Unified Left-Click Control)
+	let activeTool: 'cannon' | 'hook' = $state('cannon');
 	let cannonCooldownMs = $state(0);
 	let hookCooldownMs = $state(0);
+
+	function setTool(tool: 'cannon' | 'hook') {
+		activeTool = tool;
+		sceneManager?.setAimMode(tool);
+	}
 
 	onMount(() => {
 		const savedName = localStorage.getItem('corsair_captain_name');
@@ -256,6 +262,19 @@
 
 		if (!embarked) return;
 
+		// Mode switching hotkeys: [1] Cannons, [2] Salvage Hook, [Q] / [Tab] toggle
+		if (e.code === 'Digit1' || e.key === '1') {
+			setTool('cannon');
+			return;
+		} else if (e.code === 'Digit2' || e.key === '2') {
+			setTool('hook');
+			return;
+		} else if (e.code === 'KeyQ' || e.code === 'Tab') {
+			e.preventDefault();
+			setTool(activeTool === 'cannon' ? 'hook' : 'cannon');
+			return;
+		}
+
 		if (chartToggle.handleKeyDown(e.code, e.repeat)) {
 			chartOpen = chartToggle.isOpen;
 			return;
@@ -264,9 +283,7 @@
 		inputController.handleKeyDown(e.code);
 
 		if (e.code === 'Space') {
-			triggerFire();
-		} else if (e.code === 'KeyQ') {
-			triggerHook();
+			triggerPrimaryAction();
 		}
 	}
 
@@ -292,7 +309,34 @@
 			const currentPos = sceneManager.getSelfPosition();
 			const aim = calculateAimFromRay(currentPos, ray, 180);
 			const arc = checkBroadsideArc(selfHeading, aim.aimYaw);
-			sceneManager.updateAimReticle(aim.waterHitPoint.x, aim.waterHitPoint.z, arc.valid);
+
+			let isCrateLocked = false;
+			if (activeTool === 'hook') {
+				// Detect nearby salvage crates within 35m range of ship and 8m of cursor
+				for (const cr of entityStore.getCrates().values()) {
+					const cdx = cr.x - currentPos.x;
+					const cdz = cr.z - currentPos.z;
+					if (cdx * cdx + cdz * cdz <= 35 * 35) {
+						const mdx = cr.x - aim.waterHitPoint.x;
+						const mdz = cr.z - aim.waterHitPoint.z;
+						if (mdx * mdx + mdz * mdz <= 8 * 8) {
+							isCrateLocked = true;
+							aim.waterHitPoint.x = cr.x;
+							aim.waterHitPoint.z = cr.z;
+							break;
+						}
+					}
+				}
+			}
+
+			sceneManager.updateAimReticle(
+				aim.waterHitPoint.x,
+				aim.waterHitPoint.z,
+				arc.valid,
+				currentPos.x,
+				currentPos.z,
+				isCrateLocked
+			);
 		}
 	}
 
@@ -308,6 +352,14 @@
 		}
 	}
 
+	function triggerPrimaryAction() {
+		if (activeTool === 'cannon') {
+			triggerFire();
+		} else {
+			triggerHook();
+		}
+	}
+
 	function triggerFire() {
 		if (cannonCooldownMs > 0) return;
 		const ray = sceneManager?.getCameraRay(mouseNormalized.x, mouseNormalized.y);
@@ -318,7 +370,7 @@
 		const arc = checkBroadsideArc(selfHeading, aim.aimYaw);
 
 		if (arc.valid) {
-			cannonCooldownMs = 3000;
+			cannonCooldownMs = 2000;
 			if (arc.side === 'port') {
 				inputController.setFlag(InputFlag.FirePort, true);
 			} else {
@@ -329,7 +381,7 @@
 
 	function triggerHook() {
 		if (hookCooldownMs > 0) return;
-		hookCooldownMs = 3000;
+		hookCooldownMs = 2000;
 		inputController.setFlag(InputFlag.ThrowHook, true);
 	}
 </script>
@@ -347,10 +399,14 @@
 		bind:this={canvas}
 		class="absolute inset-0 w-full h-full block touch-none z-0"
 		style="position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; display: block;"
-		onclick={triggerFire}
+		onclick={triggerPrimaryAction}
 		oncontextmenu={(e) => {
 			e.preventDefault();
-			triggerHook();
+			if (activeTool === 'cannon') {
+				triggerHook();
+			} else {
+				triggerFire();
+			}
 		}}
 		onwheel={(e) => {
 			e.preventDefault();
@@ -497,9 +553,14 @@
 			<Compass heading={selfHeading} />
 		</div>
 
-		<!-- Bottom Right: Cooldowns -->
+		<!-- Bottom Right: Cooldowns & Active Tool Toggle -->
 		<div class="absolute bottom-4 right-4 z-40">
-			<Cooldowns cannonReloadMs={cannonCooldownMs} {hookCooldownMs} />
+			<Cooldowns
+				cannonReloadMs={cannonCooldownMs}
+				{hookCooldownMs}
+				{activeTool}
+				onSelectTool={setTool}
+			/>
 		</div>
 
 		<!-- Full-World Carta Marina Overlay (Toggled via M) -->
@@ -514,13 +575,11 @@
 			<span class="text-amber-600">•</span>
 			<span><strong class="text-amber-300">A/D</strong> Rudder</span>
 			<span class="text-amber-600">•</span>
-			<span><strong class="text-amber-300">LMB / Space</strong> Broadsides</span>
+			<span><strong class="text-amber-300">1 / 2</strong> Tool</span>
 			<span class="text-amber-600">•</span>
-			<span><strong class="text-amber-300">RMB / Q</strong> Grapple</span>
+			<span><strong class="text-amber-300">LMB / Space</strong> Action</span>
 			<span class="text-amber-600">•</span>
 			<span><strong class="text-amber-300">C</strong> Camera</span>
-			<span class="text-amber-600">•</span>
-			<span><strong class="text-amber-300">Scroll</strong> Zoom</span>
 			<span class="text-amber-600">•</span>
 			<span><strong class="text-amber-300">M</strong> Carta</span>
 			<span class="brass-rivet inline-block"></span>

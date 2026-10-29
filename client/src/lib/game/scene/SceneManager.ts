@@ -268,8 +268,22 @@ export class SceneManager {
 		this.cameraController.zoom(delta);
 	}
 
-	updateAimReticle(worldX: number, worldZ: number, isValidArc: boolean): void {
-		this.aimReticle.update(worldX, worldZ, isValidArc);
+	setAimMode(mode: 'cannon' | 'hook'): void {
+		this.aimReticle.setMode(mode);
+	}
+
+	updateAimReticle(
+		worldX: number,
+		worldZ: number,
+		isValidArc: boolean,
+		shipWorldX?: number,
+		shipWorldZ?: number,
+		isCrateLocked = false
+	): void {
+		const selfPos = this.getSelfPosition();
+		const sx = shipWorldX ?? selfPos.x;
+		const sz = shipWorldZ ?? selfPos.z;
+		this.aimReticle.update(worldX, worldZ, isValidArc, sx, sz, isCrateLocked);
 	}
 
 	private startRenderLoop(): void {

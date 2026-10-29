@@ -18,5 +18,26 @@ describe('Water-Surface Aim Reticle System', () => {
 
 		expect(() => reticle.dispose()).not.toThrow();
 	});
+
+	it('switches between Cannon and Hook modes with 35m range ring and crate snap', () => {
+		const reticle = new AimReticle();
+
+		// Default is cannon mode
+		expect(reticle.getMode()).toBe('cannon');
+
+		// Switch to hook mode
+		reticle.setMode('hook');
+		expect(reticle.getMode()).toBe('hook');
+
+		// Update in hook mode with crate lock-on
+		reticle.update(200, 400, true, 200, 390, true);
+		expect(reticle.mesh.visible).toBe(true);
+
+		// Switch back to cannon mode
+		reticle.setMode('cannon');
+		expect(reticle.getMode()).toBe('cannon');
+
+		reticle.dispose();
+	});
 });
 
