@@ -40,12 +40,56 @@ void main() {
 }
 `;
 
+function createCloudTexture(): THREE.Texture | null {
+	if (typeof document === 'undefined') return null;
+
+	const canvas = document.createElement('canvas');
+	canvas.width = 256;
+	canvas.height = 256;
+	const ctx = canvas.getContext('2d');
+	if (!ctx) return null;
+
+	ctx.clearRect(0, 0, 256, 256);
+
+	// Painterly multi-puff stylized cumulus
+	const puffs = [
+		{ x: 128, y: 138, r: 68 },
+		{ x: 88, y: 148, r: 52 },
+		{ x: 168, y: 148, r: 52 },
+		{ x: 112, y: 108, r: 48 },
+		{ x: 146, y: 114, r: 44 },
+		{ x: 62, y: 162, r: 38 },
+		{ x: 194, y: 162, r: 38 }
+	];
+
+	for (const p of puffs) {
+		const grad = ctx.createRadialGradient(p.x, p.y - p.r * 0.25, p.r * 0.08, p.x, p.y, p.r);
+		// Sunlit warm top highlight
+		grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+		grad.addColorStop(0.55, 'rgba(240, 248, 255, 0.82)');
+		// Subtle soft tropical blue-grey shadow base
+		grad.addColorStop(0.85, 'rgba(195, 220, 240, 0.45)');
+		grad.addColorStop(1.0, 'rgba(195, 220, 240, 0.0)');
+
+		ctx.fillStyle = grad;
+		ctx.beginPath();
+		ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+		ctx.fill();
+	}
+
+	const texture = new THREE.CanvasTexture(canvas);
+	texture.minFilter = THREE.LinearFilter;
+	texture.magFilter = THREE.LinearFilter;
+	return texture;
+}
+
 export class SkyDome {
 	public readonly group: THREE.Group;
 	public readonly domeMesh: THREE.Mesh;
-	private readonly cloudsGroup: THREE.Group;
+	public readonly cloudsGroup: THREE.Group;
 	private readonly skyMaterial: THREE.ShaderMaterial;
-	private readonly cloudMaterial: THREE.MeshStandardMaterial;
+	private readonly cloudMaterial: THREE.SpriteMaterial;
+	private readonly cloudTexture: THREE.Texture | null;
 
 	constructor(radius = 1600) {
 		this.group = new THREE.Group();
@@ -68,47 +112,63 @@ export class SkyDome {
 		this.domeMesh = new THREE.Mesh(skyGeo, this.skyMaterial);
 		this.group.add(this.domeMesh);
 
-		// Horizon low-poly cumulus clouds ring
+		// Layered billboard clouds
 		this.cloudsGroup = new THREE.Group();
-		this.cloudMaterial = new THREE.MeshStandardMaterial({
-			color: 0xffffff,
-			roughness: 0.9,
-			metalness: 0.05,
-			flatShading: true
+		this.cloudTexture = createCloudTexture();
+		this.cloudMaterial = new THREE.SpriteMaterial({
+			map: this.cloudTexture,
+			transparent: true,
+			depthWrite: false,
+			opacity: 0.88
 		});
 
-		this.buildHorizonClouds(radius * 0.72);
+		this.buildLayeredClouds(radius);
 		this.group.add(this.cloudsGroup);
 	}
 
-	private buildHorizonClouds(ringRadius: number): void {
-		const cloudPuffGeo = new THREE.DodecahedronGeometry(1, 1);
-		const cloudCount = 28;
+	private buildLayeredClouds(radius: number): void {
+		// Tier 1: Mid-distance cumulus clouds
+		this.buildCloudTier(16, radius * 0.55, 95, 140, 100, 160);
 
-		for (let i = 0; i < cloudCount; i++) {
-			const angle = (i / cloudCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.15;
-			const dist = ringRadius + (Math.random() - 0.5) * 80;
+		// Tier 2: Distant horizon atmospheric cloud banks
+		this.buildCloudTier(22, radius * 0.78, 65, 110, 150, 240);
+	}
+
+	private buildCloudTier(
+		clusterCount: number,
+		ringRadius: number,
+		minY: number,
+		maxY: number,
+		minScale: number,
+		maxScale: number
+	): void {
+		for (let i = 0; i < clusterCount; i++) {
+			const angle = (i / clusterCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
+			const dist = ringRadius + (Math.random() - 0.5) * (ringRadius * 0.15);
 			const clusterX = Math.cos(angle) * dist;
 			const clusterZ = Math.sin(angle) * dist;
-			const clusterY = 60 + Math.random() * 45;
+			const clusterY = minY + Math.random() * (maxY - minY);
 
 			const clusterGroup = new THREE.Group();
 			clusterGroup.position.set(clusterX, clusterY, clusterZ);
 
-			// Each cloud is formed by 4 to 7 clumped low-poly puffs
-			const puffCount = 5 + Math.floor(Math.random() * 3);
-			const baseScale = 35 + Math.random() * 30;
+			// Each cloud cluster is formed by 3-5 layered billboard sprites
+			const puffCount = 3 + Math.floor(Math.random() * 3);
+			const clusterScale = minScale + Math.random() * (maxScale - minScale);
 
 			for (let p = 0; p < puffCount; p++) {
-				const puff = new THREE.Mesh(cloudPuffGeo, this.cloudMaterial);
-				const px = (p - puffCount / 2) * (baseScale * 0.75);
-				const py = (Math.random() - 0.2) * (baseScale * 0.35);
-				const pz = (Math.random() - 0.5) * (baseScale * 0.5);
+				const sprite = new THREE.Sprite(this.cloudMaterial);
+				const offsetX = (p - (puffCount - 1) / 2) * (clusterScale * 0.38) + (Math.random() - 0.5) * 15;
+				const offsetY = (Math.random() - 0.4) * (clusterScale * 0.2);
+				const offsetZ = (Math.random() - 0.5) * 20;
 
-				puff.position.set(px, py, pz);
-				const s = baseScale * (0.8 + Math.random() * 0.5);
-				puff.scale.set(s, s * 0.65, s);
-				clusterGroup.add(puff);
+				sprite.position.set(offsetX, offsetY, offsetZ);
+
+				const width = clusterScale * (0.8 + Math.random() * 0.4);
+				const height = width * (0.45 + Math.random() * 0.15);
+				sprite.scale.set(width, height, 1);
+
+				clusterGroup.add(sprite);
 			}
 
 			this.cloudsGroup.add(clusterGroup);
@@ -118,17 +178,13 @@ export class SkyDome {
 	update(camX: number, camY: number, camZ: number, time: number): void {
 		this.group.position.set(camX, camY, camZ);
 		// Gently drift horizon clouds around the dome
-		this.cloudsGroup.rotation.y = time * 0.003;
+		this.cloudsGroup.rotation.y = time * 0.002;
 	}
 
 	dispose(): void {
 		this.domeMesh.geometry.dispose();
 		this.skyMaterial.dispose();
+		this.cloudTexture?.dispose();
 		this.cloudMaterial.dispose();
-		this.cloudsGroup.traverse((obj) => {
-			if (obj instanceof THREE.Mesh) {
-				obj.geometry.dispose();
-			}
-		});
 	}
 }
