@@ -135,4 +135,22 @@ describe('InputController', () => {
 		// CRUCIAL: Sail notch is preserved so the ship continues at cruising speed!
 		expect(controller.getThrottle()).toBe(3);
 	});
+
+	it('samples ThrowHook flag as one-shot action across hold repeat ticks', () => {
+		const controller = new InputController();
+		controller.setFlag(InputFlag.ThrowHook, true);
+
+		// First sample consumes the ThrowHook flag
+		const cmd1 = controller.sampleCommand({ aimYaw: 1.2, aimPitchDist: 50 });
+		expect(cmd1.flags & InputFlag.ThrowHook).toBe(InputFlag.ThrowHook);
+
+		// Subsequent sample has cleared the flag until re-triggered
+		const cmd2 = controller.sampleCommand({ aimYaw: 1.2, aimPitchDist: 50 });
+		expect(cmd2.flags & InputFlag.ThrowHook).toBe(0);
+
+		// Re-trigger (e.g. cooldown elapsed on held click)
+		controller.setFlag(InputFlag.ThrowHook, true);
+		const cmd3 = controller.sampleCommand({ aimYaw: 1.2, aimPitchDist: 50 });
+		expect(cmd3.flags & InputFlag.ThrowHook).toBe(InputFlag.ThrowHook);
+	});
 });

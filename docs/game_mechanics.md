@@ -89,6 +89,7 @@ To solve forward visibility obstruction when looking ahead from behind the stern
 - **Dynamic Reticle:** In Hook mode, reticle displays a $70\,\text{m}$ range ring with snap-highlighting over valid salvage targets.
 - **Hit & Reel:** On hit, an instant snag line connects to the crate, which rapidly slides into the hull over $0.3\,\text{s}$ with a catch sound and floating loot popup (`+X Gold`).
 - **Miss & Zip-Back:** If no target is struck, the hook flies to the cursor (up to $70\,\text{m}$), creates a subtle plunge puff, and rapidly zips back ($0.2\,\text{s}$), triggering the $2.0\,\text{s}$ cooldown.
+- **Hold-to-Throw Auto-Repeat:** Holding Left-Click (or Spacebar) in Hook mode continuously shoots another hook the instant the $2.0\,\text{s}$ cooldown completes, matching the cannon broadside auto-fire behavior.
 
 ---
 

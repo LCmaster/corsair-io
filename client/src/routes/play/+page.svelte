@@ -204,6 +204,18 @@
 				? calculateAimFromRay(currentPos, ray, 180)
 				: { aimYaw: selfHeading, aimPitchDist: 100, waterHitPoint: { x: 0, z: 0 } };
 
+			cannonCooldownMs = Math.max(0, cannonCooldownMs - 50);
+			hookCooldownMs = Math.max(0, hookCooldownMs - 50);
+
+			// Continuous auto-repeat on holding Left Click or Space: shoots as soon as weapon/tool is ready
+			if (isPrimaryHeld || isSpaceHeld) {
+				if (activeTool === 'cannon' && cannonCooldownMs <= 0) {
+					triggerFire();
+				} else if (activeTool === 'hook' && hookCooldownMs <= 0) {
+					triggerHook();
+				}
+			}
+
 			const cmd = inputController.sampleCommand(aim);
 			selfThrottle = cmd.throttle;
 			selfRudder = cmd.rudder;
@@ -217,14 +229,6 @@
 				aimPitchDist: cmd.aimPitchDist,
 				flags: cmd.flags
 			});
-
-			cannonCooldownMs = Math.max(0, cannonCooldownMs - 50);
-			hookCooldownMs = Math.max(0, hookCooldownMs - 50);
-
-			// Continuous auto-fire on holding Left Click or Space: shoots as soon as cannon is ready
-			if ((isPrimaryHeld || isSpaceHeld) && activeTool === 'cannon' && cannonCooldownMs <= 0) {
-				triggerFire();
-			}
 
 			socket.send(packet);
 		}, 50);
