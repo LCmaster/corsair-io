@@ -141,7 +141,9 @@ func (m *Manager) step(tick uint64, dt float32) {
 	}
 	StepDocking(m.world, dt)
 
-	// 2. Circle-circle ship collisions
+	// 2. Static island collisions & circle-circle ship collisions
+	islands := m.world.Islands()
+	ResolveIslandCollisions(ships, islands)
 	ResolveShipCollisions(ships)
 
 	// 3. Projectile ballistics

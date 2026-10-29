@@ -1,0 +1,76 @@
+# Implementation Roadmap: Island Shoreline Collision & Tangential Sliding
+
+## 1. Executive Summary
+
+This roadmap defines the implementation steps to resolve ships penetrating landmasses ("sailing inside islands"). The authoritative server already defined `ResolveIslandCollision`, but it was never invoked during the simulation tick in `manager.go`. We will enhance the collision resolution to provide an arcade-smooth tangential sliding response with outward heading assist, integrate it into the 20 Hz simulation loop, verify with automated tests, and document the mechanics.
+
+---
+
+## 2. Technical Architecture & Physics Formulas
+
+### 2.1 Contact Geometry & Overlap Resolution
+For a ship at position $\mathbf{p}_{\text{ship}} = (x_s, z_s)$ and an island at $\mathbf{p}_{\text{isle}} = (x_i, z_i)$ with beach radius $R_i$ and ship radius $R_s = 12.0\,\text{m}$:
+
+$$\mathbf{d} = \mathbf{p}_{\text{ship}} - \mathbf{p}_{\text{isle}} = (dx, dz)$$
+
+$$\text{dist} = \|\mathbf{d}\| = \sqrt{dx^2 + dz^2}$$
+
+$$\text{minDist} = R_i + R_s$$
+
+If $\text{dist} < \text{minDist}$, collision occurs:
+$$\hat{\mathbf{n}} = \frac{\mathbf{d}}{\text{dist}} = (nx, nz) \quad (\text{outward normal from island center})$$
+
+The ship's position is firmly projected to the contact perimeter:
+$$\mathbf{p}'_{\text{ship}} = \mathbf{p}_{\text{isle}} + \hat{\mathbf{n}} \cdot \text{minDist}$$
+
+### 2.2 Tangential Sliding & Velocity Projection
+The ship's forward velocity heading unit vector is:
+$$\hat{\mathbf{v}} = (\sin(\theta_{\text{heading}}), \cos(\theta_{\text{heading}}))$$
+
+The inward normal velocity component is:
+$$v_n = \hat{\mathbf{v}} \cdot \hat{\mathbf{n}}$$
+
+If the ship is moving into the land ($v_n < 0$):
+- Decompose forward velocity into normal and tangential components.
+- Cancel the penetrating normal velocity.
+- Apply a $40\%$ tangential speed damping factor ($v' = v \cdot 0.60$), allowing the captain to glide along the coastline.
+
+### 2.3 Outward Heading Deflection Assist
+To prevent vessels from becoming nose-locked into the beach:
+- Determine which side of the shoreline normal the ship is angled towards.
+- Calculate cross product: $C = \hat{\mathbf{n}}_x \hat{\mathbf{v}}_z - \hat{\mathbf{n}}_z \hat{\mathbf{v}}_x$.
+- Nudge the ship heading $\theta$ towards the tangent direction by a gentle angular correction factor $\Delta \theta = 0.08\,\text{rad}$ per tick, naturally steering the bow back out to open waters.
+
+---
+
+## 3. Fine-Grained Phase Breakdown
+
+### Phase 1: Enhanced Collision Mathematics (Track C)
+- [ ] Update `ResolveIslandCollision(ship *ShipEntity, island config.Island)` in `server/internal/sim/collision.go`:
+  - Calculate outward normal $\hat{\mathbf{n}}$.
+  - Project position to $\text{minDist} = R_i + R_s$.
+  - Cancel penetrating normal velocity while preserving tangential slide.
+  - Apply outward heading deflection assist.
+  - Dampen linear speed by $40\%$.
+
+### Phase 2: Authoritative Sim Integration (Track M)
+- [ ] Update `Manager.step()` in `server/internal/sim/manager.go`:
+  - Retrieve `m.world.Islands()`.
+  - In kinematics loop or collision step, iterate over all ships and all islands.
+  - Invoke `ResolveIslandCollision(ship, isle)` for every ship-island pair.
+  - Ensure moored ships already stationary at $d > R_i$ remain unaffected.
+
+### Phase 3: Unit Testing & Physics Verification (Track T)
+- [ ] Add comprehensive tests in `server/internal/sim/collision_test.go`:
+  - `TestIslandCollision_HeadOnBounceAndClamp`: asserts ship moving directly towards center is stopped at `minDist`.
+  - `TestIslandCollision_GlancingTangentialSlide`: asserts diagonal approach preserves tangential movement.
+  - `TestIslandCollision_OutwardHeadingAssist`: asserts ship heading rotates away from island center.
+  - `TestIslandCollision_DockingChannelPermitted`: asserts vessel can safely sail in the $(R_i, \text{DockRadius})$ water band.
+- [ ] Run full test suites:
+  - `cd server; go test -count=1 ./...`
+  - `npm --prefix client test`
+  - `npm --prefix client run check`
+
+### Phase 4: Documentation & Final Verification (Track D)
+- [ ] Update `docs/game_mechanics.md` (§4.3 Static Hazard & Island Collisions).
+- [ ] Update roadmap checkboxes and commit changes.

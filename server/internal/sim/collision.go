@@ -44,7 +44,21 @@ func ResolveShipCollisions(ships []*ShipEntity) {
 	}
 }
 
-// ResolveIslandCollision pushes a ship outside an island's hard boundary if penetrating.
+// ResolveIslandCollisions checks all undocked ships against static island shorelines,
+// clamping positions to the shore perimeter, applying tangential sliding, and deflecting heading outward.
+func ResolveIslandCollisions(ships []*ShipEntity, islands []config.Island) {
+	for _, ship := range ships {
+		if ship.IsDocked() {
+			continue
+		}
+		for _, island := range islands {
+			ResolveIslandCollision(ship, island)
+		}
+	}
+}
+
+// ResolveIslandCollision pushes a ship outside an island's hard boundary if penetrating,
+// dampens speed, cancels penetrating velocity, and gently deflects heading outward for smooth tangential sliding.
 func ResolveIslandCollision(ship *ShipEntity, island config.Island) {
 	dx := ship.X() - island.X
 	dz := ship.Z() - island.Z
@@ -62,7 +76,29 @@ func ResolveIslandCollision(ship *ShipEntity, island config.Island) {
 			nz = 0.0
 		}
 
+		// Firmly clamp ship outside physical island shoreline perimeter
 		ship.SetPos(island.X+nx*minDist, island.Z+nz*minDist)
+		ship.SetLateralSpeed(0)
+
+		// Decompose heading velocity to assist outward steering
+		heading := ship.Heading()
+		vx := float32(math.Sin(float64(heading)))
+		vz := float32(math.Cos(float64(heading)))
+		dot := vx*nx + vz*nz // inward normal component (negative when sailing into land)
+
+		if dot < 0 {
+			// Outward heading assist: nudge bow away from island center towards tangential coast
+			normalAngle := float32(math.Atan2(float64(nx), float64(nz)))
+			relAngle := NormalizeAngle(heading - normalAngle)
+			var deflection float32 = 0.08
+			if relAngle > 0 {
+				ship.SetHeading(NormalizeAngle(heading + deflection))
+			} else {
+				ship.SetHeading(NormalizeAngle(heading - deflection))
+			}
+		}
+
+		// Velocity damping on shore scrape (40% speed reduction)
 		ship.SetSpeed(ship.Speed() * 0.60)
 	}
 }

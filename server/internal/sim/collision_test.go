@@ -61,6 +61,103 @@ func TestCollision_IslandPushout(t *testing.T) {
 	}
 }
 
+func TestCollision_IslandGlancingDeflection(t *testing.T) {
+	// Island at (200, 200), radius 50
+	island := config.Island{
+		Id:         1,
+		Name:       "Tortuga",
+		X:          200,
+		Z:          200,
+		Radius:     50,
+		DockRadius: 100,
+	}
+
+	// Ship at (200, 150) -> south of island center (dx=0, dz=-50), penetrating radius+radius = 62
+	ship := sim.NewShipEntity(1, "GlancingShip", 200, 150)
+	// Heading slightly East of North (e.g. 0.3 rad, pointing into land and towards East)
+	initialHeading := float32(0.3)
+	ship.SetHeading(initialHeading)
+	ship.SetSpeed(10.0)
+
+	sim.ResolveIslandCollision(ship, island)
+
+	// Inward normal is from (200,200) to (200,150) -> nx=0, nz=-1 (pointing South)
+	// Normal angle Atan2(0, -1) = Pi (or -Pi)
+	// Heading is 0.3 (pointing North/Northeast into island)
+	// Heading should be deflected away from normal
+	if ship.Heading() == initialHeading {
+		t.Fatalf("expected heading deflection away from shore, got unchanged %f", ship.Heading())
+	}
+
+	// Ship should be pushed to shore perimeter: island.Z - 62 = 138
+	expectedZ := island.Z - (island.Radius + ship.Radius())
+	if math.Abs(float64(ship.Z()-expectedZ)) > 0.01 {
+		t.Fatalf("expected ship pushed to perimeter %f, got %f", expectedZ, ship.Z())
+	}
+}
+
+func TestCollision_IslandDockPerimeterFreeSailing(t *testing.T) {
+	island := config.Island{
+		Id:         1,
+		Name:       "Safe Harbor",
+		X:          500,
+		Z:          500,
+		Radius:     50,
+		DockRadius: 120,
+	}
+
+	// Ship is at (500, 420) -> distance is 80m.
+	// 80m > Island Radius (50m) + Ship Radius (12m) = 62m, but within DockRadius (120m).
+	ship := sim.NewShipEntity(1, "HarborSailor", 500, 420)
+	ship.SetSpeed(14.0)
+	ship.SetHeading(0.0)
+
+	sim.ResolveIslandCollision(ship, island)
+
+	// Ship should NOT be moved or slowed down
+	if ship.X() != 500 || ship.Z() != 420 {
+		t.Fatalf("expected ship position unchanged in dock ring, got (%f, %f)", ship.X(), ship.Z())
+	}
+	if ship.Speed() != 14.0 {
+		t.Fatalf("expected ship speed untouched in dock ring, got %f", ship.Speed())
+	}
+}
+
+func TestCollision_ResolveIslandCollisions_SkipsDocked(t *testing.T) {
+	island := config.Island{
+		Id:         1,
+		Name:       "Haven",
+		X:          100,
+		Z:          100,
+		Radius:     50,
+		DockRadius: 100,
+	}
+
+	dockedShip := sim.NewShipEntity(1, "DockedVessel", 100, 120)
+	dockedShip.SetDocked(true, 1)
+	dockedShip.SetSpeed(0)
+
+	undockedShip := sim.NewShipEntity(2, "CrashingVessel", 100, 120)
+	undockedShip.SetDocked(false, 0)
+	undockedShip.SetSpeed(10.0)
+
+	sim.ResolveIslandCollisions([]*sim.ShipEntity{dockedShip, undockedShip}, []config.Island{island})
+
+	// Docked ship was skipped
+	if dockedShip.Z() != 120 {
+		t.Fatalf("expected docked ship position unchanged, got %f", dockedShip.Z())
+	}
+
+	// Undocked ship was clamped to perimeter (100 - (50+12) = 38 or 100 + 62 = 162 depending on side)
+	expectedZ := float32(100 + (50 + undockedShip.Radius()))
+	if math.Abs(float64(undockedShip.Z()-expectedZ)) > 0.01 {
+		t.Fatalf("expected undocked ship pushed to perimeter %f, got %f", expectedZ, undockedShip.Z())
+	}
+	if undockedShip.Speed() != float32(10.0*0.60) {
+		t.Fatalf("expected undocked ship speed damped, got %f", undockedShip.Speed())
+	}
+}
+
 func TestCollision_SandbarDraftModifier(t *testing.T) {
 	ship := sim.NewShipEntity(1, "Sloop", 300, 300)
 	ship.SetSpeed(20.0)
