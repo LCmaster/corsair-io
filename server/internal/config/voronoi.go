@@ -97,7 +97,8 @@ func GenerateVoronoiSectors(rng *rand.Rand, worldSize float32, margin float32) (
 	// 3. Predetermined Island Selection (6 to 7 islands) & Organic Intra-Cell Placement
 	// The remaining cells (7 to 10 cells) remain Empty Open-Sea Sectors.
 	targetIslandCount := 6 + rng.IntN(2) // predetermined 6 to 7 islands
-	nameIndices := rng.Perm(len(pirateLoreNames))
+	namesPool := GetIslandNames()
+	nameIndices := rng.Perm(len(namesPool))
 	cellPerm := rng.Perm(actualCount)
 
 	islands := make([]Island, 0, targetIslandCount)
@@ -175,7 +176,7 @@ func GenerateVoronoiSectors(rng *rand.Rand, worldSize float32, margin float32) (
 		}
 
 		islandID := uint8(len(islands) + 1)
-		name := pirateLoreNames[nameIndices[len(islands)]]
+		name := namesPool[nameIndices[len(islands)]]
 
 		// Pricing with variance per island
 		prices := make(map[uint8]uint16)
@@ -197,7 +198,7 @@ func GenerateVoronoiSectors(rng *rand.Rand, worldSize float32, margin float32) (
 
 	// Fallback if domain constraints left fewer than target
 	for len(islands) < 6 {
-		name := pirateLoreNames[nameIndices[len(islands)%len(nameIndices)]]
+		name := namesPool[nameIndices[len(islands)%len(nameIndices)]]
 		radius := float32(180)
 		dockRadius := float32(350)
 		candX := float32(3500 + len(islands)*600)

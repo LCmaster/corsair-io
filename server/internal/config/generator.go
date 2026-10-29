@@ -5,29 +5,6 @@ import (
 	"math/rand/v2"
 )
 
-var pirateLoreNames = []string{
-	"Port Royal",
-	"Tortuga",
-	"Nassau",
-	"Dead Man's Cay",
-	"Shipwreck Cove",
-	"Smuggler's Bay",
-	"Kraken's Reach",
-	"Isla de Muerta",
-	"Cutlass Cay",
-	"Blackbeard's Atoll",
-	"Siren's Cove",
-	"Marauder's Rock",
-	"Gallows Point",
-	"Fortune Island",
-	"Corsair's Haven",
-	"Pelican Island",
-	"Devil's Anvil",
-	"Shark Tooth Reef",
-	"Castaway Cay",
-	"Skeleton Bay",
-}
-
 // Players spawn at x in [400,1600), z in [400,1480) (see sim.SessionManager).
 // Generated terrain keeps clear of this rectangle, expanded by a safety margin.
 const (
