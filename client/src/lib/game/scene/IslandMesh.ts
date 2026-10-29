@@ -10,6 +10,21 @@ export interface IslandConfig {
 	dockRadius: number;
 }
 
+// Deterministic harmonic noise for organic non-circular coastlines
+function fbmNoise(theta: number, seed: number): number {
+	return (
+		0.45 * Math.sin(theta * 2.0 + seed) +
+		0.28 * Math.cos(theta * 3.0 - seed * 1.5) +
+		0.16 * Math.sin(theta * 5.0 + seed * 2.2) +
+		0.11 * Math.cos(theta * 7.0 - seed * 0.9)
+	);
+}
+
+const COLOR_SUBMERGED = new THREE.Color(0xc2b280); // Silt & wet sand
+const COLOR_BEACH = new THREE.Color(0xe4cf9b);      // Caribbean golden sand
+const COLOR_JUNGLE = new THREE.Color(0x2e6b27);     // Lush tropical green
+const COLOR_STONE = new THREE.Color(0x4a443d);      // Volcanic rock
+
 export class IslandMesh {
 	public readonly group: THREE.Group;
 	public readonly config: IslandConfig;
@@ -23,85 +38,233 @@ export class IslandMesh {
 
 		const r = config.radius;
 		const dockR = config.dockRadius;
+		const seed = config.id * 1.6180339887;
 
-		// 1. Sandy Shore Base (beach gradient into water)
-		const beachGeo = new THREE.CylinderGeometry(r * 0.92, r * 1.02, 4.0, 32);
-		const beachMat = new THREE.MeshStandardMaterial({
-			color: 0xdec68b, // Warm Caribbean sand
-			roughness: 0.95,
-			metalness: 0.05
+		// 1. Procedural Radial Harmonic FBM Heightfield Mesh
+		const rings = 32;
+		const sectors = 64;
+		const vertices: number[] = [];
+		const colors: number[] = [];
+		const indices: number[] = [];
+
+		const maxHeight = Math.min(48, Math.max(16, r * 0.22));
+
+		for (let i = 0; i <= rings; i++) {
+			const normR = i / rings; // 0 (peak) to 1 (outer shoreline)
+
+			for (let j = 0; j <= sectors; j++) {
+				const theta = (j / sectors) * Math.PI * 2;
+				const noiseVal = fbmNoise(theta, seed);
+
+				// Organic non-circular radial perturbation (coves & peninsulas)
+				const radiusPerturbation = 0.88 + 0.22 * noiseVal;
+				const currentR = normR * r * radiusPerturbation;
+
+				const x = Math.cos(theta) * currentR;
+				const z = Math.sin(theta) * currentR;
+
+				// Elevation profile: Multi-tiered terraces with rocky peak, jungle plateau, and sandy beach
+				let y: number;
+				if (normR > 0.88) {
+					// Submerged underwater slope tapering to -1.8m at boundary
+					const t = (normR - 0.88) / 0.12;
+					y = 0.2 - t * 2.0;
+				} else if (normR > 0.68) {
+					// Gentle sandy beach slope: 0.2m to 2.2m
+					const t = (normR - 0.68) / 0.20;
+					y = 2.2 - t * 2.0;
+				} else if (normR > 0.35) {
+					// Lush jungle highland plateau: 2.2m to maxHeight * 0.65
+					const t = (normR - 0.35) / 0.33;
+					const plateauH = maxHeight * 0.65;
+					const plateauNoise = 0.5 * Math.sin(x * 0.08 + seed) * Math.cos(z * 0.08);
+					y = plateauH + plateauNoise - t * (plateauH - 2.2);
+				} else {
+					// Jagged summit volcanic crags: maxHeight * 0.65 to maxHeight
+					const t = normR / 0.35;
+					const cragNoise = 1.2 * Math.sin(x * 0.15 + seed * 2.0) * Math.cos(z * 0.15);
+					y = maxHeight + cragNoise - t * (maxHeight * 0.35);
+				}
+
+				vertices.push(x, y, z);
+
+				// Vertex coloring based on elevation and terrain slope
+				const vColor = new THREE.Color();
+				if (y <= 0.3) {
+					vColor.copy(COLOR_SUBMERGED);
+				} else if (y <= 2.5) {
+					const t = (y - 0.3) / 2.2;
+					vColor.lerpColors(COLOR_BEACH, COLOR_JUNGLE, t * 0.3);
+				} else if (y <= maxHeight * 0.68) {
+					const t = (y - 2.5) / (maxHeight * 0.68 - 2.5);
+					vColor.lerpColors(COLOR_JUNGLE, COLOR_STONE, t * 0.25);
+				} else {
+					const t = Math.min(1.0, (y - maxHeight * 0.68) / (maxHeight * 0.32));
+					vColor.lerpColors(COLOR_JUNGLE, COLOR_STONE, 0.4 + t * 0.6);
+				}
+
+				colors.push(vColor.r, vColor.g, vColor.b);
+			}
+		}
+
+		for (let i = 0; i < rings; i++) {
+			for (let j = 0; j < sectors; j++) {
+				const a = i * (sectors + 1) + j;
+				const b = (i + 1) * (sectors + 1) + j;
+				const c = (i + 1) * (sectors + 1) + (j + 1);
+				const d = i * (sectors + 1) + (j + 1);
+
+				indices.push(a, b, d);
+				indices.push(b, c, d);
+			}
+		}
+
+		const terrainGeo = new THREE.BufferGeometry();
+		terrainGeo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+		terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+		terrainGeo.setIndex(indices);
+		terrainGeo.computeVertexNormals();
+
+		const terrainMat = new THREE.MeshStandardMaterial({
+			vertexColors: true,
+			roughness: 0.88,
+			metalness: 0.1,
+			flatShading: true
 		});
-		const beach = new THREE.Mesh(beachGeo, beachMat);
-		beach.position.y = 1.0;
-		beach.receiveShadow = true;
-		beach.castShadow = true;
-		this.group.add(beach);
+		const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+		terrainMesh.receiveShadow = true;
+		terrainMesh.castShadow = true;
+		this.group.add(terrainMesh);
 
-		// 2. Central Lush Tropical Highland Canopy
-		const hillHeight = Math.min(45, Math.max(14, r * 0.16));
-		const hillGeo = new THREE.CylinderGeometry(r * 0.55, r * 0.85, hillHeight, 24);
-		const hillMat = new THREE.MeshStandardMaterial({
-			color: 0x2e6b27, // Dense pirate jungle green
-			roughness: 0.85,
-			metalness: 0.1
-		});
-		const hill = new THREE.Mesh(hillGeo, hillMat);
-		hill.position.y = 2.0 + hillHeight / 2;
-		hill.receiveShadow = true;
-		hill.castShadow = true;
-		this.group.add(hill);
-
-		// 3. Rocky Summit Peak
-		const peakGeo = new THREE.ConeGeometry(r * 0.38, hillHeight * 0.75, 16);
-		const peakMat = new THREE.MeshStandardMaterial({
-			color: 0x5a534c, // Weathered volcanic stone
+		// 2. Instanced Coastal Granite Boulders in Surf
+		const rockGeo = new THREE.DodecahedronGeometry(2.5, 0);
+		const rockMat = new THREE.MeshStandardMaterial({
+			color: 0x5a534c,
 			roughness: 0.9,
-			metalness: 0.15
-		});
-		const peak = new THREE.Mesh(peakGeo, peakMat);
-		peak.position.y = 2.0 + hillHeight + (hillHeight * 0.75) / 2;
-		peak.receiveShadow = true;
-		peak.castShadow = true;
-		this.group.add(peak);
-
-		// 4. Low-Poly Palm Trees (deterministic scatter around the beach perimeter)
-		const treeCount = Math.min(18, Math.max(8, Math.floor(r * 0.08)));
-		const trunkGeo = new THREE.CylinderGeometry(0.3, 0.5, 6, 6);
-		const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 0.9 });
-
-		const frondGeo = new THREE.ConeGeometry(2.5, 2.5, 6);
-		const frondMat = new THREE.MeshStandardMaterial({
-			color: 0x388e3c,
-			roughness: 0.7,
+			metalness: 0.15,
 			flatShading: true
 		});
 
+		const boulderCount = Math.min(18, Math.max(8, Math.floor(r * 0.08)));
+		const boulderInst = new THREE.InstancedMesh(rockGeo, rockMat, boulderCount);
+		const dummy = new THREE.Object3D();
+
+		for (let i = 0; i < boulderCount; i++) {
+			const theta = (i / boulderCount) * Math.PI * 2 + seed * 0.8;
+			const dist = r * (0.82 + 0.12 * Math.sin(i * 5 + seed));
+			const bx = Math.cos(theta) * dist;
+			const bz = Math.sin(theta) * dist;
+			const scale = 0.8 + 0.6 * Math.abs(Math.sin(i * 13));
+
+			dummy.position.set(bx, 0.4, bz);
+			dummy.rotation.set((i * 0.4) % Math.PI, (i * 0.7) % Math.PI, (i * 0.2) % Math.PI);
+			dummy.scale.set(scale, scale * 0.8, scale * 1.1);
+			dummy.updateMatrix();
+			boulderInst.setMatrixAt(i, dummy.matrix);
+		}
+		boulderInst.castShadow = true;
+		boulderInst.receiveShadow = true;
+		this.group.add(boulderInst);
+
+		// 3. Low-Poly Curved Palm Trees (Instanced)
+		const palmTrunkGeo = new THREE.CylinderGeometry(0.25, 0.45, 6, 6);
+		const palmTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 0.9 });
+		const palmFrondGeo = new THREE.ConeGeometry(2.6, 2.2, 6);
+		const palmFrondMat = new THREE.MeshStandardMaterial({ color: 0x388e3c, roughness: 0.75, flatShading: true });
+
+		const treeCount = Math.min(24, Math.max(10, Math.floor(r * 0.1)));
+		const trunkInst = new THREE.InstancedMesh(palmTrunkGeo, palmTrunkMat, treeCount);
+		const frondInst = new THREE.InstancedMesh(palmFrondGeo, palmFrondMat, treeCount);
+
 		for (let i = 0; i < treeCount; i++) {
-			// Deterministic pseudo-random angle and distance
-			const angle = i * 2.399963 + config.id * 1.618; // Golden ratio spiral
-			const dist = r * (0.68 + 0.18 * Math.abs(Math.sin(i * 13 + config.id)));
+			const angle = i * 2.399963 + seed; // Golden ratio spiral
+			const dist = r * (0.62 + 0.18 * Math.abs(Math.sin(i * 11 + seed)));
+			const tx = Math.cos(angle) * dist;
+			const tz = Math.sin(angle) * dist;
 
-			const treeGroup = new THREE.Group();
-			treeGroup.position.set(Math.cos(angle) * dist, 2.5, Math.sin(angle) * dist);
+			dummy.position.set(tx, 4.0, tz);
+			dummy.rotation.set(-0.12 * Math.sin(angle), angle, 0.12 * Math.cos(angle));
+			dummy.scale.set(1.0, 1.0, 1.0);
+			dummy.updateMatrix();
+			trunkInst.setMatrixAt(i, dummy.matrix);
 
-			// Slightly lean the tree outward
-			treeGroup.rotation.y = angle;
-			treeGroup.rotation.z = -0.15;
+			dummy.position.set(tx + 0.4 * Math.cos(angle), 7.0, tz + 0.4 * Math.sin(angle));
+			dummy.rotation.set(0, angle, 0);
+			dummy.scale.set(1.0, 1.0, 1.0);
+			dummy.updateMatrix();
+			frondInst.setMatrixAt(i, dummy.matrix);
+		}
+		trunkInst.castShadow = true;
+		trunkInst.receiveShadow = true;
+		frondInst.castShadow = true;
+		this.group.add(trunkInst);
+		this.group.add(frondInst);
 
-			const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-			trunk.position.y = 3;
-			trunk.castShadow = true;
-			treeGroup.add(trunk);
+		// 4. Wooden Harbor Pier & Moored Skiff in Docking Sector
+		const pierGroup = new THREE.Group();
+		const pierAngle = (config.id * 1.5) % (Math.PI * 2);
+		const pierStart = r * 0.72;
+		const pierLength = Math.max(25, (dockR - pierStart) * 0.85);
 
-			const fronds = new THREE.Mesh(frondGeo, frondMat);
-			fronds.position.y = 6.2;
-			fronds.castShadow = true;
-			treeGroup.add(fronds);
+		const timberMat = new THREE.MeshStandardMaterial({ color: 0x4e3629, roughness: 0.85 });
+		const plankMat = new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.8 });
 
-			this.group.add(treeGroup);
+		// Pier plank deck
+		const deckGeo = new THREE.BoxGeometry(4.2, 0.4, pierLength);
+		const deck = new THREE.Mesh(deckGeo, plankMat);
+		deck.position.set(0, 1.2, pierLength / 2);
+		deck.castShadow = true;
+		deck.receiveShadow = true;
+		pierGroup.add(deck);
+
+		// Support pilings driven into the water
+		const pilingGeo = new THREE.CylinderGeometry(0.3, 0.35, 4.5, 6);
+		const numPilings = Math.floor(pierLength / 6.0);
+		for (let i = 0; i <= numPilings; i++) {
+			const pz = i * 6.0;
+			const leftPile = new THREE.Mesh(pilingGeo, timberMat);
+			leftPile.position.set(-1.8, -0.6, pz);
+			pierGroup.add(leftPile);
+
+			const rightPile = new THREE.Mesh(pilingGeo, timberMat);
+			rightPile.position.set(1.8, -0.6, pz);
+			pierGroup.add(rightPile);
 		}
 
-		// 5. Docking Zone Perimeter Ring (Golden-brass dotted mooring line at dockRadius)
+		// Brass Harbor Lantern on end post
+		const postGeo = new THREE.CylinderGeometry(0.18, 0.22, 2.8, 6);
+		const lanternPost = new THREE.Mesh(postGeo, timberMat);
+		lanternPost.position.set(1.8, 2.4, pierLength - 1.0);
+		pierGroup.add(lanternPost);
+
+		const lanternGeo = new THREE.DodecahedronGeometry(0.45, 0);
+		const lanternMat = new THREE.MeshStandardMaterial({
+			color: 0xffb74d,
+			emissive: 0xff9800,
+			emissiveIntensity: 0.6,
+			roughness: 0.3
+		});
+		const lantern = new THREE.Mesh(lanternGeo, lanternMat);
+		lantern.position.set(1.8, 3.8, pierLength - 1.0);
+		pierGroup.add(lantern);
+
+		// Moored small wooden rowboat / skiff beside the pier head
+		const skiffGroup = new THREE.Group();
+		const skiffHullGeo = new THREE.BoxGeometry(2.4, 1.2, 5.0);
+		const skiffHull = new THREE.Mesh(skiffHullGeo, plankMat);
+		skiffHull.position.set(0, 0, 0);
+		skiffGroup.add(skiffHull);
+
+		skiffGroup.position.set(3.4, 0.4, pierLength - 4.0);
+		skiffGroup.rotation.y = 0.15;
+		pierGroup.add(skiffGroup);
+
+		// Position pier extending seaward
+		pierGroup.position.set(Math.cos(pierAngle) * pierStart, 0, Math.sin(pierAngle) * pierStart);
+		pierGroup.rotation.y = -pierAngle + Math.PI / 2;
+		this.group.add(pierGroup);
+
+		// 5. Docking Perimeter Ring
 		const segments = 48;
 		const dockPts: THREE.Vector3[] = [];
 		for (let i = 0; i <= segments; i++) {
@@ -110,7 +273,7 @@ export class IslandMesh {
 		}
 		const dockGeo = new THREE.BufferGeometry().setFromPoints(dockPts);
 		const dockMat = new THREE.LineDashedMaterial({
-			color: 0xd4af37, // Burnished brass/gold
+			color: 0xd4af37,
 			linewidth: 2,
 			scale: 1,
 			dashSize: 15,
@@ -122,7 +285,7 @@ export class IslandMesh {
 		dockLine.computeLineDistances();
 		this.group.add(dockLine);
 
-		// 6. Floating Mooring Barrels at Cardinal Ports of Docking Ring
+		// 6. Floating Mooring Barrels at cardinal ports
 		const barrelGeo = new THREE.CylinderGeometry(1.2, 1.2, 2.2, 8);
 		const barrelMat = new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.8 });
 		for (let i = 0; i < 4; i++) {

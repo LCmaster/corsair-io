@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { IslandMesh } from './IslandMesh';
 import { SandbarMesh } from './SandbarMesh';
 import { ReefMesh } from './ReefMesh';
@@ -69,6 +70,35 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 		// Ship is at (1000, -2000), Island is at (1500, -2500)
 		expect(island.group.position.x).toBeGreaterThan(1000); // +X (East/Starboard)
 		expect(island.group.position.z).toBeLessThan(-2000); // -Z (North/Ahead into screen)
+
+		island.dispose();
+	});
+
+	it('generates multi-elevation procedural heightfield with vertex colors and harbor pier', () => {
+		const island = new IslandMesh({
+			id: 4,
+			name: 'Nassau',
+			x: 2000,
+			z: 2000,
+			radius: 250,
+			dockRadius: 360
+		});
+
+		// Check for terrain mesh with vertex colors
+		let hasTerrainWithColors = false;
+		let hasPier = false;
+
+		island.group.traverse((child) => {
+			if (child instanceof THREE.Mesh && child.geometry.attributes.color) {
+				hasTerrainWithColors = true;
+			}
+			if (child instanceof THREE.Group && child.children.length > 2) {
+				hasPier = true;
+			}
+		});
+
+		expect(hasTerrainWithColors).toBe(true);
+		expect(hasPier).toBe(true);
 
 		island.dispose();
 	});

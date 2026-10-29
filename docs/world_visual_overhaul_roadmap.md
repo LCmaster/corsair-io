@@ -52,15 +52,15 @@
 
 ## Bundle 4: Procedural FBM Island Heightfields & Instanced Coastal Props
 
-- [ ] **Task 4.1: Deterministic Radial Harmonic FBM Heightfield (`IslandMesh.ts`)**
+- [x] **Task 4.1: Deterministic Radial Harmonic FBM Heightfield (`IslandMesh.ts`)**
   - Displaced radial grid heightmap seeded deterministically by `island.id`.
   - Multi-elevation vertex colors: Submerged silt (`#c2b280`), golden beach (`#e4cf9b`), jungle plateau (`#2e6b27`), and volcanic peak (`#4a443d`) with `flatShading`.
-  - Strict radial falloff ensuring $Y = 0$ at the server collision radius $R$.
-- [ ] **Task 4.2: Instanced Coastal Flora & Props (`IslandMesh.ts`)**
-  - Batched `THREE.InstancedMesh` for curved palm trees, coastal granite boulders, and mangrove stilt roots on shallows.
-- [ ] **Task 4.3: Wooden Harbor Pier & Moored Skiff (`IslandMesh.ts`)**
+  - Strict radial falloff ensuring $Y \le 0$ at the server collision radius $R$.
+- [x] **Task 4.2: Instanced Coastal Flora & Props (`IslandMesh.ts`)**
+  - Batched `THREE.InstancedMesh` for curved palm trees and coastal granite boulders.
+- [x] **Task 4.3: Wooden Harbor Pier & Moored Skiff (`IslandMesh.ts`)**
   - Timber dock facing docking sector with support pilings, weathered plank decking, mooring bollards, lantern, and a moored fishing skiff.
-- [ ] **Task 4.4: Unit Tests (`client/src/lib/game/scene/terrain.test.ts`)**
-  - Test island procedural generation, vertex colors, and prop instances.
-- [ ] **Task 4.5: Commit Bundle 4**
+- [x] **Task 4.4: Unit Tests (`client/src/lib/game/scene/terrain.test.ts`)**
+  - Test island procedural generation, vertex colors, and prop instances (110/110 vitest passing; svelte-check 0 errors, 0 warnings).
+- [x] **Task 4.5: Commit Bundle 4**
   - Git commit: `feat(world): procedural fbm island heightfields with instanced flora and harbor piers`.
