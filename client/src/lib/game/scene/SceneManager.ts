@@ -5,11 +5,13 @@ import { BuoyPerimeter } from './BuoyPerimeter';
 import { IslandMesh } from './IslandMesh';
 import { SandbarMesh } from './SandbarMesh';
 import { AimReticle } from './AimReticle';
+import { SkyDome } from './SkyDome';
+import { CameraController, type CameraMode } from './CameraController';
 import { worldToScene, sceneToWorld } from './coords';
 import type { EntityStore } from '../entity_store';
 import type { Ray3D, Vec2D } from '../aim';
 
-export type CameraMode = 'chase' | 'tactical';
+export type { CameraMode };
 
 export interface SceneManagerOptions {
 	canvas: HTMLCanvasElement;
@@ -23,6 +25,8 @@ export class SceneManager {
 	private readonly renderer: THREE.WebGLRenderer;
 	private readonly scene: THREE.Scene;
 	private readonly camera: THREE.PerspectiveCamera;
+	private readonly cameraController: CameraController;
+	private readonly skyDome: SkyDome;
 
 	private readonly ocean: Ocean;
 	private readonly buoyPerimeter: BuoyPerimeter;
@@ -37,14 +41,6 @@ export class SceneManager {
 	private animFrameId: number | null = null;
 	private clock = new THREE.Clock();
 	private isDisposed = false;
-
-	// Camera follow parameters & Dual Mode
-	private cameraMode: CameraMode = 'tactical'; // Reference high tactical view by default
-	private cameraDistance = 90;
-	private cameraHeight = 70;
-	private targetCameraDistance = 90;
-	private targetCameraHeight = 70;
-	private cameraYawOffset = 0; // mouse orbit offset
 
 	// Self ship active control inputs for dynamic visual heeling
 	private selfRudder = 0;
@@ -72,26 +68,46 @@ export class SceneManager {
 		this.renderer.setSize(width, height, false);
 		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 		this.renderer.shadowMap.enabled = true;
+		this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 		this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+		this.renderer.toneMappingExposure = 1.15;
 
-		// 2. Scene & Fog
+		// 2. Scene & Fog (Soft tropical horizon haze matching SkyDome)
 		this.scene = new THREE.Scene();
-		this.scene.background = new THREE.Color(0x87ceeb); // Caribbean sky
-		this.scene.fog = new THREE.FogExp2(0x87ceeb, 0.00085);
+		this.scene.fog = new THREE.FogExp2(0xb2ebf2, 0.00065);
 
-		// 3. Camera
-		this.camera = new THREE.PerspectiveCamera(55, width / height, 0.5, 3500);
+		// 3. Camera & Controller
+		this.cameraController = new CameraController('tactical');
+		this.camera = new THREE.PerspectiveCamera(
+			this.cameraController.getCurrentFov(),
+			width / height,
+			0.5,
+			3500
+		);
 
-		// 4. Lighting
-		const ambient = new THREE.AmbientLight(0xffffff, 0.65);
+		// 4. SkyDome
+		this.skyDome = new SkyDome(1800);
+		this.scene.add(this.skyDome.group);
+
+		// 5. Lighting
+		const ambient = new THREE.AmbientLight(0xb3e5fc, 0.55); // Ocean-bounce blue ambient
 		this.scene.add(ambient);
 
-		const sun = new THREE.DirectionalLight(0xfff8e7, 1.2);
-		sun.position.set(200, 400, 150);
+		const sun = new THREE.DirectionalLight(0xfff8e7, 1.5); // Warm golden Caribbean sun
+		sun.position.set(250, 400, 200);
 		sun.castShadow = true;
+		sun.shadow.mapSize.width = 2048;
+		sun.shadow.mapSize.height = 2048;
+		sun.shadow.camera.near = 10;
+		sun.shadow.camera.far = 1200;
+		sun.shadow.camera.left = -150;
+		sun.shadow.camera.right = 150;
+		sun.shadow.camera.top = 150;
+		sun.shadow.camera.bottom = -150;
+		sun.shadow.bias = -0.0005;
 		this.scene.add(sun);
 
-		// 5. Ocean & Perimeter Buoys
+		// 6. Ocean & Perimeter Buoys
 		this.ocean = new Ocean(6000, 150);
 		this.scene.add(this.ocean.mesh);
 
@@ -100,16 +116,16 @@ export class SceneManager {
 		});
 		this.scene.add(this.buoyPerimeter.group);
 
-		// 6. Self Sloop & Wake Ribbon
+		// 7. Self Sloop & Wake Ribbon
 		this.selfShipMesh = new SloopMesh(true);
 		this.scene.add(this.selfShipMesh.group);
 		this.scene.add(this.selfShipMesh.wake.mesh);
 
-		// 7. Water-Surface Aim Reticle
+		// 8. Water-Surface Aim Reticle
 		this.aimReticle = new AimReticle();
 		this.scene.add(this.aimReticle.mesh);
 
-		// 8. Static Terrain (Islands & Sandbars)
+		// 9. Static Terrain (Islands & Sandbars)
 		this.initTerrain();
 
 		this.startRenderLoop();
@@ -191,7 +207,11 @@ export class SceneManager {
 	}
 
 	setCameraOrbit(deltaYaw: number): void {
-		this.cameraYawOffset += deltaYaw;
+		this.cameraController.addOrbitYaw(deltaYaw);
+	}
+
+	resetCameraOrbit(): void {
+		this.cameraController.resetOrbit();
 	}
 
 	setSelfControls(rudder: number, throttle: number): void {
@@ -200,32 +220,19 @@ export class SceneManager {
 	}
 
 	toggleCameraMode(): CameraMode {
-		if (this.cameraMode === 'tactical') {
-			this.cameraMode = 'chase';
-			this.targetCameraDistance = 45;
-			this.targetCameraHeight = 22;
-		} else {
-			this.cameraMode = 'tactical';
-			this.targetCameraDistance = 90;
-			this.targetCameraHeight = 70;
-		}
-		return this.cameraMode;
+		return this.cameraController.toggleMode();
+	}
+
+	setCameraMode(mode: CameraMode): void {
+		this.cameraController.setMode(mode);
 	}
 
 	getCameraMode(): CameraMode {
-		return this.cameraMode;
+		return this.cameraController.getMode();
 	}
 
 	zoomCamera(delta: number): void {
-		const minD = this.cameraMode === 'chase' ? 25 : 50;
-		const maxD = this.cameraMode === 'chase' ? 70 : 140;
-		this.targetCameraDistance = THREE.MathUtils.clamp(
-			this.targetCameraDistance + delta,
-			minD,
-			maxD
-		);
-		const ratio = this.cameraMode === 'chase' ? 0.48 : 0.77;
-		this.targetCameraHeight = this.targetCameraDistance * ratio;
+		this.cameraController.zoom(delta);
 	}
 
 	updateAimReticle(worldX: number, worldZ: number, isValidArc: boolean): void {
@@ -246,12 +253,11 @@ export class SceneManager {
 		const dt = Math.min(0.05, this.clock.getDelta());
 
 		// Smooth camera mode transition & zoom interpolation
-		this.cameraDistance = THREE.MathUtils.lerp(
-			this.cameraDistance,
-			this.targetCameraDistance,
-			dt * 6.0
-		);
-		this.cameraHeight = THREE.MathUtils.lerp(this.cameraHeight, this.targetCameraHeight, dt * 6.0);
+		this.cameraController.update(dt);
+		if (Math.abs(this.camera.fov - this.cameraController.getCurrentFov()) > 0.1) {
+			this.camera.fov = this.cameraController.getCurrentFov();
+			this.camera.updateProjectionMatrix();
+		}
 
 		// 1. Sample interpolated poses for remote ships (~100ms in past)
 		const nowMs = performance.now();
@@ -293,15 +299,21 @@ export class SceneManager {
 
 		// 3. Update Camera follow
 		const targetScene = worldToScene(targetX, targetZ);
-		const camAngle = -targetHeading + this.cameraYawOffset;
-		const camX = targetScene.x + Math.sin(camAngle) * this.cameraDistance;
-		const camZ = targetScene.z + Math.cos(camAngle) * this.cameraDistance;
-		const camY = targetZ !== 0 ? this.selfShipMesh.group.position.y + this.cameraHeight : 30;
+		const camAngle = -targetHeading + this.cameraController.getYawOffset();
+		const camDistance = this.cameraController.getCurrentDistance();
+		const camHeight = this.cameraController.getCurrentHeight();
+		const shipY = this.selfShipMesh.group.position.y;
+
+		const camX = targetScene.x + Math.sin(camAngle) * camDistance;
+		const camZ = targetScene.z + Math.cos(camAngle) * camDistance;
+		const camY = shipY + camHeight;
 
 		this.camera.position.set(camX, camY, camZ);
-		this.camera.lookAt(targetScene.x, this.selfShipMesh.group.position.y + 4, targetScene.z);
+		const lookTargetY = this.cameraController.getMode() === 'chase' ? shipY + 2.5 : shipY + 4;
+		this.camera.lookAt(targetScene.x, lookTargetY, targetScene.z);
 
-		// Update infinite ocean mesh center around camera with grid-snapped alignment
+		// Update sky dome and infinite ocean around camera position
+		this.skyDome.update(camX, camY, camZ, elapsed);
 		this.ocean.update(elapsed, camX, camZ);
 
 		// 4. Update Remote Ships
@@ -394,6 +406,7 @@ export class SceneManager {
 		if (this.animFrameId !== null) {
 			cancelAnimationFrame(this.animFrameId);
 		}
+		this.skyDome.dispose();
 		this.aimReticle.dispose();
 		this.ocean.dispose();
 		this.buoyPerimeter.dispose();

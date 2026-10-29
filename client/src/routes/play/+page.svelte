@@ -36,6 +36,9 @@
 	let selfSpeed = $state(0);
 	let selfHeading = $state(0);
 	let selfThrottle = $state(0);
+	let currentCameraMode = $state<'tactical' | 'chase'>('tactical');
+	let isOrbiting = false;
+	let lastPointerX = 0;
 	let selfRudder = $state(0);
 	let selfPos = $state({ x: 0, z: 0 });
 
@@ -210,16 +213,49 @@
 		}, 50);
 	}
 
+	function toggleCamera() {
+		if (sceneManager) {
+			currentCameraMode = sceneManager.toggleCameraMode();
+		}
+	}
+
+	function onPointerDown(e: PointerEvent) {
+		// Orbit on Middle mouse (button 1) or Shift + Left click
+		if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
+			isOrbiting = true;
+			lastPointerX = e.clientX;
+			canvas?.setPointerCapture(e.pointerId);
+		}
+	}
+
+	function onPointerMove(e: PointerEvent) {
+		if (isOrbiting && sceneManager) {
+			const deltaX = e.clientX - lastPointerX;
+			lastPointerX = e.clientX;
+			sceneManager.setCameraOrbit(deltaX * 0.005);
+		}
+	}
+
+	function onPointerUp(e: PointerEvent) {
+		if (isOrbiting) {
+			isOrbiting = false;
+			try {
+				canvas?.releasePointerCapture(e.pointerId);
+			} catch {}
+		}
+	}
+
 	function onKeyDown(e: KeyboardEvent) {
+		// Camera toggle is always available
+		if (e.code === 'KeyC' || e.key.toLowerCase() === 'c') {
+			toggleCamera();
+			return;
+		}
+
 		if (!embarked) return;
 
 		if (chartToggle.handleKeyDown(e.code, e.repeat)) {
 			chartOpen = chartToggle.isOpen;
-			return;
-		}
-
-		if (e.code === 'KeyC') {
-			sceneManager?.toggleCameraMode();
 			return;
 		}
 
@@ -309,6 +345,13 @@
 			e.preventDefault();
 			triggerHook();
 		}}
+		onwheel={(e) => {
+			e.preventDefault();
+			sceneManager?.zoomCamera(e.deltaY * 0.05);
+		}}
+		onpointerdown={onPointerDown}
+		onpointermove={onPointerMove}
+		onpointerup={onPointerUp}
 	></canvas>
 
 	<!-- Embark / Username Selection Modal -->
@@ -408,6 +451,19 @@
 
 	<!-- In-Game HUD (Only shown once embarked) -->
 	{#if embarked}
+		<!-- Camera Mode Pill -->
+		<div class="absolute top-4 left-1/2 -translate-x-1/2 z-40">
+			<button
+				type="button"
+				class="px-3.5 py-1.5 rounded-lg border-2 border-[#8d6e63] bg-[#2d1810]/85 hover:bg-[#432317] text-[#ffe0b2] hover:text-[#fff3e0] active:scale-95 transition-all text-xs font-nautical font-bold shadow-lg flex items-center space-x-2 cursor-pointer backdrop-blur-sm"
+				onclick={toggleCamera}
+				title="Toggle Camera View between Chase and Tactical (C)"
+			>
+				<span>📷</span>
+				<span>{currentCameraMode === 'tactical' ? 'Tactical View [C]' : 'Chase View [C]'}</span>
+			</button>
+		</div>
+
 		<!-- Top Left: Captain Badge -->
 		<div class="absolute top-4 left-4 z-40">
 			<CaptainBadge
@@ -450,6 +506,10 @@
 			<span><strong class="text-amber-300">LMB / Space</strong> Broadsides</span>
 			<span class="text-amber-600">•</span>
 			<span><strong class="text-amber-300">RMB / Q</strong> Grapple</span>
+			<span class="text-amber-600">•</span>
+			<span><strong class="text-amber-300">C</strong> Camera</span>
+			<span class="text-amber-600">•</span>
+			<span><strong class="text-amber-300">Scroll</strong> Zoom</span>
 			<span class="text-amber-600">•</span>
 			<span><strong class="text-amber-300">M</strong> Carta</span>
 			<span class="brass-rivet inline-block"></span>
