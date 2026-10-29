@@ -19,9 +19,9 @@
 		onToggleDock
 	}: Props = $props();
 
-	// Channel Progress from 0.0 to 1.0 (over 3.0 seconds)
+	// Channel Progress from 0.0 to 1.0 (over 5.0 seconds)
 	let channelProgress = $derived(
-		channelRemaining > 0 ? Math.max(0, Math.min(1.0, (3.0 - channelRemaining) / 3.0)) : 0
+		channelRemaining > 0 ? Math.max(0, Math.min(1.0, (5.0 - channelRemaining) / 5.0)) : 0
 	);
 
 	// Circular SVG Progress calculation (radius = 32, circumference = 2 * PI * 32 = 201.06)
@@ -141,63 +141,37 @@
 		</div>
 	</div>
 {:else if island}
-	<!-- Approaching Island Docking Perimeter -->
+	<!-- Approaching Island Docking Perimeter: can dock immediately without waiting period -->
 	<div
 		class="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 pointer-events-auto select-none animate-bounce-subtle"
 	>
-		{#if inCombat || combatLockoutSec > 0}
-			<!-- Combat Lockout Pill with Live Countdown -->
-			<div
-				class="bg-[#1f0d0d] border-2 border-red-600/80 rounded-xl px-5 py-2.5 shadow-2xl flex items-center space-x-3 text-red-200"
-			>
-				<span class="text-xl animate-pulse">⚔️</span>
-				<div class="flex flex-col text-left">
-					<div class="flex items-center space-x-2">
-						<span class="font-nautical font-bold text-red-400 text-sm tracking-wide">
-							Safe Harbor Locked
-						</span>
-						{#if combatLockoutSec > 0}
-							<span
-								class="px-1.5 py-0.2 bg-red-950 border border-red-500/60 rounded font-mono text-[11px] font-bold text-red-300"
-							>
-								{combatLockoutSec.toFixed(1)}s
-							</span>
-						{/if}
-					</div>
-					<span class="text-[11px] text-red-300/80">
-						Cannot dock while in combat (10s Last-Hit rule)
-					</span>
-				</div>
-			</div>
-		{:else}
-			<!-- Ready to Dock Button / Pill -->
-			<button
-				type="button"
-				class="bg-wood-panel relative rounded-xl px-5 py-2.5 shadow-2xl flex items-center space-x-3 border-2 border-amber-400 hover:border-amber-300 active:scale-95 text-amber-50 cursor-pointer transition-transform hover:shadow-amber-500/20 hover:shadow-lg"
-				onclick={onToggleDock}
-			>
-				<!-- Brass Rivets -->
-				<div class="brass-rivet absolute top-1 left-1"></div>
-				<div class="brass-rivet absolute top-1 right-1"></div>
-				<div class="brass-rivet absolute bottom-1 left-1"></div>
-				<div class="brass-rivet absolute bottom-1 right-1"></div>
+		<!-- Ready to Dock Button / Pill -->
+		<button
+			type="button"
+			class="bg-wood-panel relative rounded-xl px-5 py-2.5 shadow-2xl flex items-center space-x-3 border-2 border-amber-400 hover:border-amber-300 active:scale-95 text-amber-50 cursor-pointer transition-transform hover:shadow-amber-500/20 hover:shadow-lg"
+			onclick={onToggleDock}
+		>
+			<!-- Brass Rivets -->
+			<div class="brass-rivet absolute top-1 left-1"></div>
+			<div class="brass-rivet absolute top-1 right-1"></div>
+			<div class="brass-rivet absolute bottom-1 left-1"></div>
+			<div class="brass-rivet absolute bottom-1 right-1"></div>
 
-				<span class="text-2xl filter drop-shadow">⚓</span>
-				<div class="flex flex-col text-left">
-					<span class="font-nautical font-black text-amber-300 text-sm tracking-wide uppercase">
-						Dock at {island.name}
-					</span>
-					<span class="text-[11px] text-amber-200/80 font-serif italic">
-						Enter safe harbor protection
-					</span>
-				</div>
-				<span
-					class="ml-2 px-2.5 py-1 bg-[#1a0e07] border border-amber-500/60 rounded-md font-mono text-xs text-amber-300 font-bold shadow-inner"
-				>
-					[E]
+			<span class="text-2xl filter drop-shadow">⚓</span>
+			<div class="flex flex-col text-left">
+				<span class="font-nautical font-black text-amber-300 text-sm tracking-wide uppercase">
+					Dock at {island.name}
 				</span>
-			</button>
-		{/if}
+				<span class="text-[11px] text-amber-200/80 font-serif italic">
+					Enter safe harbor protection
+				</span>
+			</div>
+			<span
+				class="ml-2 px-2.5 py-1 bg-[#1a0e07] border border-amber-500/60 rounded-md font-mono text-xs text-amber-300 font-bold shadow-inner"
+			>
+				[E]
+			</span>
+		</button>
 	</div>
 {/if}
 

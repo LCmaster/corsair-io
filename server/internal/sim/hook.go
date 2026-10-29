@@ -22,10 +22,14 @@ var (
 	ErrHookAlreadyReeling = errors.New("grappling hook is currently reeling")
 	ErrHookTargetNotFound = errors.New("target crate not found")
 	ErrHookOutOfRange     = errors.New("target crate is out of grappling hook range")
+	ErrHookDocked         = errors.New("cannot launch grappling hook while moored in safe harbor")
 )
 
 // LaunchHook initiates a grapple throw toward a target crate.
 func LaunchHook(world *World, ship *ShipEntity, targetCrateID uint32) error {
+	if ship.IsDocked() {
+		return ErrHookDocked
+	}
 	if ship.HookState() == HookStateCooldown || ship.HookCooldownSec() > 0 {
 		return ErrHookOnCooldown
 	}

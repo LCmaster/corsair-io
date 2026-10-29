@@ -196,6 +196,13 @@ describe('InputController', () => {
 		expect(controller.isShipMoored()).toBe(true);
 		expect(controller.getThrottle()).toBe(0);
 
+		// Weapons and hook flags are strictly stripped while moored
+		controller.setFlag(InputFlag.FirePort, true);
+		controller.setFlag(InputFlag.ThrowHook, true);
+		const mooredCmd = controller.sampleCommand({ aimYaw: 0, aimPitchDist: 100 });
+		expect(mooredCmd.flags & InputFlag.FirePort).toBe(0);
+		expect(mooredCmd.flags & InputFlag.ThrowHook).toBe(0);
+
 		// Forward key while moored triggers castOff (sets notch 1 and ToggleDock flag)
 		controller.handleKeyDown('KeyW');
 		expect(controller.isShipMoored()).toBe(false);

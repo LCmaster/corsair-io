@@ -76,16 +76,13 @@
 			// Already moored: instant cast off
 			dockingChannelRemaining = 0;
 			inputController.requestToggleDock();
-		} else if (inCombat || combatLockoutRemaining > 0) {
-			// Cannot dock during combat lockout
-			return;
 		} else if (nearbyIsland) {
 			if (isChannelingDock) {
 				// Cancel ongoing channel
 				dockingChannelRemaining = 0;
 			} else {
-				// Start 3.0s dropping anchor countdown
-				dockingChannelRemaining = 3.0;
+				// Start 5.0s dropping anchor countdown (can dock immediately upon entering ring without waiting period)
+				dockingChannelRemaining = 5.0;
 				inputController.furlSails();
 			}
 		}
@@ -244,7 +241,7 @@
 			hookCooldownMs = Math.max(0, hookCooldownMs - 50);
 
 			// Continuous auto-repeat on holding Left Click or Space: shoots as soon as weapon/tool is ready
-			if (isPrimaryHeld || isSpaceHeld) {
+			if (!isDocked && (isPrimaryHeld || isSpaceHeld)) {
 				if (activeTool === 'cannon' && cannonCooldownMs <= 0) {
 					triggerFire();
 				} else if (activeTool === 'hook' && hookCooldownMs <= 0) {
@@ -252,16 +249,11 @@
 				}
 			}
 
-			// Manage anchor-drop channeling countdown (decrements 0.05s every 50ms tick)
+			// Manage anchor-drop channeling countdown (decrements 0.05s every 50ms tick, 5s total)
 			if (dockingChannelRemaining > 0) {
 				dockingChannelRemaining = Math.max(0, dockingChannelRemaining - 0.05);
-				// Abort channel if sails hoisted, steered, moved out of range, or combat entered
-				if (
-					inputController.getThrottle() > 0 ||
-					!nearbyIsland ||
-					inCombat ||
-					combatLockoutRemaining > 0
-				) {
+				// Abort channel if sails hoisted or moved out of island docking perimeter
+				if (inputController.getThrottle() > 0 || !nearbyIsland) {
 					dockingChannelRemaining = 0;
 				} else if (dockingChannelRemaining <= 0.001) {
 					dockingChannelRemaining = 0;
@@ -310,6 +302,7 @@
 		}
 
 		if (e.button === 0) {
+			if (isDocked) return;
 			isPrimaryHeld = true;
 			triggerPrimaryAction();
 		}
@@ -370,6 +363,7 @@
 		inputController.handleKeyDown(e.code);
 
 		if (e.code === 'Space' && !e.repeat) {
+			if (isDocked) return;
 			isSpaceHeld = true;
 			triggerPrimaryAction();
 		}
@@ -446,6 +440,7 @@
 	}
 
 	function triggerPrimaryAction() {
+		if (isDocked) return;
 		if (activeTool === 'cannon') {
 			triggerFire();
 		} else {
@@ -454,7 +449,7 @@
 	}
 
 	function triggerFire() {
-		if (cannonCooldownMs > 0) return;
+		if (isDocked || cannonCooldownMs > 0) return;
 		const ray = sceneManager?.getCameraRay(mouseNormalized.x, mouseNormalized.y);
 		const currentPos = sceneManager?.getSelfPosition() ?? { x: 0, z: 0 };
 		if (!ray) return;
@@ -477,7 +472,7 @@
 	}
 
 	function triggerHook() {
-		if (hookCooldownMs > 0) return;
+		if (isDocked || hookCooldownMs > 0) return;
 		hookCooldownMs = 2000;
 		inputController.setFlag(InputFlag.ThrowHook, true);
 
@@ -687,6 +682,7 @@
 				cannonReloadMs={cannonCooldownMs}
 				{hookCooldownMs}
 				{activeTool}
+				{isDocked}
 				onSelectTool={setTool}
 			/>
 		</div>

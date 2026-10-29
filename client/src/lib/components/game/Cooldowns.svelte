@@ -3,6 +3,7 @@
 		cannonReloadMs?: number;
 		hookCooldownMs?: number;
 		activeTool?: 'cannon' | 'hook';
+		isDocked?: boolean;
 		onSelectTool?: (tool: 'cannon' | 'hook') => void;
 	}
 
@@ -10,6 +11,7 @@
 		cannonReloadMs = 0,
 		hookCooldownMs = 0,
 		activeTool = 'cannon',
+		isDocked = false,
 		onSelectTool
 	}: Props = $props();
 
@@ -27,12 +29,20 @@
 	<div class="brass-rivet absolute bottom-1.5 left-1.5 opacity-80"></div>
 	<div class="brass-rivet absolute bottom-1.5 right-1.5 opacity-80"></div>
 
+	{#if isDocked}
+		<div
+			class="px-2 py-1 rounded bg-amber-950/90 border border-amber-500/70 text-center text-[10px] font-nautical font-bold text-amber-300 shadow"
+		>
+			🔒 Weapons Secured (Moored)
+		</div>
+	{/if}
+
 	<!-- Cannon Broadsides Battery -->
 	<button
 		type="button"
 		class="text-left w-full p-1.5 rounded-lg transition-all duration-150 border {activeTool === 'cannon'
 			? 'border-amber-400 bg-amber-950/40 ring-1 ring-amber-400/50'
-			: 'border-transparent hover:bg-stone-800/40'}"
+			: 'border-transparent hover:bg-stone-800/40'} {isDocked ? 'opacity-50 pointer-events-none' : ''}"
 		onclick={() => onSelectTool?.('cannon')}
 	>
 		<div class="flex justify-between items-center text-[10px] font-nautical font-bold mb-1 px-0.5">
@@ -76,7 +86,7 @@
 		type="button"
 		class="text-left w-full p-1.5 rounded-lg transition-all duration-150 border {activeTool === 'hook'
 			? 'border-cyan-400 bg-cyan-950/40 ring-1 ring-cyan-400/50'
-			: 'border-transparent hover:bg-stone-800/40'}"
+			: 'border-transparent hover:bg-stone-800/40'} {isDocked ? 'opacity-50 pointer-events-none' : ''}"
 		onclick={() => onSelectTool?.('hook')}
 	>
 		<div class="flex justify-between items-center text-[10px] font-nautical font-bold mb-1 px-0.5">

@@ -201,6 +201,16 @@ export class InputController {
 	sampleCommand(aim: AimState): SampledCommand {
 		this.seq++;
 
+		// Strictly disallow offensive weapon and tool actions while moored in safe harbor
+		if (this.isMoored) {
+			this.flags &= ~(
+				InputFlag.FirePort |
+				InputFlag.FireStbd |
+				InputFlag.ThrowHook |
+				InputFlag.ReelHook
+			);
+		}
+
 		const cmd: SampledCommand = {
 			seq: this.seq,
 			throttle: this.getThrottle(),

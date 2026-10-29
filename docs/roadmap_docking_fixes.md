@@ -66,3 +66,4 @@ This roadmap defines the fine-grained implementation steps to rectify the dockin
   - Run all Go server tests (`cd server; go test ./...`).
   - Run all Vitest client tests (`npm --prefix client test`).
   - Run `npm --prefix client run check`.
+

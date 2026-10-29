@@ -164,10 +164,10 @@ func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
 					ship.SetThrottle(input.Throttle)
 					ship.SetRudder(input.Rudder)
 				}
-				if input.Flags&0x01 != 0 || input.Flags&0x02 != 0 {
+				if (input.Flags&0x01 != 0 || input.Flags&0x02 != 0) && !ship.IsDocked() {
 					_, _ = sim.FireBroadside(m.simManager.World(), ship, input.AimYaw, input.AimPitchDist)
 				}
-				if input.Flags&0x04 != 0 {
+				if input.Flags&0x04 != 0 && !ship.IsDocked() {
 					hooked := false
 					for _, cr := range m.simManager.World().Crates() {
 						dx := cr.X() - ship.X()

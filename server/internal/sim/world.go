@@ -290,6 +290,7 @@ func (s *ShipEntity) SetDocked(docked bool, islandID uint8) {
 }
 func (s *ShipEntity) CombatLockoutSec() float32        { return s.combatLockoutSec }
 func (s *ShipEntity) SetCombatLockout(sec float32)     { s.combatLockoutSec = sec }
+func (s *ShipEntity) SetCombatLockoutSec(sec float32)  { s.combatLockoutSec = sec }
 
 // ProjectileEntity represents an in-flight cannonball.
 type ProjectileEntity struct {

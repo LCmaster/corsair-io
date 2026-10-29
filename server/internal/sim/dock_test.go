@@ -79,7 +79,7 @@ func TestToggleDock_OutsideDockRadius(t *testing.T) {
 	}
 }
 
-func TestToggleDock_CombatLockout(t *testing.T) {
+func TestToggleDock_AllowsDockingInsidePerimeterWithoutWaitingPeriod(t *testing.T) {
 	world := sim.NewWorld(4000)
 	world.SetIslands([]config.Island{
 		{
@@ -95,7 +95,7 @@ func TestToggleDock_CombatLockout(t *testing.T) {
 	ship := sim.NewShipEntity(world.AllocID(), "Captain", 2000, 2250) // within dock radius
 	world.AddEntity(ship)
 
-	// Fire cannons -> triggers 10-second combat lockout
+	// Fire cannons -> triggers combat lockout
 	_, err := sim.FireBroadside(world, ship, 0, 50)
 	if err != nil {
 		t.Fatalf("failed to fire broadside: %v", err)
@@ -104,22 +104,23 @@ func TestToggleDock_CombatLockout(t *testing.T) {
 		t.Fatalf("expected combat lockout after firing")
 	}
 
-	// Attempt docking during combat lockout -> must be rejected
+	// Upon entering the island's ring, player can dock without the waiting period
 	docked, err := sim.ToggleDock(world, ship)
-	if err != sim.ErrDockCombatLockout {
-		t.Fatalf("expected ErrDockCombatLockout, got %v (docked=%v)", err, docked)
-	}
-
-	// Advance time past 10s lockout
-	sim.StepShipCooldowns(ship, 10.5)
-	if ship.CombatLockoutSec() != 0 {
-		t.Fatalf("expected combat lockout to decay to 0, got %f", ship.CombatLockoutSec())
-	}
-
-	// Now docking succeeds
-	docked, err = sim.ToggleDock(world, ship)
 	if err != nil || !docked {
-		t.Fatalf("expected docking to succeed after lockout expired, err: %v", err)
+		t.Fatalf("expected docking to succeed immediately inside island perimeter, err: %v", err)
+	}
+	if ship.CombatLockoutSec() != 0 {
+		t.Fatalf("expected combat lockout to be cleared upon docking, got %f", ship.CombatLockoutSec())
+	}
+
+	// While docked, cannons and hook must be disabled
+	_, err = sim.FireBroadside(world, ship, 0, 50)
+	if err != sim.ErrCannonDocked {
+		t.Fatalf("expected ErrCannonDocked while docked, got %v", err)
+	}
+	err = sim.LaunchHook(world, ship, 999)
+	if err != sim.ErrHookDocked {
+		t.Fatalf("expected ErrHookDocked while docked, got %v", err)
 	}
 }
 

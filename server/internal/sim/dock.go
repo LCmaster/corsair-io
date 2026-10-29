@@ -51,19 +51,15 @@ func ToggleDock(world *World, ship *ShipEntity) (bool, error) {
 		return false, nil
 	}
 
-	// 10-second Last-Hit Rule: Cannot dock while in combat lockout
-	if ship.CombatLockoutSec() > 0 {
-		return false, ErrDockCombatLockout
-	}
-
-	// Must be within an island's safe harbor dock radius
+	// Must be within an island's safe harbor dock radius (upon entering the ring, docking is allowed without waiting period)
 	island, found := FindNearestIslandForDocking(world.Islands(), ship)
 	if !found {
 		return false, ErrDockNotNearIsland
 	}
 
-	// Moor the vessel safely
+	// Moor the vessel safely and clear combat lockout
 	ship.SetDocked(true, uint8(island.Id))
+	ship.SetCombatLockoutSec(0)
 	return true, nil
 }
 

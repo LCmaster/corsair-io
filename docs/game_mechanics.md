@@ -110,15 +110,15 @@ To solve forward visibility obstruction when looking ahead from behind the stern
 
 ### 4.4 Safe Harbor & Docking System
 - **Docking Perimeter:** Every port island defines an authoritative safe harbor perimeter (`dockRadius`). Entering this zone surfaces the interactive docking prompt.
-- **10-Second Last-Hit Rule:** A vessel cannot dock if it has dealt or received combat damage within the last $10\,\text{seconds}$ (`combatLockoutSec > 0`). In-combat ships attempting to dock receive a prominent live countdown warning indicator (`⚔️ Safe Harbor Locked — In Combat (X.Xs)`).
-- **Interactive Anchor Drop Countdown:** Pressing `KeyE` or clicking "Dock at Port" initiates a $3.0\,\text{second}$ channeling sequence (`⚓ Dropping Anchor... 3.0s`) with an animated radial progress meter. Sails automatically furl to notch 0, allowing the ship to glide to a stop. Steering aggressively, hoisting sails, or entering combat cancels the sequence.
+- **Immediate Safe Harbor Entry:** Upon entering the island's dock ring, players can initiate docking immediately without any combat waiting period or lockout delay.
+- **Interactive 5-Second Anchor Drop Countdown:** Pressing `KeyE` or choosing "Dock at Port" initiates a $5.0\,\text{second}$ channeling sequence (`⚓ Dropping Anchor... 5.0s`) with an animated circular progress meter in the center of the screen. Sails automatically furl to notch 0, allowing the ship to glide to a stop. Hoisting sails or leaving the island perimeter cancels the sequence.
 - **Moored State & Protection:**
   - Upon countdown completion, the vessel transitions to Moored status.
   - While docked, throttle, speed, rudder, and lateral drift are clamped to 0 (sails furled, anchor dropped).
   - **Translucent Shield Visuals:** Moored ships smoothly fade from $1.0$ to $0.65\,\text{opacity}$, providing an unmistakable ethereal visual cue that safe harbor protection is active.
   - Moored ships are invulnerable to hostile cannonballs inside safe harbor (projectiles are absorbed with zero damage).
-  - Offensive weapons (cannons and salvage hook) are secured while moored.
-- **Casting Off:** Pressing `KeyE`, clicking "Cast Off", or raising sails forward (`KeyW`) smoothly undocks the vessel, restores propulsion, returns ship opacity to $1.0$, and resumes active sailing.
+  - **Offensive Weapons & Tools Disabled:** Cannons and the salvage grappling hook are strictly disabled while docked, with visual "Weapons Secured" badges on the HUD.
+- **Casting Off:** Pressing `KeyE`, clicking "Cast Off", or raising sails forward (`KeyW`) smoothly undocks the vessel, re-enables weapons, restores propulsion, returns ship opacity to $1.0$, and resumes active sailing.
 
 ---
 
