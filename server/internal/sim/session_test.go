@@ -1,9 +1,11 @@
 package sim_test
 
 import (
+	"math"
 	"testing"
 	"time"
 
+	"github.com/LCmaster/corsair-io/server/internal/config"
 	"github.com/LCmaster/corsair-io/server/internal/sim"
 )
 
@@ -73,5 +75,52 @@ func TestSession_HulkTimeoutDespawn(t *testing.T) {
 	// Ship should be removed from world
 	if _, ok := mgr.World().GetEntity(shipID); ok {
 		t.Fatal("expected ship to despawn after hulk timeout")
+	}
+}
+
+func TestSession_DynamicSafeOpenSeaSpawning(t *testing.T) {
+	clock := sim.NewFakeClock(time.Now())
+	worldSize := float32(8000)
+	mgr := sim.NewManager(worldSize, clock)
+	sessionMgr := sim.NewSessionManager(mgr)
+
+	// Configure an island in the world
+	mgr.World().SetIslands([]config.Island{
+		{
+			Id:         1,
+			Name:       "Tortuga",
+			X:          4000,
+			Z:          4000,
+			Radius:     250,
+			DockRadius: 500,
+		},
+	})
+
+	// Spawn Player 1
+	ship1, err := sessionMgr.HandlePlayerJoin("p1", "Captain One")
+	if err != nil {
+		t.Fatalf("failed to spawn player 1: %v", err)
+	}
+
+	// Verify Player 1 is not inside Tortuga's dock radius + 150m (650m)
+	dx1 := ship1.X() - 4000
+	dz1 := ship1.Z() - 4000
+	distToIsland1 := float32(math.Hypot(float64(dx1), float64(dz1)))
+	if distToIsland1 <= 650.0 {
+		t.Fatalf("ship 1 spawned too close to island: dist=%f <= 650", distToIsland1)
+	}
+
+	// Spawn Player 2
+	ship2, err := sessionMgr.HandlePlayerJoin("p2", "Captain Two")
+	if err != nil {
+		t.Fatalf("failed to spawn player 2: %v", err)
+	}
+
+	// Verify Player 2 is separated from Player 1 by at least 600m
+	dx2 := ship2.X() - ship1.X()
+	dz2 := ship2.Z() - ship1.Z()
+	distBetweenPlayers := float32(math.Hypot(float64(dx2), float64(dz2)))
+	if distBetweenPlayers < 600.0 {
+		t.Fatalf("players spawned too close together: dist=%f < 600m", distBetweenPlayers)
 	}
 }

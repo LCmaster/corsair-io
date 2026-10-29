@@ -1,6 +1,8 @@
 package sim
 
 import (
+	"math"
+	"math/rand/v2"
 	"sync"
 )
 
@@ -53,11 +55,12 @@ func (sm *SessionManager) HandlePlayerJoin(playerID, captainName string) (*ShipE
 		}
 	}
 
-	// 2. Spawn a new Sloop at safe coordinates
+	// 2. Spawn a new Sloop at safe open-sea coordinates:
+	// - Outside all island safe harbor perimeters (dockRadius + 150m)
+	// - Separated from existing player ships (>= 600m to prevent spawn camping)
+	// - Within ocean world bounds [margin, worldSize - margin]
 	shipID := sm.mgr.World().AllocID()
-	spawnX := float32(400 + (sm.nextSpawnIndex*120)%1200)
-	spawnZ := float32(400 + (sm.nextSpawnIndex*90)%1200)
-	sm.nextSpawnIndex++
+	spawnX, spawnZ := sm.findSafeSpawnCoordinates()
 
 	ship := sm.mgr.World().NewShip(shipID, captainName, spawnX, spawnZ)
 	sm.mgr.World().AddEntity(ship)
@@ -118,4 +121,68 @@ func (sm *SessionManager) StepHulks(dt float32) {
 			delete(sm.hulks, shipID)
 		}
 	}
+}
+
+// findSafeSpawnCoordinates samples candidate coordinates across the world ocean,
+// ensuring the player does not spawn inside island dock rings or within 600m of other players.
+func (sm *SessionManager) findSafeSpawnCoordinates() (float32, float32) {
+	world := sm.mgr.World()
+	worldSize := world.Size()
+	margin := float32(600.0)
+	if worldSize <= margin*2 {
+		margin = 50.0
+	}
+	usableSize := worldSize - 2*margin
+
+	islands := world.Islands()
+	existingShips := world.Ships()
+
+	// Try up to 100 random open-sea candidates
+	bestX := margin + usableSize*0.5
+	bestZ := margin + usableSize*0.5
+	bestMinDist := float32(-1.0)
+
+	for attempt := 0; attempt < 100; attempt++ {
+		candX := margin + float32(rand.Float64())*usableSize
+		candZ := margin + float32(rand.Float64())*usableSize
+
+		// 1. Must be outside all island safe harbor dock perimeters + 150m safety margin
+		tooCloseToIsland := false
+		for _, isle := range islands {
+			dx := candX - isle.X
+			dz := candZ - isle.Z
+			minDist := isle.DockRadius + 150.0
+			if dx*dx+dz*dz < minDist*minDist {
+				tooCloseToIsland = true
+				break
+			}
+		}
+		if tooCloseToIsland {
+			continue
+		}
+
+		// 2. Check distance to active player ships (must be >= 600m)
+		minShipDist := float32(math.MaxFloat32)
+		for _, other := range existingShips {
+			dx := candX - other.X()
+			dz := candZ - other.Z()
+			dist := float32(math.Hypot(float64(dx), float64(dz)))
+			if dist < minShipDist {
+				minShipDist = dist
+			}
+		}
+
+		if len(existingShips) == 0 || minShipDist >= 600.0 {
+			// Found optimal spawn: completely clear of ships and islands
+			return float32(math.Round(float64(candX)/10.0) * 10.0), float32(math.Round(float64(candZ)/10.0) * 10.0)
+		}
+
+		if minShipDist > bestMinDist {
+			bestMinDist = minShipDist
+			bestX = candX
+			bestZ = candZ
+		}
+	}
+
+	return float32(math.Round(float64(bestX)/10.0) * 10.0), float32(math.Round(float64(bestZ)/10.0) * 10.0)
 }

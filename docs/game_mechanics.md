@@ -100,16 +100,31 @@ To solve forward visibility obstruction when looking ahead from behind the stern
 
 ## 4. World Environment, Collision & Detection
 
-### 4.1 Fog of War & Spatial Partitioning (AOI)
+### 4.1 Dynamic Open-Sea Safe Spawning & Nursery Clearance
+- **Map-Wide Rejection Sampling:** New player sloops spawn dynamically across the open ocean within world bounds $[400\,\text{m}, \text{worldSize} - 400\,\text{m}]$, eliminating predictable spawn camping in fixed corners.
+- **Inter-Ship Safe Buffer ($\ge 600\,\text{m}$):** Authoritative candidate sampling enforces a minimum distance of $600\,\text{m}$ from all currently active vessels:
+  $$\forall \text{active ship } s, \quad \|\mathbf{p}_{\text{spawn}} - \mathbf{p}_s\| \ge 600.0\,\text{m}$$
+  If the world is heavily populated, the candidate maximizing separation from the closest vessel is selected.
+- **Port Harbor Clearance ($> R_{\text{dock}} + 150\,\text{m}$):** Vessels never spawn inside island collision terrain or within safe harbor docking zones:
+  $$\forall \text{island } i, \quad \|\mathbf{p}_{\text{spawn}} - \mathbf{p}_i\| > R_{\text{dock}, i} + 150.0\,\text{m}$$
+- **Post-Spawn Damage Immunity:** Freshly spawned vessels receive $5.0\,\text{seconds}$ of absolute damage immunity (`spawnProtected`), ensuring ample time to orient sails and adjust headings.
+
+### 4.2 Voronoi Archipelago Partitioning & Strategic Chokepoints
+- **7 to 9 Organic Territorial Sectors:** Archipelago generation partitions the ocean using discrete Lloyd's relaxation over $N \in [7, 9]$ Voronoi seeds. Seeds maintain $\ge 1800\,\text{m}$ base separation across $[600\,\text{m}, 7400\,\text{m}]$.
+- **South-West Starter Waters Nursery:** The South-West quadrant ($[0, 2250\,\text{m}] \times [0, 2150\,\text{m}]$) is preserved as an open-sea expanse free of major landmasses, providing low-hazard sailing room for newly spawned captains.
+- **Centroid Jitter:** Islands are placed within relaxed Voronoi sector centroids with organic polar jitter ($[-180\,\text{m}, +180\,\text{m}]$) and pairwise clearance ($d \ge R_{\text{dock}, A} + R_{\text{dock}, B} + 220\,\text{m}$), preventing unnatural grid-like alignments.
+- **Border Hazard Sandbars (3 to 6 Shoals):** Shallow sandbars ($R \in [100\,\text{m}, 140\,\text{m}]$) are generated along the bisector midpoints between adjacent Voronoi sectors, forming natural naval chokepoints and scenic shallows along active trading corridors while guaranteeing navigable deep-water passes ($> 300\,\text{m}$ clearance from island docking rings).
+
+### 4.3 Fog of War & Spatial Partitioning (AOI)
 - Server implements Area-of-Interest (AOI) spatial hashing with an authoritative detection radius:
   $$\text{DetectionRadius} = 500.0\,\text{units}$$
 - Ships, cannonballs, and floating crates outside a player's $500\,\text{m}$ radius are stripped from their network snapshots on the server. Clients cannot bypass fog-of-war via modified memory.
 
-### 4.2 Minimap & Full-World Nautical Chart
+### 4.4 Minimap & Full-World Nautical Chart
 - **Radar Minimap:** Fixed North-Up circular radar located at the bottom-right corner displaying terrain and spotted vessels within the $500\,\text{m}$ detection bubble.
 - **World Nautical Chart (`M` key):** Toggles a translucent parchment overview of the full $6000\,\text{m} \times 6000\,\text{m}$ archipelago showing named ports, sandbank shoals, and buoy perimeter without interrupting gameplay or sailing.
 
-### 4.3 Static Hazard & Island Collisions
+### 4.5 Static Hazard & Island Collisions
 - **Halfway Shoreline Collision Boundary:** Island hard colliders are authoritatively positioned halfway between the island terrain radius and the safe harbor docking ring:
   $$R_{\text{collision}} = \frac{R_{\text{island}} + R_{\text{dock}}}{2}$$
   - **Inner Shore Buffer ($R_{\text{island}} \text{ to } R_{\text{collision}}$):** Shields rocky crags, shallows, and pier structures from ship penetration or visual clipping.
@@ -122,13 +137,13 @@ To solve forward visibility obstruction when looking ahead from behind the stern
 - **Subtle Speed Dampening:** Contact with the shoreline applies a $40\%$ speed reduction ($60\%$ velocity retention) without jarring screen shake or disruptive particle clutter, providing clear tactile resistance while preserving smooth navigational recovery.
 - **Unrestricted Pivot & Obstacle Unstuck:** Captains grounded or pressed against an island shoreline or world boundary limit can freely turn the rudder at zero speed ($0.48\,\text{rad/s}$ stationary turn floor) to pivot their bow toward open waters. The authoritative collision resolver keeps the hull projected outside the obstacle perimeter throughout rotation, allowing clean acceleration into the open sea without nose-locking.
 
-### 4.4 Atmospheric Horizon Visibility & Distance Culling
+### 4.6 Atmospheric Horizon Visibility & Distance Culling
 - **Atmospheric Visibility Envelope ($380\text{m}\text{--}800\text{m}$):** Tropical sea fog follows a progressive linear ramp: terrain features are crisp and uninhibited up to $380\,\text{m}$, smoothly blend into the pale tropical sea haze (`#b2ebf2`) between $380\,\text{m}$ and $800\,\text{m}$, and reach $100\%$ opacity at $800\,\text{m}$.
 - **Silhouette Elimination (Distance Culling):** All island and sandbar meshes beyond $800\,\text{m} + \text{radius}$ are culled (`visible = false`), completely eliminating distant dark silhouettes from poking through the sky dome or clouds.
 - **Seamless Horizon Melt:** The ocean surface shader and SkyDome horizon haze share identical linear fog parameters, melting the water line into the sky at $800\,\text{m}$ without visible seam lines or geometry pop-in.
 - **Cartographic Preservation:** The World Nautical Chart (`M` key) preserves the full antique cartography of all known archipelago ports, while the 3D first-person world and circular radar enforce local atmospheric horizon limits.
 
-### 4.5 Safe Harbor & Docking System
+### 4.7 Safe Harbor & Docking System
 - **Docking Perimeter:** Every port island defines an authoritative safe harbor perimeter (`dockRadius`). Entering this zone surfaces the interactive docking prompt.
 - **Immediate Safe Harbor Entry:** Upon entering the island's dock ring, players can initiate docking immediately without any combat waiting period or lockout delay.
 - **Interactive 5-Second Anchor Drop Countdown:** Pressing `KeyE` or choosing "Dock at Port" initiates a $5.0\,\text{second}$ channeling sequence (`⚓ Dropping Anchor... 5.0s`) with an animated circular progress meter in the center of the screen. Sails automatically furl to notch 0, allowing the ship to glide to a stop. Hoisting sails or leaving the island perimeter cancels the sequence.

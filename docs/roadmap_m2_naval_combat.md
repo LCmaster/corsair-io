@@ -212,3 +212,4 @@ sequenceDiagram
    - Visual inspection of muzzle smoke, water splashes, and sinking capsizing sequence.
 3. **Multi-Client Soak Test:**
    - 4-bot automated battle in `server/internal/testkit` exchanging broadsides until sinking, asserting zero desync or nil-pointer panics.
+
