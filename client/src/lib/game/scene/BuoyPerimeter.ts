@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { sampleWaveHeight } from './Ocean';
+import { worldToScene } from './coords';
 
 export interface BuoyPerimeterOptions {
 	worldSize: number;
@@ -10,7 +11,7 @@ export class BuoyPerimeter {
 	public readonly group: THREE.Group;
 	private readonly worldSize: number;
 	private readonly spacing: number;
-	private readonly buoyPositions: { x: number; z: number }[] = [];
+	private readonly buoyPositions: { worldX: number; worldZ: number }[] = [];
 
 	private buoyMesh: THREE.InstancedMesh;
 	private lanternMesh: THREE.InstancedMesh;
@@ -23,22 +24,22 @@ export class BuoyPerimeter {
 		this.spacing = options.spacing ?? 80;
 		this.group = new THREE.Group();
 
-		// 1. Calculate buoy positions along 4 perimeter edges
+		// 1. Calculate buoy positions along 4 perimeter edges in canonical world coordinates
 		const steps = Math.ceil(this.worldSize / this.spacing);
 		const stepSize = this.worldSize / steps;
 
 		// South (Z = 0) and North (Z = worldSize)
 		for (let i = 0; i <= steps; i++) {
 			const x = i * stepSize;
-			this.buoyPositions.push({ x, z: 0 });
-			this.buoyPositions.push({ x, z: this.worldSize });
+			this.buoyPositions.push({ worldX: x, worldZ: 0 });
+			this.buoyPositions.push({ worldX: x, worldZ: this.worldSize });
 		}
 
 		// West (X = 0) and East (X = worldSize) (omit corners already placed)
 		for (let i = 1; i < steps; i++) {
 			const z = i * stepSize;
-			this.buoyPositions.push({ x: 0, z });
-			this.buoyPositions.push({ x: this.worldSize, z });
+			this.buoyPositions.push({ worldX: 0, worldZ: z });
+			this.buoyPositions.push({ worldX: this.worldSize, worldZ: z });
 		}
 
 		const totalBuoys = this.buoyPositions.length;
@@ -65,23 +66,23 @@ export class BuoyPerimeter {
 		this.lanternMesh = new THREE.InstancedMesh(lanternGeo, lanternMat, totalBuoys);
 		this.group.add(this.lanternMesh);
 
-		// 4. Hazard rope connecting line segments along border
+		// 4. Hazard rope connecting line segments along border mapped to Three.js coordinates
 		const ropePoints: number[] = [];
-		// South edge
+		// South edge (Z = 0 -> scene Z = 0)
 		for (let i = 0; i < steps; i++) {
 			ropePoints.push(i * stepSize, 0.4, 0, (i + 1) * stepSize, 0.4, 0);
 		}
-		// North edge
+		// North edge (Z = worldSize -> scene Z = -worldSize)
 		for (let i = 0; i < steps; i++) {
-			ropePoints.push(i * stepSize, 0.4, this.worldSize, (i + 1) * stepSize, 0.4, this.worldSize);
+			ropePoints.push(i * stepSize, 0.4, -this.worldSize, (i + 1) * stepSize, 0.4, -this.worldSize);
 		}
-		// West edge
+		// West edge (X = 0, Z from 0 to worldSize -> scene Z from 0 to -worldSize)
 		for (let i = 0; i < steps; i++) {
-			ropePoints.push(0, 0.4, i * stepSize, 0, 0.4, (i + 1) * stepSize);
+			ropePoints.push(0, 0.4, -i * stepSize, 0, 0.4, -(i + 1) * stepSize);
 		}
-		// East edge
+		// East edge (X = worldSize, Z from 0 to worldSize -> scene Z from 0 to -worldSize)
 		for (let i = 0; i < steps; i++) {
-			ropePoints.push(this.worldSize, 0.4, i * stepSize, this.worldSize, 0.4, (i + 1) * stepSize);
+			ropePoints.push(this.worldSize, 0.4, -i * stepSize, this.worldSize, 0.4, -(i + 1) * stepSize);
 		}
 
 		const ropeGeo = new THREE.BufferGeometry();
@@ -99,29 +100,31 @@ export class BuoyPerimeter {
 		this.update(0, this.worldSize / 2, this.worldSize / 2);
 	}
 
-	update(waveTime: number, playerX: number, playerZ: number): void {
+	update(waveTime: number, playerWorldX: number, playerWorldZ: number): void {
 		const maxDistSq = 900 * 900; // only dynamic bob within active camera distance
 
 		for (let i = 0; i < this.buoyPositions.length; i++) {
 			const pos = this.buoyPositions[i];
-			const dx = pos.x - playerX;
-			const dz = pos.z - playerZ;
+			const dx = pos.worldX - playerWorldX;
+			const dz = pos.worldZ - playerWorldZ;
 			const distSq = dx * dx + dz * dz;
 
 			let y = 0.5;
 			if (distSq < maxDistSq) {
-				const wave = sampleWaveHeight(pos.x, pos.z, waveTime);
+				const wave = sampleWaveHeight(pos.worldX, pos.worldZ, waveTime);
 				y = wave.y + 0.3;
 			}
 
+			const scene = worldToScene(pos.worldX, pos.worldZ);
+
 			// Buoy Body
-			this.dummy.position.set(pos.x, y, pos.z);
+			this.dummy.position.set(scene.x, y, scene.z);
 			this.dummy.rotation.set(0, 0, 0);
 			this.dummy.updateMatrix();
 			this.buoyMesh.setMatrixAt(i, this.dummy.matrix);
 
 			// Lantern on top
-			this.dummy.position.set(pos.x, y + 1.8, pos.z);
+			this.dummy.position.set(scene.x, y + 1.8, scene.z);
 			this.dummy.updateMatrix();
 			this.lanternMesh.setMatrixAt(i, this.dummy.matrix);
 		}

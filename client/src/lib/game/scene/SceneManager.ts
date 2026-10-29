@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Ocean } from './Ocean';
 import { SloopMesh } from './SloopMesh';
 import { BuoyPerimeter } from './BuoyPerimeter';
+import { worldToScene, sceneToWorld } from './coords';
 import type { EntityStore } from '../entity_store';
 import type { Ray3D, Vec2D } from '../aim';
 
@@ -98,24 +99,29 @@ export class SceneManager {
 	getCameraRay(normalizedX: number, normalizedY: number): Ray3D {
 		const raycaster = new THREE.Raycaster();
 		raycaster.setFromCamera(new THREE.Vector2(normalizedX, normalizedY), this.camera);
+		// Map Three.js scene ray back to canonical world ray (x, y, -z)
 		return {
 			origin: {
 				x: raycaster.ray.origin.x,
 				y: raycaster.ray.origin.y,
-				z: raycaster.ray.origin.z
+				z: -raycaster.ray.origin.z
 			},
 			direction: {
 				x: raycaster.ray.direction.x,
 				y: raycaster.ray.direction.y,
-				z: raycaster.ray.direction.z
+				z: -raycaster.ray.direction.z
 			}
 		};
 	}
 
 	getSelfPosition(): Vec2D {
+		const world = sceneToWorld(
+			this.selfShipMesh.group.position.x,
+			this.selfShipMesh.group.position.z
+		);
 		return {
-			x: this.selfShipMesh.group.position.x,
-			z: this.selfShipMesh.group.position.z
+			x: world.x,
+			z: world.z
 		};
 	}
 
@@ -189,13 +195,14 @@ export class SceneManager {
 		this.buoyPerimeter.update(elapsed, targetX, targetZ);
 
 		// 3. Update Camera follow
-		const camAngle = targetHeading + Math.PI + this.cameraYawOffset;
-		const camX = targetX + Math.sin(camAngle) * this.cameraDistance;
-		const camZ = targetZ + Math.cos(camAngle) * this.cameraDistance;
+		const targetScene = worldToScene(targetX, targetZ);
+		const camAngle = -targetHeading + this.cameraYawOffset;
+		const camX = targetScene.x + Math.sin(camAngle) * this.cameraDistance;
+		const camZ = targetScene.z + Math.cos(camAngle) * this.cameraDistance;
 		const camY = targetZ !== 0 ? this.selfShipMesh.group.position.y + this.cameraHeight : 30;
 
 		this.camera.position.set(camX, camY, camZ);
-		this.camera.lookAt(targetX, this.selfShipMesh.group.position.y + 4, targetZ);
+		this.camera.lookAt(targetScene.x, this.selfShipMesh.group.position.y + 4, targetScene.z);
 
 		// Update infinite ocean mesh center around camera with grid-snapped alignment
 		this.ocean.update(elapsed, camX, camZ);
@@ -239,7 +246,8 @@ export class SceneManager {
 				this.scene.add(cMesh);
 				this.crateMeshes.set(crate.id, cMesh);
 			}
-			cMesh.position.set(crate.x, 0.5, crate.z);
+			const crateScene = worldToScene(crate.x, crate.z);
+			cMesh.position.set(crateScene.x, 0.5, crateScene.z);
 		}
 		for (const [id, cMesh] of this.crateMeshes.entries()) {
 			if (!activeCrates.has(id)) {
