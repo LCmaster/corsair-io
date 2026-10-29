@@ -82,3 +82,4 @@ flowchart TD
 - [ ] **Dynamic Oceanic Event Trigger:** Server initiates a world event darkening skies and spawning the legendary sea beast in the central deep trench.
 - [ ] **Multitask Tentacle AI:** Independent tentacle colliders capable of wrapping ship hulls, slinging cannon shot, and dragging ships into the deep.
 - [ ] **Cooperative Loot Distribution:** Shared bounty crates rewarded to participating crews upon defeat.
+

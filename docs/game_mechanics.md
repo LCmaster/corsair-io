@@ -134,3 +134,4 @@ sequenceDiagram
 ### 5.2 Disconnect Persistence & Crew Succession
 - **Hulk Timer:** Disconnected ships remain in the world as an idle target for $30\,\text{seconds}$ (extended to $60\,\text{seconds}$ if in combat).
 - **Captaincy Succession:** If the Captain disconnects permanently while crew members remain on the ship, the crew member with the highest tenure is automatically promoted to Captain.
+

@@ -133,3 +133,4 @@ flowchart TD
 
 ### 5.2 Aesthetic Theme
 - Weathered nautical parchment, charred dark wood borders, burnished brass dials, and classic serif typography (`Cinzel`, `Georgia`).
+

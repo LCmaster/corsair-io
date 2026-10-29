@@ -92,3 +92,4 @@ flowchart TD
 - [ ] Weathered pirate parchment inventory and trading interface.
 - [ ] Circular ammunition selector wheel (Round, Chain, Grape, Heated, TNT).
 - [ ] Tactile burnished brass compass and health frames.
+
