@@ -11,7 +11,7 @@ export class ShipBillboard {
 		if (typeof document !== 'undefined') {
 			this.canvas = document.createElement('canvas');
 			this.canvas.width = 256;
-			this.canvas.height = 96;
+			this.canvas.height = 36;
 			this.ctx = this.canvas.getContext('2d');
 			this.texture = new THREE.CanvasTexture(this.canvas);
 			this.texture.minFilter = THREE.LinearFilter;
@@ -25,11 +25,12 @@ export class ShipBillboard {
 		}
 
 		this.sprite = new THREE.Sprite(this.material);
-		this.sprite.scale.set(16, 6, 1);
-		this.sprite.position.y = 13.5; // Hovering above masts
+		// Compact sleek health bar hovering clearly above the 19.5m masthead
+		this.sprite.scale.set(10, 1.4, 1);
+		this.sprite.position.y = 21.5;
 	}
 
-	update(name: string, health: number, maxHealth: number, level = 1): void {
+	update(_name?: string, health = 100, maxHealth = 100, _level = 1): void {
 		if (!this.ctx || !this.canvas || !this.texture) return;
 
 		const ctx = this.ctx;
@@ -38,39 +39,39 @@ export class ShipBillboard {
 
 		ctx.clearRect(0, 0, w, h);
 
-		// 1. Captain Name + Level
-		ctx.font = 'bold 22px "Cinzel", "Georgia", serif';
-		ctx.textAlign = 'center';
-		ctx.textBaseline = 'top';
-
-		// Drop shadow
-		ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-		ctx.fillText(`${name} (Lv ${level})`, w / 2 + 2, 8 + 2);
-
-		// Name fill
-		ctx.fillStyle = '#fce494'; // Warm pirate gold
-		ctx.fillText(`${name} (Lv ${level})`, w / 2, 8);
-
-		// 2. Health Bar Background
-		const barWidth = 190;
-		const barHeight = 12;
+		// Pure health bar (no name/level text to prevent screen/sail clutter)
+		const barWidth = 240;
+		const barHeight = 18;
 		const barX = (w - barWidth) / 2;
-		const barY = 48;
+		const barY = (h - barHeight) / 2;
 
-		ctx.fillStyle = 'rgba(20, 20, 20, 0.85)';
+		// Outer dark border frame
+		ctx.fillStyle = 'rgba(10, 15, 25, 0.92)';
 		ctx.beginPath();
-		ctx.roundRect(barX - 2, barY - 2, barWidth + 4, barHeight + 4, 4);
+		ctx.roundRect(barX - 2, barY - 2, barWidth + 4, barHeight + 4, 5);
 		ctx.fill();
 
-		// 3. Health Bar Fill
+		// Inner background channel
+		ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
+		ctx.beginPath();
+		ctx.roundRect(barX, barY, barWidth, barHeight, 4);
+		ctx.fill();
+
+		// Health Bar Fill
 		const pct = Math.max(0, Math.min(1.0, maxHealth > 0 ? health / maxHealth : 0));
-		const fillWidth = barWidth * pct;
+		const fillWidth = Math.max(0, barWidth * pct);
 
-		const healthColor = pct > 0.5 ? '#43a047' : pct > 0.25 ? '#fb8c00' : '#e53935';
-		ctx.fillStyle = healthColor;
-		ctx.beginPath();
-		ctx.roundRect(barX, barY, fillWidth, barHeight, 3);
-		ctx.fill();
+		if (fillWidth > 0) {
+			const healthColor = pct > 0.5 ? '#388e3c' : pct > 0.25 ? '#f57c00' : '#d32f2f';
+			ctx.fillStyle = healthColor;
+			ctx.beginPath();
+			ctx.roundRect(barX, barY, fillWidth, barHeight, 3);
+			ctx.fill();
+
+			// Subtle upper highlight stripe for stylization
+			ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+			ctx.fillRect(barX, barY, fillWidth, Math.floor(barHeight / 2));
+		}
 
 		this.texture.needsUpdate = true;
 	}
@@ -80,4 +81,3 @@ export class ShipBillboard {
 		this.material.dispose();
 	}
 }
-
