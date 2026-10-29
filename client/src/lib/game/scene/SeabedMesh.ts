@@ -24,19 +24,15 @@ export class SeabedMesh {
 
 		this.material = new THREE.ShaderMaterial({
 			uniforms: {
-				uTime: { value: 0 },
 				uSandColor: { value: new THREE.Color(0xf4dcb4) }, // Sunlit shallow golden coral sand
 				uDeepSandColor: { value: new THREE.Color(0x3e372c) }, // Deep sea trench silt
-				uCausticColor: { value: new THREE.Color(0xc2fbfe) }, // Luminous sunlight caustics
 				uTerrainCount: { value: 0 },
 				uTerrainPosRadius: { value: terrainVectors }
 			},
 			vertexShader: `
-				uniform float uTime;
 				uniform int uTerrainCount;
 				uniform vec4 uTerrainPosRadius[${MAX_TERRAIN}];
 
-				varying vec3 vWorldPos;
 				varying float vElevation;
 
 				void main() {
@@ -45,11 +41,7 @@ export class SeabedMesh {
 					// Base ocean trench depth: -12.0m
 					worldPosition.y = -12.0;
 
-					// Subtle organic sandbanks undulation
-					float wave = sin(worldPosition.x * 0.025) * cos(worldPosition.z * 0.025) * 0.8;
-					worldPosition.y += wave;
-
-					// Bathymetric slope: naturally rises to -2.5m around islands and sandbars
+					// Smooth bathymetric slope: rises cleanly to -2.5m around islands and sandbars
 					float maxShoalLift = 0.0;
 					for (int i = 0; i < ${MAX_TERRAIN}; i++) {
 						if (i >= uTerrainCount) break;
@@ -64,37 +56,20 @@ export class SeabedMesh {
 					worldPosition.y += maxShoalLift;
 
 					vElevation = worldPosition.y;
-					vWorldPos = worldPosition.xyz;
 					gl_Position = projectionMatrix * viewMatrix * worldPosition;
 				}
 			`,
 			fragmentShader: `
-				uniform float uTime;
 				uniform vec3 uSandColor;
 				uniform vec3 uDeepSandColor;
-				uniform vec3 uCausticColor;
 
-				varying vec3 vWorldPos;
 				varying float vElevation;
 
 				void main() {
-					// 1. Organic sand ripples
-					float ripple1 = sin(vWorldPos.x * 0.45 + vWorldPos.z * 0.25);
-					float ripple2 = cos(vWorldPos.x * 0.25 - vWorldPos.z * 0.45);
-					float rippleMix = clamp((ripple1 * ripple2) * 0.5 + 0.5, 0.0, 1.0);
-
-					// Bathymetric color blend: deep silt trenches (-12m) to warm golden shallows (-2.5m)
+					// Clean Wind Waker stylized bathymetric gradient (zero procedural grid noise)
+					// Transitions smoothly from deep silt (-12m) to warm golden sand (-2.5m)
 					float depthFactor = clamp((vElevation + 12.0) / 9.5, 0.0, 1.0);
-					vec3 baseSand = mix(uDeepSandColor, uSandColor, depthFactor * 0.72 + rippleMix * 0.28);
-
-					// 2. Animated sun caustics dancing on seabed
-					float c1 = sin(vWorldPos.x * 0.22 + uTime * 1.5) * cos(vWorldPos.z * 0.22 - uTime * 1.3);
-					float c2 = sin(vWorldPos.x * 0.45 - uTime * 2.0) * cos(vWorldPos.z * 0.45 + uTime * 1.8);
-					float causticSamp = pow(clamp(c1 * 0.6 + c2 * 0.4 + 0.5, 0.0, 1.0), 3.0);
-
-					// Caustics are bright in shallow waters and soften in deep trenches
-					float causticIntensity = 0.50 * depthFactor;
-					vec3 color = mix(baseSand, uCausticColor, causticSamp * causticIntensity);
+					vec3 color = mix(uDeepSandColor, uSandColor, depthFactor);
 					gl_FragColor = vec4(color, 1.0);
 				}
 			`
@@ -117,9 +92,7 @@ export class SeabedMesh {
 		}
 	}
 
-	update(centerX: number, centerZ: number, time = 0): void {
-		this.material.uniforms.uTime.value = time;
-
+	update(centerX: number, centerZ: number, _time = 0): void {
 		// Snap to vertex grid spacing to prevent vertex swimming
 		const gridStep = this.size / this.segments;
 		const snappedX = Math.floor(centerX / gridStep) * gridStep;

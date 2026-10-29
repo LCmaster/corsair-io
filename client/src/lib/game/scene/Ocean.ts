@@ -131,7 +131,6 @@ export class Ocean {
 				uShallowColor: { value: new THREE.Color(0x2eb8d5) }, // Light Caribbean blue shallows
 				uBeachColor: { value: new THREE.Color(0x9ee8f8) }, // Near-transparent light-blue near shores/sandbars
 				uFoamColor: { value: new THREE.Color(0xf6fcff) }, // Crisp white surf froth
-				uCausticColor: { value: new THREE.Color(0xbaf7fc) }, // Sunlight caustics
 				uSunDir: { value: new THREE.Vector3(0.6, 0.7, 0.4).normalize() },
 				uTerrainCount: { value: 0 },
 				uTerrainPosRadius: { value: terrainVectors },
@@ -195,7 +194,6 @@ export class Ocean {
 				uniform vec3 uShallowColor;
 				uniform vec3 uBeachColor;
 				uniform vec3 uFoamColor;
-				uniform vec3 uCausticColor;
 				uniform vec3 uSunDir;
 				uniform int uTerrainCount;
 				uniform vec4 uTerrainPosRadius[${MAX_TERRAIN}];
@@ -217,7 +215,7 @@ export class Ocean {
 						minShoreDist = min(minShoreDist, distToShore);
 					}
 
-					// 2. Optical depth absorption & shallow transparency (exposing corals & sandbars)
+					// 2. Optical depth absorption & shallow transparency (clean Wind Waker gradient)
 					vec3 waterColor = uDeepColor;
 					float alpha = 0.95; // Deep sea is rich dark-blue/dark-turquoise
 
@@ -225,7 +223,7 @@ export class Ocean {
 						if (minShoreDist < 60.0) {
 							float t = clamp((minShoreDist + 15.0) / 75.0, 0.0, 1.0);
 							waterColor = mix(uBeachColor, uShallowColor, t);
-							// Near-transparent light-blue in shallows revealing seabed caustics, sandbanks & reefs
+							// Near-transparent light-blue in shallows revealing clean golden seabed
 							alpha = mix(0.24, 0.55, t);
 						} else {
 							float t = clamp((minShoreDist - 60.0) / 290.0, 0.0, 1.0);
@@ -249,9 +247,9 @@ export class Ocean {
 
 					// Analytical 2D gradient of ripples
 					vec2 rippleGrad =
-						d1 * (cos(p1) * 0.028) +
-						d2 * (cos(p2) * 0.020) +
-						d3 * (cos(p3) * 0.014);
+						d1 * (cos(p1) * 0.022) +
+						d2 * (cos(p2) * 0.016) +
+						d3 * (cos(p3) * 0.011);
 
 					vec3 perturbedNormal = normalize(vNormal + vec3(rippleGrad.x, 0.0, rippleGrad.y));
 
@@ -265,25 +263,15 @@ export class Ocean {
 					// 6. Physical Schlick Fresnel reflection
 					float NdotV = max(0.0, dot(perturbedNormal, viewDir));
 					float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
-					// Glancing angles reflect horizon sky color
 					waterColor = mix(waterColor, uFogColor, fresnel * 0.45);
 
-					// 7. Sunlight Caustics in shallow waters
-					if (minShoreDist < 160.0) {
-						float c1 = sin(vWorldPos.x * 0.18 + uTime * 1.5) * cos(vWorldPos.z * 0.18 - uTime * 1.3);
-						float c2 = sin(vWorldPos.x * 0.38 - uTime * 2.0) * cos(vWorldPos.z * 0.38 + uTime * 1.8);
-						float causticSamp = pow(clamp(c1 * 0.6 + c2 * 0.4 + 0.5, 0.0, 1.0), 2.5);
-						float shallowFactor = smoothstep(160.0, 5.0, minShoreDist);
-						waterColor += uCausticColor * causticSamp * shallowFactor * 0.55;
-					}
-
-					// 8. Sunward subsurface scattering on wave crests
+					// 7. Sunward subsurface scattering on wave crests
 					float sunViewDot = max(0.0, dot(-viewDir, uSunDir));
 					float sss = pow(sunViewDot, 2.5) * smoothstep(0.05, 0.65, vElevation);
 					vec3 sssColor = vec3(0.12, 0.92, 0.96);
 					waterColor += sssColor * sss * 0.40;
 
-					// 9. Dual-lobe PBR specular glitter (broad sheen + sharp glint)
+					// 8. Dual-lobe PBR specular glitter (broad sheen + sharp glint)
 					vec3 halfVec = normalize(uSunDir + viewDir);
 					float NdotH = max(0.0, dot(perturbedNormal, halfVec));
 
@@ -296,17 +284,16 @@ export class Ocean {
 
 					waterColor += vec3(1.0, 0.98, 0.90) * specular;
 
-					// 10. Shoreline surf breaker foam along islands and sandbars (clean surf, no open-sea honeycomb)
+					// 9. Shoreline surf breaker foam along islands and sandbars (clean surf, no open-sea honeycomb)
 					if (minShoreDist < 30.0 && minShoreDist > -15.0) {
-						float shoreNoise = sin(dot(vWorldPos.xz, vec2(0.707, 0.707)) * 0.32 + uTime * 2.0) * 0.6
-						                 + sin(dot(vWorldPos.xz, vec2(-0.6, 0.8)) * 0.51 - uTime * 1.6) * 0.4;
+						float shoreNoise = sin(dot(vWorldPos.xz, vec2(0.88, 0.47)) * 0.32 + uTime * 2.0);
 						float foamDist = abs(minShoreDist - (2.5 + shoreNoise * 3.5));
 						float shoreFoam = smoothstep(14.0, 0.0, foamDist);
 						waterColor = mix(waterColor, uFoamColor, shoreFoam * 0.82);
 						alpha = max(alpha, shoreFoam * 0.92);
 					}
 
-					// 11. Horizon atmospheric fog
+					// 10. Horizon atmospheric fog
 					float dist = length(vWorldPos - cameraPosition);
 					float fogFactor = 1.0 - exp(-pow(uFogDensity * dist, 2.0));
 					fogFactor = clamp(fogFactor, 0.0, 1.0);
