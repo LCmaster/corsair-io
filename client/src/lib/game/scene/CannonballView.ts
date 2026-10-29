@@ -23,6 +23,8 @@ export class CannonballView {
 	private totalDistance: number;
 	private peakHeight: number;
 	private isLanded = false;
+	private hasSplashed = false;
+	public onSplash?: (splashWorldX: number, splashWorldZ: number) => void;
 
 	constructor(startX: number, startZ: number, vx: number, vz: number, customDist?: number) {
 		this.group = new THREE.Group();
@@ -92,19 +94,26 @@ export class CannonballView {
 
 	step(dt: number): boolean {
 		if (this.isLanded) return false;
-		const traveled = Math.hypot(this.currentWorldX - this.startWorldX, this.currentWorldZ - this.startWorldZ);
+
 		const stepDist = this.speed * dt;
-		if (traveled + stepDist >= this.totalDistance) {
-			this.currentWorldX = this.targetWorldX;
-			this.currentWorldZ = this.targetWorldZ;
-			this.update(this.currentWorldX, this.currentWorldZ);
-			this.isLanded = true;
-			return false; // Landed
-		}
 		this.currentWorldX += (this.vx / this.speed) * stepDist;
 		this.currentWorldZ += (this.vz / this.speed) * stepDist;
+
 		this.update(this.currentWorldX, this.currentWorldZ);
-		return true; // Still airborne
+
+		// Trigger water splash puff once when crossing the water surface
+		if (this.group.position.y <= 0.0 && !this.hasSplashed) {
+			this.hasSplashed = true;
+			this.onSplash?.(this.currentWorldX, this.currentWorldZ);
+		}
+
+		// Despawn once 5 meters below water level
+		if (this.group.position.y <= -5.0) {
+			this.isLanded = true;
+			return false; // Despawned
+		}
+
+		return true; // Still active (airborne or plunging through water)
 	}
 
 	update(currentWorldX: number, currentWorldZ: number): void {
@@ -116,9 +125,22 @@ export class CannonballView {
 		const dx = currentWorldX - this.startWorldX;
 		const dz = currentWorldZ - this.startWorldZ;
 		const traveled = Math.sqrt(dx * dx + dz * dz);
-		const s = Math.max(0, Math.min(1.0, traveled / this.totalDistance));
-		// Parabolic curve: 4 * h * s * (1 - s)
-		const elevation = 2.0 + 4.0 * this.peakHeight * s * (1.0 - s);
+		const s = this.totalDistance > 0 ? traveled / this.totalDistance : 0;
+
+		// Height curve:
+		// Starts at muzzle height y0 = 1.8m at s = 0.
+		// Arches up to apex peakHeight during flight.
+		// Pierces water surface at y = 0.0m exactly at s = 1.0 (target).
+		// Continues downwards through the water for s > 1.0 until despawn.
+		const y0 = 1.8;
+		let elevation: number;
+		if (s <= 1.0) {
+			elevation = y0 * (1.0 - s) + 4.0 * this.peakHeight * s * (1.0 - s);
+		} else {
+			// Continuous downward plunge slope through water
+			const exitSlope = y0 + 4.0 * this.peakHeight;
+			elevation = -exitSlope * (s - 1.0);
+		}
 
 		this.group.position.set(scenePos.x, elevation, scenePos.z);
 

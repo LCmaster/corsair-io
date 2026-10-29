@@ -315,6 +315,9 @@ export class SceneManager {
 
 		// 4. Spawn instant visual cannonball
 		const cView = new CannonballView(worldPos.x, worldPos.z, vx, vz, aimPitchDist);
+		cView.onSplash = (splashX, splashZ) => {
+			this.plungePuffs.spawn(splashX, splashZ);
+		};
 		this.scene.add(cView.group);
 		this.localPredictedCannonballs.push(cView);
 	}
@@ -504,10 +507,9 @@ export class SceneManager {
 		// 6a. Step Local Predicted Cannonballs at 60 FPS
 		for (let i = this.localPredictedCannonballs.length - 1; i >= 0; i--) {
 			const cView = this.localPredictedCannonballs[i];
-			const airborne = cView.step(dt);
-			if (!airborne) {
-				const target = cView.getTargetWorldPos();
-				this.plungePuffs.spawn(target.x, target.z);
+			const active = cView.step(dt);
+			if (!active) {
+				// Cleanly despawn after plunging 5 meters below water level
 				this.scene.remove(cView.group);
 				cView.dispose();
 				this.localPredictedCannonballs.splice(i, 1);
@@ -526,6 +528,9 @@ export class SceneManager {
 			let cView = this.cannonballViews.get(proj.id);
 			if (!cView) {
 				cView = new CannonballView(proj.x, proj.z, proj.vx, proj.vz);
+				cView.onSplash = (splashX, splashZ) => {
+					this.plungePuffs.spawn(splashX, splashZ);
+				};
 				this.scene.add(cView.group);
 				this.cannonballViews.set(proj.id, cView);
 			}
@@ -533,15 +538,13 @@ export class SceneManager {
 		}
 		for (const [id, cView] of this.cannonballViews.entries()) {
 			if (!activeProjIds.has(id)) {
-				// Projectile landed -> spawn subtle water plunge puff
-				const sceneX = cView.group.position.x;
-				const sceneZ = cView.group.position.z;
-				const worldPos = sceneToWorld(sceneX, sceneZ);
-				this.plungePuffs.spawn(worldPos.x, worldPos.z);
-
-				this.scene.remove(cView.group);
-				cView.dispose();
-				this.cannonballViews.delete(id);
+				// Step through water until 5m deep, then remove
+				const active = cView.step(dt);
+				if (!active) {
+					this.scene.remove(cView.group);
+					cView.dispose();
+					this.cannonballViews.delete(id);
+				}
 			}
 		}
 

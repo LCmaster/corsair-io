@@ -17,7 +17,42 @@ describe('Combat FX & Projectile Visuals', () => {
 		// Parabolic elevation should be above water level (> 2.0m)
 		expect(cb.group.position.y).toBeGreaterThan(2.0);
 
+		// Target position (s = 1.0) reaches water surface y = 0.0m
+		const target = cb.getTargetWorldPos();
+		cb.update(target.x, target.z);
+		expect(cb.group.position.y).toBeCloseTo(0.0, 1);
+
 		expect(() => cb.dispose()).not.toThrow();
+	});
+
+	it('passes through water surface and despawns after plunging 5m below water level', () => {
+		const cb = new CannonballView(0, 0, 60, 0, 60); // 60m shot
+		let splashed = false;
+		cb.onSplash = () => {
+			splashed = true;
+		};
+
+		// Step until entering water surface
+		// Flight to 60m takes ~1.0s
+		let active = true;
+		for (let i = 0; i < 40; i++) {
+			active = cb.step(0.025);
+			if (cb.group.position.y <= 0) break;
+		}
+
+		expect(splashed).toBe(true);
+		expect(active).toBe(true); // Still plunging underwater, does not bounce or snap
+
+		// Step further until plunging 5m below water level
+		while (active) {
+			active = cb.step(0.016);
+		}
+
+		// Despawns at or below -5.0m
+		expect(cb.group.position.y).toBeLessThanOrEqual(-5.0);
+		expect(active).toBe(false);
+
+		cb.dispose();
 	});
 
 	it('creates and animates water plunge puff foam rings without memory leaks', () => {
