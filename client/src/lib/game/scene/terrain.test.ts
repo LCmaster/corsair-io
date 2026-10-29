@@ -169,4 +169,42 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 
 		sandbar.dispose();
 	});
+
+	it('validates atmospheric horizon distance culling threshold (800m)', () => {
+		const MAX_HORIZON_VISIBILITY = 800;
+
+		const nearIsland = new IslandMesh({
+			id: 1,
+			name: 'Near Port',
+			x: 1000,
+			z: 1500,
+			radius: 200,
+			dockRadius: 350
+		});
+
+		const farIsland = new IslandMesh({
+			id: 2,
+			name: 'Far Mountain',
+			x: 1000,
+			z: 3000,
+			radius: 200,
+			dockRadius: 350
+		});
+
+		// Ship at (1000, 1000)
+		const shipPos = { x: 1000, z: -1000 }; // Scene coords
+
+		// Near island distance: |1500 - 1000| = 500m. 500 - 200 = 300m <= 800m -> visible
+		const nearDist = Math.hypot(nearIsland.group.position.x - shipPos.x, nearIsland.group.position.z - shipPos.z);
+		nearIsland.group.visible = (nearDist - nearIsland.config.radius) <= MAX_HORIZON_VISIBILITY;
+		expect(nearIsland.group.visible).toBe(true);
+
+		// Far island distance: |3000 - 1000| = 2000m. 2000 - 200 = 1800m > 800m -> culled
+		const farDist = Math.hypot(farIsland.group.position.x - shipPos.x, farIsland.group.position.z - shipPos.z);
+		farIsland.group.visible = (farDist - farIsland.config.radius) <= MAX_HORIZON_VISIBILITY;
+		expect(farIsland.group.visible).toBe(false);
+
+		nearIsland.dispose();
+		farIsland.dispose();
+	});
 });

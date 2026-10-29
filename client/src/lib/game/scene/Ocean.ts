@@ -136,7 +136,8 @@ export class Ocean {
 				uTerrainCount: { value: 0 },
 				uTerrainPosRadius: { value: terrainVectors },
 				uFogColor: { value: new THREE.Color(0xb2ebf2) }, // Matching SkyDome horizon haze
-				uFogDensity: { value: 0.0020 }
+				uFogNear: { value: 380.0 },
+				uFogFar: { value: 800.0 }
 			},
 			vertexShader: `
 				uniform float uTime;
@@ -199,7 +200,8 @@ export class Ocean {
 				uniform int uTerrainCount;
 				uniform vec4 uTerrainPosRadius[${MAX_TERRAIN}];
 				uniform vec3 uFogColor;
-				uniform float uFogDensity;
+				uniform float uFogNear;
+				uniform float uFogFar;
 
 				varying vec3 vWorldPos;
 				varying float vElevation;
@@ -310,13 +312,13 @@ export class Ocean {
 						alpha = max(alpha, shoreFoam * 0.90);
 					}
 
-					// 10. Horizon atmospheric fog
+					// 10. Horizon atmospheric fog (synchronized with scene linear fog 380m - 800m)
 					float dist = length(vWorldPos - cameraPosition);
-					float fogFactor = 1.0 - exp(-pow(uFogDensity * dist, 2.0));
-					fogFactor = clamp(fogFactor, 0.0, 1.0);
+					float fogFactor = clamp((dist - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
 
 					vec3 finalColor = mix(waterColor, uFogColor, fogFactor);
-					gl_FragColor = vec4(finalColor, alpha);
+					float finalAlpha = mix(alpha, 1.0, fogFactor);
+					gl_FragColor = vec4(finalColor, finalAlpha);
 				}
 			`
 		});

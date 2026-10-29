@@ -20,6 +20,8 @@ describe('Tropical Ocean System', () => {
 		expect(ocean.material.uniforms.uDeepColor).toBeDefined();
 		expect(ocean.material.uniforms.uShallowColor).toBeDefined();
 		expect(ocean.material.uniforms.uBeachColor).toBeDefined();
+		expect(ocean.material.uniforms.uFogNear.value).toBe(380.0);
+		expect(ocean.material.uniforms.uFogFar.value).toBe(800.0);
 
 		// Set terrain data (island + sandbar)
 		ocean.setTerrain([

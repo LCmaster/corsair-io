@@ -108,7 +108,13 @@ To solve forward visibility obstruction when looking ahead from behind the stern
 - Island shorelines, emergent rocks, and sandbars have circular / composite boundary colliders.
 - Ships colliding with terrain experience elastic repulsion and speed reduction to prevent clipping through landmasses.
 
-### 4.4 Safe Harbor & Docking System
+### 4.4 Atmospheric Horizon Visibility & Distance Culling
+- **Atmospheric Visibility Envelope ($380\text{m}\text{--}800\text{m}$):** Tropical sea fog follows a progressive linear ramp: terrain features are crisp and uninhibited up to $380\,\text{m}$, smoothly blend into the pale tropical sea haze (`#b2ebf2`) between $380\,\text{m}$ and $800\,\text{m}$, and reach $100\%$ opacity at $800\,\text{m}$.
+- **Silhouette Elimination (Distance Culling):** All island and sandbar meshes beyond $800\,\text{m} + \text{radius}$ are culled (`visible = false`), completely eliminating distant dark silhouettes from poking through the sky dome or clouds.
+- **Seamless Horizon Melt:** The ocean surface shader and SkyDome horizon haze share identical linear fog parameters, melting the water line into the sky at $800\,\text{m}$ without visible seam lines or geometry pop-in.
+- **Cartographic Preservation:** The World Nautical Chart (`M` key) preserves the full antique cartography of all known archipelago ports, while the 3D first-person world and circular radar enforce local atmospheric horizon limits.
+
+### 4.5 Safe Harbor & Docking System
 - **Docking Perimeter:** Every port island defines an authoritative safe harbor perimeter (`dockRadius`). Entering this zone surfaces the interactive docking prompt.
 - **Immediate Safe Harbor Entry:** Upon entering the island's dock ring, players can initiate docking immediately without any combat waiting period or lockout delay.
 - **Interactive 5-Second Anchor Drop Countdown:** Pressing `KeyE` or choosing "Dock at Port" initiates a $5.0\,\text{second}$ channeling sequence (`⚓ Dropping Anchor... 5.0s`) with an animated circular progress meter in the center of the screen. Sails automatically furl to notch 0, allowing the ship to glide to a stop. Hoisting sails or leaving the island perimeter cancels the sequence.

@@ -86,9 +86,9 @@ export class SceneManager {
 		this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
 		this.renderer.toneMappingExposure = 1.15;
 
-		// 2. Scene & Fog (Atmospheric tropical sea haze, balanced midpoint visibility ~700-900m)
+		// 2. Scene & Fog (Atmospheric tropical sea haze, linear fade 380m - 800m)
 		this.scene = new THREE.Scene();
-		this.scene.fog = new THREE.FogExp2(0xb2ebf2, 0.0020);
+		this.scene.fog = new THREE.Fog(0xb2ebf2, 380, 800);
 
 		// 3. Camera & Controller
 		this.cameraController = new CameraController('tactical');
@@ -455,6 +455,27 @@ export class SceneManager {
 		this.skyDome.update(camX, camY, camZ, elapsed);
 		this.ocean.update(elapsed, camX, camZ);
 		this.seabed.update(camX, camZ, elapsed);
+
+		// Atmospheric Horizon Visibility & Distance Culling (380m - 800m)
+		// Islands and sandbars beyond 800m + radius are culled completely to eliminate silhouettes
+		const MAX_HORIZON_VISIBILITY = 800;
+		for (const mesh of this.islandMeshes.values()) {
+			const island = mesh.config;
+			const scenePos = worldToScene(island.x, island.z);
+			const dx = scenePos.x - targetScene.x;
+			const dz = scenePos.z - targetScene.z;
+			const dist = Math.hypot(dx, dz);
+			mesh.group.visible = (dist - island.radius) <= MAX_HORIZON_VISIBILITY;
+		}
+
+		for (const mesh of this.sandbarMeshes.values()) {
+			const sb = mesh.config;
+			const scenePos = worldToScene(sb.x, sb.z);
+			const dx = scenePos.x - targetScene.x;
+			const dz = scenePos.z - targetScene.z;
+			const dist = Math.hypot(dx, dz);
+			mesh.group.visible = (dist - sb.radius) <= MAX_HORIZON_VISIBILITY;
+		}
 
 		// 4. Update Remote Ships
 		const activeRemoteIds = new Set<number>();
