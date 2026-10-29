@@ -26,13 +26,13 @@ Rust/WASM is deferred until profiling shows a need.
 
 | Document | Purpose |
 |---|---|
-| [implementation_plan.md](implementation_plan.md) | Source of truth for game rules, architecture, protocol and milestones |
-| [roadmap_server_v1.md](roadmap_server_v1.md) | Server work breakdown (Go) |
-| [roadmap_client_v1.md](roadmap_client_v1.md) | Client work breakdown (SvelteKit, Three.js) |
+| [docs/implementation_plan.md](docs/implementation_plan.md) | Source of truth for game rules, architecture, protocol and milestones |
+| [docs/roadmap_server_v1.md](docs/roadmap_server_v1.md) | Server work breakdown (Go) |
+| [docs/roadmap_client_v1.md](docs/roadmap_client_v1.md) | Client work breakdown (SvelteKit, Three.js) |
 | [docs/server_m0_tasks.md](docs/server_m0_tasks.md) | Step-by-step checklist for Server Milestone 0 |
 | [docs/concept-art](docs/concept-art) | Ship concept art |
 
-If these documents disagree, `implementation_plan.md` wins.
+If these documents disagree, `docs/implementation_plan.md` wins.
 
 ## Milestones
 

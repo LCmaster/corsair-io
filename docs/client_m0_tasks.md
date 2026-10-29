@@ -1,6 +1,6 @@
 # Client M0 — Step-by-Step Task List
 
-Fine-grained breakdown of **Client Milestone 0** from [roadmap_client_v1.md](../roadmap_client_v1.md). Rules and specifications come from [implementation_plan.md](../implementation_plan.md).
+Fine-grained breakdown of **Client Milestone 0** from [roadmap_client_v1.md](roadmap_client_v1.md). Rules and specifications come from [implementation_plan.md](implementation_plan.md).
 
 **How to use:** work top to bottom. Each step is small enough for an atomic git commit. TDD steps are written as **Red** (failing test), **Green** (minimum implementation), **Refactor**. Every item is marked `[x]` upon completion and committed immediately.
 

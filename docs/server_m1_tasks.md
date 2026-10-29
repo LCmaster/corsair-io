@@ -1,7 +1,7 @@
 # Server Milestone 1 — Sailing, Cannon & Hook Task List
 
 > **Master Plan:** [docs/m1_tasks.md](m1_tasks.md) (Tandem Server & Client Execution)  
-> **Roadmap Reference:** [roadmap_server_v1.md](../roadmap_server_v1.md) §M1  
+> **Roadmap Reference:** [roadmap_server_v1.md](roadmap_server_v1.md) §M1  
 > **Author / Alias:** `LCmaster` (`github.com/LCmaster/corsair-io/server`)
 
 ---

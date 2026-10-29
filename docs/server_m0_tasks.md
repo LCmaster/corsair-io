@@ -1,6 +1,6 @@
 # Server M0 — Step-by-Step Task List
 
-Fine-grained breakdown of **Milestone 0** from [roadmap_server_v1.md](../roadmap_server_v1.md). Rules come from [implementation_plan.md](../implementation_plan.md).
+Fine-grained breakdown of **Milestone 0** from [roadmap_server_v1.md](roadmap_server_v1.md). Rules come from [implementation_plan.md](implementation_plan.md).
 
 **How to use:** work top to bottom. Each step is small enough for one commit. TDD steps are written as **Red** (failing test), **Green** (minimum code), **Refactor**. Tick the box when the step is done and committed. Steps marked ⛔ block later steps.
 

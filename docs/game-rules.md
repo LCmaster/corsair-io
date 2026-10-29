@@ -1,6 +1,6 @@
 # Corsair.io Game Rules Reference (v1.0)
 
-This document is the authoritative quick-reference for gameplay mechanics and simulation rules in Corsair.io. It is derived from [implementation_plan.md](../implementation_plan.md).
+This document is the authoritative quick-reference for gameplay mechanics and simulation rules in Corsair.io. It is derived from [implementation_plan.md](implementation_plan.md).
 
 ---
 
