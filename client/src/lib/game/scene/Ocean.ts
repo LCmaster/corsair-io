@@ -7,24 +7,25 @@ export interface TerrainItem {
 	radius: number;
 }
 
-// 4-Harmonic Gerstner wave spectrum tuned for tropical Caribbean waters
+// 4-Harmonic Gerstner wave spectrum: all harmonics disperse naturally along the dominant
+// wind heading (~28 deg) within a 42-degree fan to completely eliminate square/checkered patterns
 export const WaveParams = {
-	dir1: new THREE.Vector2(0.8, 0.6).normalize(),
-	dir2: new THREE.Vector2(-0.6, 0.8).normalize(),
-	dir3: new THREE.Vector2(0.9, -0.4).normalize(),
-	dir4: new THREE.Vector2(-0.3, -0.95).normalize(),
-	length1: 55.0,
-	length2: 38.0,
-	length3: 16.0,
-	length4: 10.0,
-	amplitude1: 0.45,
-	amplitude2: 0.25,
-	amplitude3: 0.10,
-	amplitude4: 0.05,
+	dir1: new THREE.Vector2(0.883, 0.469).normalize(), // Primary swell (heading +28 deg)
+	dir2: new THREE.Vector2(0.719, 0.695).normalize(), // Secondary swell (heading +44 deg)
+	dir3: new THREE.Vector2(0.985, 0.174).normalize(), // Surface ripple (heading +10 deg)
+	dir4: new THREE.Vector2(0.616, 0.788).normalize(), // Fine wavelet (heading +52 deg)
+	length1: 58.0,
+	length2: 41.0,
+	length3: 19.0,
+	length4: 11.0,
+	amplitude1: 0.42,
+	amplitude2: 0.22,
+	amplitude3: 0.09,
+	amplitude4: 0.04,
 	speed1: 1.0,
-	speed2: 1.4,
-	speed3: 2.2,
-	speed4: 2.8
+	speed2: 1.35,
+	speed3: 2.1,
+	speed4: 2.7
 };
 
 export function sampleWaveHeight(
@@ -147,40 +148,41 @@ export class Ocean {
 					vec4 worldPosition = modelMatrix * vec4(position, 1.0);
 					
 					// 4-Harmonic Gerstner spectrum synchronized with CPU
-					// Harmonic 1: 55m primary rolling swell (A1=0.45, speed=1.0, dir=(0.8, 0.6))
-					float k1 = 6.2831853 / 55.0;
-					float phase1 = k1 * (0.8 * worldPosition.x + 0.6 * worldPosition.z) + 1.0 * uTime;
-					float h1 = 0.45 * sin(phase1);
+					// All harmonics travel generally with the dominant wind (28 deg fan) to prevent checkered grids
+					// Harmonic 1: 58m primary rolling swell (A1=0.42, speed=1.0, dir=(0.883, 0.469))
+					float k1 = 6.2831853 / 58.0;
+					float phase1 = k1 * (0.883 * worldPosition.x + 0.469 * worldPosition.z) + 1.0 * uTime;
+					float h1 = 0.42 * sin(phase1);
 
-					// Harmonic 2: 38m angled cross swell (A2=0.25, speed=1.4, dir=(-0.6, 0.8))
-					float k2 = 6.2831853 / 38.0;
-					float phase2 = k2 * (-0.6 * worldPosition.x + 0.8 * worldPosition.z) + 1.4 * uTime;
-					float h2 = 0.25 * sin(phase2);
+					// Harmonic 2: 41m secondary swell (A2=0.22, speed=1.35, dir=(0.719, 0.695))
+					float k2 = 6.2831853 / 41.0;
+					float phase2 = k2 * (0.719 * worldPosition.x + 0.695 * worldPosition.z) + 1.35 * uTime;
+					float h2 = 0.22 * sin(phase2);
 
-					// Harmonic 3: 16m surface ripple (A3=0.10, speed=2.2, dir=(0.9, -0.4))
-					float k3 = 6.2831853 / 16.0;
-					float phase3 = k3 * (0.9 * worldPosition.x - 0.4 * worldPosition.z) + 2.2 * uTime;
-					float h3 = 0.10 * sin(phase3);
+					// Harmonic 3: 19m surface ripple (A3=0.09, speed=2.1, dir=(0.985, 0.174))
+					float k3 = 6.2831853 / 19.0;
+					float phase3 = k3 * (0.985 * worldPosition.x + 0.174 * worldPosition.z) + 2.1 * uTime;
+					float h3 = 0.09 * sin(phase3);
 
-					// Harmonic 4: 10m fine ripple (A4=0.05, speed=2.8, dir=(-0.3, -0.95))
-					float k4 = 6.2831853 / 10.0;
-					float phase4 = k4 * (-0.3 * worldPosition.x - 0.95 * worldPosition.z) + 2.8 * uTime;
-					float h4 = 0.05 * sin(phase4);
+					// Harmonic 4: 11m fine wavelet (A4=0.04, speed=2.7, dir=(0.616, 0.788))
+					float k4 = 6.2831853 / 11.0;
+					float phase4 = k4 * (0.616 * worldPosition.x + 0.788 * worldPosition.z) + 2.7 * uTime;
+					float h4 = 0.04 * sin(phase4);
 
 					worldPosition.y = h1 + h2 + h3 + h4;
 					vElevation = worldPosition.y;
 					vWorldPos = worldPosition.xyz;
 
 					// Analytical normal from 4-wave derivatives
-					float dhdx = 0.45 * k1 * 0.8 * cos(phase1) +
-					             0.25 * k2 * (-0.6) * cos(phase2) +
-					             0.10 * k3 * 0.9 * cos(phase3) +
-					             0.05 * k4 * (-0.3) * cos(phase4);
+					float dhdx = 0.42 * k1 * 0.883 * cos(phase1) +
+					             0.22 * k2 * 0.719 * cos(phase2) +
+					             0.09 * k3 * 0.985 * cos(phase3) +
+					             0.04 * k4 * 0.616 * cos(phase4);
 
-					float dhdz = 0.45 * k1 * 0.6 * cos(phase1) +
-					             0.25 * k2 * 0.8 * cos(phase2) +
-					             0.10 * k3 * (-0.4) * cos(phase3) +
-					             0.05 * k4 * (-0.95) * cos(phase4);
+					float dhdz = 0.42 * k1 * 0.469 * cos(phase1) +
+					             0.22 * k2 * 0.695 * cos(phase2) +
+					             0.09 * k3 * 0.174 * cos(phase3) +
+					             0.04 * k4 * 0.788 * cos(phase4);
 
 					vNormal = normalize(vec3(-dhdx, 1.0, -dhdz));
 
@@ -236,10 +238,10 @@ export class Ocean {
 					float waveMix = clamp((vElevation + 0.85) / 1.7, 0.0, 1.0);
 					waterColor = mix(waterColor * 0.93, waterColor * 1.07, waveMix);
 
-					// 4. Non-orthogonal directional micro-ripples to eliminate grid lattices
-					vec2 d1 = vec2(0.53, 0.85);   // ~58 deg
-					vec2 d2 = vec2(-0.83, 0.56);  // ~146 deg
-					vec2 d3 = vec2(0.28, -0.96);  // ~286 deg
+					// 4. Directional micro-ripples naturally dispersed along wind fan
+					vec2 d1 = vec2(0.88, 0.47);   // ~28 deg
+					vec2 d2 = vec2(0.72, 0.70);   // ~44 deg
+					vec2 d3 = vec2(0.98, 0.17);   // ~10 deg
 
 					float p1 = dot(vWorldPos.xz, d1) * 0.38 + uTime * 1.6;
 					float p2 = dot(vWorldPos.xz, d2) * 0.58 - uTime * 1.9;
@@ -247,9 +249,9 @@ export class Ocean {
 
 					// Analytical 2D gradient of ripples
 					vec2 rippleGrad =
-						d1 * (cos(p1) * 0.032) +
-						d2 * (cos(p2) * 0.024) +
-						d3 * (cos(p3) * 0.015);
+						d1 * (cos(p1) * 0.028) +
+						d2 * (cos(p2) * 0.020) +
+						d3 * (cos(p3) * 0.014);
 
 					vec3 perturbedNormal = normalize(vNormal + vec3(rippleGrad.x, 0.0, rippleGrad.y));
 
