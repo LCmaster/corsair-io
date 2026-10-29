@@ -84,7 +84,7 @@ func TestSnapshotBuilder_AOIFiltering(t *testing.T) {
 
 func TestSnapshotBuilder_DetectionRadiusBoundary(t *testing.T) {
 	if sim.DetectionRadius != 500 {
-		t.Fatalf("DetectionRadius must stay 500 (docs/game-rules.md, client DETECTION_RADIUS), got %v", sim.DetectionRadius)
+		t.Fatalf("DetectionRadius must stay 500 (docs/game_mechanics.md, client DETECTION_RADIUS), got %v", sim.DetectionRadius)
 	}
 
 	world := sim.NewWorld(8000)

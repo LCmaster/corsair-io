@@ -135,7 +135,7 @@ export class Ocean {
 				uTerrainCount: { value: 0 },
 				uTerrainPosRadius: { value: terrainVectors },
 				uFogColor: { value: new THREE.Color(0xb2ebf2) }, // Matching SkyDome horizon haze
-				uFogDensity: { value: 0.0034 }
+				uFogDensity: { value: 0.0020 }
 			},
 			vertexShader: `
 				uniform float uTime;

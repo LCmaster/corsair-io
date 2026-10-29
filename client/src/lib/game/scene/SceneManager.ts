@@ -78,9 +78,9 @@ export class SceneManager {
 		this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
 		this.renderer.toneMappingExposure = 1.15;
 
-		// 2. Scene & Fog (Atmospheric tropical sea haze, brings horizon to ~350-450m)
+		// 2. Scene & Fog (Atmospheric tropical sea haze, balanced midpoint visibility ~700-900m)
 		this.scene = new THREE.Scene();
-		this.scene.fog = new THREE.FogExp2(0xb2ebf2, 0.0034);
+		this.scene.fog = new THREE.FogExp2(0xb2ebf2, 0.0020);
 
 		// 3. Camera & Controller
 		this.cameraController = new CameraController('tactical');

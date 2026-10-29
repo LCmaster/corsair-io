@@ -26,13 +26,13 @@ Rust/WASM is deferred until profiling shows a need.
 
 | Document | Purpose |
 |---|---|
-| [docs/implementation_plan.md](docs/implementation_plan.md) | Source of truth for game rules, architecture, protocol and milestones |
-| [docs/roadmap_server_v1.md](docs/roadmap_server_v1.md) | Server work breakdown (Go) |
-| [docs/roadmap_client_v1.md](docs/roadmap_client_v1.md) | Client work breakdown (SvelteKit, Three.js) |
-| [docs/server_m0_tasks.md](docs/server_m0_tasks.md) | Step-by-step checklist for Server Milestone 0 |
-| [docs/concept-art](docs/concept-art) | Ship concept art |
+| [docs/game_design_document.md](docs/game_design_document.md) | Vision, target audience, core loop, art direction & UI/UX philosophy |
+| [docs/game_mechanics.md](docs/game_mechanics.md) | Source of truth for simulation, physics, combat, network protocol & gameplay formulas |
+| [docs/roadmap_client.md](docs/roadmap_client.md) | Comprehensive client roadmap, technical specifications & visual overhaul phases |
+| [docs/roadmap_server.md](docs/roadmap_server.md) | Comprehensive server roadmap, authoritative architecture & backend milestones |
+| [docs/concept-art](docs/concept-art) | Ship concept art & visual style references |
 
-If these documents disagree, `docs/implementation_plan.md` wins.
+If documents conflict on game simulation rules, `docs/game_mechanics.md` is the authoritative source of truth.
 
 ## Milestones
 

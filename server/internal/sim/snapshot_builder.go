@@ -7,7 +7,7 @@ import (
 // DetectionRadius is the server-side interest radius (world units) around a player's ship.
 // Ships, crates and projectiles beyond it are never sent to that client, which is what makes
 // the minimap fog of war authoritative. The client mirrors it as DETECTION_RADIUS
-// (client/src/lib/game/constants.ts); keep docs/game-rules.md in sync when changing it.
+// (client/src/lib/game/constants.ts); keep docs/game_mechanics.md in sync when changing it.
 const DetectionRadius float32 = 500.0
 
 // SnapshotBuilder constructs per-client MsgWorldSnapshot payloads based on AOI.
