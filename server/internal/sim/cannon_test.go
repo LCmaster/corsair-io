@@ -109,6 +109,29 @@ func TestCannon_BallisticFlightAndDespawn(t *testing.T) {
 	}
 }
 
+func TestCannon_MaxRangeClampedTo75m(t *testing.T) {
+	world := sim.NewWorld(2000)
+	ship := sim.NewShipEntity(1, "Gunner", 0, 0)
+	world.AddEntity(ship)
+
+	// Fire shot aimed far away (150m) -> must clamp to CannonMaxRange (75.0m)
+	proj, err := sim.FireBroadside(world, ship, float32(math.Pi/2), 150)
+	if err != nil || proj == nil {
+		t.Fatalf("failed to fire broadside: %v", err)
+	}
+
+	dx := proj.TargetX() - ship.X()
+	dz := proj.TargetZ() - ship.Z()
+	dist := float32(math.Sqrt(float64(dx*dx + dz*dz)))
+
+	if math.Abs(float64(dist-sim.CannonMaxRange)) > 0.01 {
+		t.Fatalf("expected target distance clamped to %f, got %f", sim.CannonMaxRange, dist)
+	}
+	if sim.CannonMaxRange != 75.0 {
+		t.Fatalf("expected CannonMaxRange to be 75.0m, got %f", sim.CannonMaxRange)
+	}
+}
+
 func TestCannon_HitDetectionAndDamage(t *testing.T) {
 	world := sim.NewWorld(2000)
 	attacker := sim.NewShipEntity(world.AllocID(), "Attacker", 100, 100)

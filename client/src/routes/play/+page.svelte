@@ -5,6 +5,7 @@
 	import { SceneManager } from '$lib/game/scene/SceneManager';
 	import { calculateAimFromRay } from '$lib/game/aim';
 	import { checkBroadsideArc } from '$lib/game/aim_arc';
+	import { CANNON_MAX_RANGE, HOOK_MAX_RANGE } from '$lib/game/constants';
 	import { encodeCmdAuth, encodeCmdInput, ShipFlag } from '$lib/network/messages';
 	import { decodeServerMessage } from '$lib/network/decoders';
 
@@ -234,8 +235,12 @@
 			const currentPos = sceneManager?.getSelfPosition() ?? { x: 0, z: 0 };
 
 			const aim = ray
-				? calculateAimFromRay(currentPos, ray, 180)
-				: { aimYaw: selfHeading, aimPitchDist: 100, waterHitPoint: { x: 0, z: 0 } };
+				? calculateAimFromRay(
+						currentPos,
+						ray,
+						activeTool === 'hook' ? HOOK_MAX_RANGE : CANNON_MAX_RANGE
+					)
+				: { aimYaw: selfHeading, aimPitchDist: 50, waterHitPoint: { x: 0, z: 0 } };
 
 			cannonCooldownMs = Math.max(0, cannonCooldownMs - 50);
 			hookCooldownMs = Math.max(0, hookCooldownMs - 50);
@@ -392,7 +397,11 @@
 
 			const ray = sceneManager.getCameraRay(mouseNormalized.x, mouseNormalized.y);
 			const currentPos = sceneManager.getSelfPosition();
-			const aim = calculateAimFromRay(currentPos, ray, 180);
+			const aim = calculateAimFromRay(
+				currentPos,
+				ray,
+				activeTool === 'hook' ? HOOK_MAX_RANGE : CANNON_MAX_RANGE
+			);
 			const arc = checkBroadsideArc(selfHeading, aim.aimYaw);
 
 			let isCrateLocked = false;
@@ -454,7 +463,7 @@
 		const currentPos = sceneManager?.getSelfPosition() ?? { x: 0, z: 0 };
 		if (!ray) return;
 
-		const aim = calculateAimFromRay(currentPos, ray, 180);
+		const aim = calculateAimFromRay(currentPos, ray, CANNON_MAX_RANGE);
 		const arc = checkBroadsideArc(selfHeading, aim.aimYaw);
 
 		if (arc.valid) {
@@ -480,7 +489,7 @@
 		const ray = sceneManager?.getCameraRay(mouseNormalized.x, mouseNormalized.y);
 		const currentPos = sceneManager?.getSelfPosition() ?? { x: 0, z: 0 };
 		if (ray && sceneManager) {
-			const aim = calculateAimFromRay(currentPos, ray, 180);
+			const aim = calculateAimFromRay(currentPos, ray, HOOK_MAX_RANGE);
 			let hitCrate: { x: number; z: number } | null = null;
 			for (const cr of entityStore.getCrates().values()) {
 				const cdx = cr.x - currentPos.x;

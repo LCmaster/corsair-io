@@ -31,6 +31,9 @@ describe('Water-Plane Aim Calculation', () => {
 
 		const aim = calculateAimFromRay(shipPos, ray, 180);
 		expect(aim.aimPitchDist).toBe(180); // clamped to 180
+
+		const aim75 = calculateAimFromRay(shipPos, ray, 75);
+		expect(aim75.aimPitchDist).toBe(75); // clamped to 75
 	});
 
 	it('handles skyward ray gracefully without NaN or Inf', () => {

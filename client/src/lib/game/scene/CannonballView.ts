@@ -40,12 +40,12 @@ export class CannonballView {
 		if (customDist !== undefined && customDist > 0) {
 			this.totalDistance = customDist;
 		} else {
-			this.totalDistance = Math.max(30, Math.min(150, this.speed * 1.5));
+			this.totalDistance = Math.max(15, Math.min(75, this.speed * 1.5));
 		}
 		this.targetWorldX = startX + (vx / this.speed) * this.totalDistance;
 		this.targetWorldZ = startZ + (vz / this.speed) * this.totalDistance;
-		// Distance-scaled parabolic arc: 4m on close shots up to 20m on long lobs
-		this.peakHeight = Math.max(4.0, Math.min(20.0, this.totalDistance * 0.15));
+		// Distance-scaled parabolic arc: 3m on close shots up to 12m on long lobs
+		this.peakHeight = Math.max(3.0, Math.min(12.0, this.totalDistance * 0.16));
 
 		// 1. Stylized Wind Waker Matte Charcoal Cast-Iron Sphere (Chunky 0.85m radius)
 		const sphereGeo = new THREE.SphereGeometry(0.85, 14, 12);

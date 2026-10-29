@@ -11,7 +11,9 @@ const (
 	SidePort      uint8 = 1
 	SideStarboard uint8 = 2
 
-	CannonMaxRange          float32 = 150.0
+	// CannonMaxRange is the maximum broadside firing distance (units/meters).
+	// Halved from 150m to 75m for tighter, high-intensity naval combat engagements.
+	CannonMaxRange          float32 = 75.0
 	CannonSpeed             float32 = 60.0
 	CannonReloadCooldownSec float32 = 2.0
 	CannonBaseDamage        uint16  = 10

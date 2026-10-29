@@ -68,7 +68,7 @@ To solve forward visibility obstruction when looking ahead from behind the stern
 - **Ship Cannons Visual Sugar:** Hull-mounted cannons are cosmetic visual sugar; upon firing, the nearest barrel emits a muzzle flash sprite while the projectile launches along the aim vector.
 
 ### 3.2 Ballistic Simulation, Damage & Hit Registration
-- Cannonballs travel with distance-scaled parabolic vertical ballistics (peak $\approx 4\,\text{m}$ on close shots, up to $\approx 20\,\text{m}$ at $150\,\text{m}$ max range).
+- **Base Range & Trajectory:** Cannonballs have an authoritative base maximum range of **$75\,\text{m}$** (halved from $150\,\text{m}$ for tighter, tactical naval dogfighting). Trajectories follow distance-scaled parabolic vertical ballistics (peak $\approx 3\,\text{m}$ on close shots, up to $\approx 12\,\text{m}$ at $75\,\text{m}$ max range).
 - Visual asset is a matte charcoal-black cast-iron sphere with a stylized white specular highlight dot (Wind Waker style) and subtle white tracer ribbon.
 - **Base Damage:** Each confirmed hit deducts **$10\,\text{HP}$ base damage** (can increase with ship cannon upgrades). A standard $100\,\text{HP}$ Sloop takes 10 base hits to sink.
 - Ships sink immediately upon reaching $0\,\text{HP}$.
