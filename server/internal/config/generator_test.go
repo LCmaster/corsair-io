@@ -101,3 +101,33 @@ func TestGeneratedTerrainAvoidsSpawnZone(t *testing.T) {
 		}
 	}
 }
+
+func TestVoronoiArchipelagoDistribution(t *testing.T) {
+	for seed := int64(0); seed < 1000; seed++ {
+		s := config.Generate(seed)
+
+		// Assert island count is predetermined 6 to 7
+		if len(s.Islands) < 6 || len(s.Islands) > 7 {
+			t.Fatalf("seed %d: expected 6 to 7 islands, got %d", seed, len(s.Islands))
+		}
+
+		// Assert strictly unique island names
+		nameMap := make(map[string]bool)
+		for _, isle := range s.Islands {
+			if nameMap[isle.Name] {
+				t.Fatalf("seed %d: duplicate island name %q", seed, isle.Name)
+			}
+			nameMap[isle.Name] = true
+		}
+
+		// Assert sandbars strictly on straits with deep water margin
+		for _, sb := range s.Sandbars {
+			for _, isle := range s.Islands {
+				d := float32(math.Hypot(float64(sb.X-isle.X), float64(sb.Z-isle.Z)))
+				if d < isle.DockRadius+sb.Radius {
+					t.Fatalf("seed %d: sandbar %d overlaps island %q safe harbor ring", seed, sb.Id, isle.Name)
+				}
+			}
+		}
+	}
+}

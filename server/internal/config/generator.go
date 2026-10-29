@@ -14,6 +14,18 @@ var pirateLoreNames = []string{
 	"Smuggler's Bay",
 	"Kraken's Reach",
 	"Isla de Muerta",
+	"Cutlass Cay",
+	"Blackbeard's Atoll",
+	"Siren's Cove",
+	"Marauder's Rock",
+	"Gallows Point",
+	"Fortune Island",
+	"Corsair's Haven",
+	"Pelican Island",
+	"Devil's Anvil",
+	"Shark Tooth Reef",
+	"Castaway Cay",
+	"Skeleton Bay",
 }
 
 // Players spawn at x in [400,1600), z in [400,1480) (see sim.SessionManager).

@@ -110,10 +110,12 @@ To solve forward visibility obstruction when looking ahead from behind the stern
 - **Post-Spawn Damage Immunity:** Freshly spawned vessels receive $5.0\,\text{seconds}$ of absolute damage immunity (`spawnProtected`), ensuring ample time to orient sails and adjust headings.
 
 ### 4.2 Voronoi Archipelago Partitioning & Strategic Chokepoints
-- **7 to 9 Organic Territorial Sectors:** Archipelago generation partitions the ocean using discrete Lloyd's relaxation over $N \in [7, 9]$ Voronoi seeds. Seeds maintain $\ge 1800\,\text{m}$ base separation across $[600\,\text{m}, 7400\,\text{m}]$.
-- **South-West Starter Waters Nursery:** The South-West quadrant ($[0, 2250\,\text{m}] \times [0, 2150\,\text{m}]$) is preserved as an open-sea expanse free of major landmasses, providing low-hazard sailing room for newly spawned captains.
-- **Centroid Jitter:** Islands are placed within relaxed Voronoi sector centroids with organic polar jitter ($[-180\,\text{m}, +180\,\text{m}]$) and pairwise clearance ($d \ge R_{\text{dock}, A} + R_{\text{dock}, B} + 220\,\text{m}$), preventing unnatural grid-like alignments.
-- **Border Hazard Sandbars (3 to 6 Shoals):** Shallow sandbars ($R \in [100\,\text{m}, 140\,\text{m}]$) are generated along the bisector midpoints between adjacent Voronoi sectors, forming natural naval chokepoints and scenic shallows along active trading corridors while guaranteeing navigable deep-water passes ($> 300\,\text{m}$ clearance from island docking rings).
+- **14 to 16 Voronoi Sectors with Empty Ocean Cells:** The $8000\,\text{m} \times 8000\,\text{m}$ world ocean is partitioned into 14 to 16 regional Voronoi sectors using 1 gentle pass of damped Lloyd's relaxation ($50\%$ seed, $50\%$ centroid), preventing artificial hexagonal grid formation.
+- **Predetermined Island Allocation (6 to 7 Islands):** Only a predetermined subset of 6 to 7 sectors are selected to host port islands. The remaining 7 to 10 sectors remain **Empty Open-Sea Cells**, generating realistic expanses of open ocean and varied archipelago clusters.
+- **Organic Intra-Cell Placement (Eliminating Centroid Pinning):** Islands are not pinned to sector centers; each island is placed with up to $280\,\text{m}$ of organic displacement from the sector center, obeying pairwise safe trade clearance ($d \ge R_{\text{dock}, A} + R_{\text{dock}, B} + 220\,\text{m}$) and world margin boundaries.
+- **South-West Starter Waters Nursery:** The South-West quadrant ($[0, 2250\,\text{m}] \times [0, 2150\,\text{m}]$) is preserved as an open-sea expanse free of major landmasses, providing calm sailing room for newly spawned vessels.
+- **Unique Pirate Lore Names:** An expanded pool of 20 nautical pirate names is shuffled without replacement, guaranteeing zero duplicate port names in any game session.
+- **Sandbars Strictly on Straits / Chokepoints (3 to 5 Shoals):** Shallow sandbars ($R \in [100\,\text{m}, 135\,\text{m}]$) are placed strictly along straits and navigable chokepoints between neighboring islands ($d \in [1200\,\text{m}, 3400\,\text{m}]$) with lateral channel offsets. Empty ocean cells remain 100% pure deep water without obstacle clutter.
 
 ### 4.3 Fog of War & Spatial Partitioning (AOI)
 - Server implements Area-of-Interest (AOI) spatial hashing with an authoritative detection radius:
