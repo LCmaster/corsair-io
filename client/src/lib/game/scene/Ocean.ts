@@ -1,8 +1,15 @@
 import * as THREE from 'three';
+import { worldToScene } from './coords';
 
 export interface WaveSample {
 	y: number;
 	normal: THREE.Vector3;
+}
+
+export interface TerrainItem {
+	x: number;
+	z: number;
+	radius: number;
 }
 
 // Wave parameters (visual only, synced between CPU ship bobbing and GPU shader)
@@ -46,9 +53,11 @@ export function sampleWaveHeight(x: number, z: number, time: number): WaveSample
 	return { y, normal };
 }
 
+const MAX_TERRAIN = 16;
+
 export class Ocean {
 	public readonly mesh: THREE.Mesh;
-	private readonly material: THREE.ShaderMaterial;
+	public readonly material: THREE.ShaderMaterial;
 	private readonly size: number;
 	private readonly segments: number;
 
@@ -59,12 +68,21 @@ export class Ocean {
 		const geometry = new THREE.PlaneGeometry(size, size, segments, segments);
 		geometry.rotateX(-Math.PI / 2);
 
+		const terrainVectors: THREE.Vector4[] = [];
+		for (let i = 0; i < MAX_TERRAIN; i++) {
+			terrainVectors.push(new THREE.Vector4(0, 0, 0, 0));
+		}
+
 		this.material = new THREE.ShaderMaterial({
 			uniforms: {
 				uTime: { value: 0 },
-				uDeepColor: { value: new THREE.Color(0x061e38) },
-				uShallowColor: { value: new THREE.Color(0x136b8a) },
-				uFoamColor: { value: new THREE.Color(0x8ee3ff) },
+				uDeepColor: { value: new THREE.Color(0x09315c) }, // Deep Caribbean azure
+				uShallowColor: { value: new THREE.Color(0x21b5cf) }, // Crystal turquoise shallows
+				uBeachColor: { value: new THREE.Color(0x76e2ee) }, // Pale aqua-cyan near sand
+				uFoamColor: { value: new THREE.Color(0xf6fcff) }, // Crisp white frothy surf
+				uCausticColor: { value: new THREE.Color(0xa5f3fc) }, // Sunlight caustics
+				uTerrainCount: { value: 0 },
+				uTerrainPosRadius: { value: terrainVectors },
 				uFogColor: { value: new THREE.Color(0x87ceeb) },
 				uFogDensity: { value: 0.00085 }
 			},
@@ -74,10 +92,9 @@ export class Ocean {
 				varying float vElevation;
 
 				void main() {
-					// Transform vertex into world space first
 					vec4 worldPosition = modelMatrix * vec4(position, 1.0);
 					
-					// Gerstner wave displacement based on world coordinates (stays fixed in world space)
+					// Gerstner wave displacement based on world coordinates
 					float k1 = 6.2831853 / 35.0;
 					float phase1 = k1 * (0.8 * worldPosition.x + 0.6 * worldPosition.z) + 1.2 * uTime;
 					float h1 = 1.2 * sin(phase1);
@@ -94,37 +111,94 @@ export class Ocean {
 				}
 			`,
 			fragmentShader: `
+				uniform float uTime;
 				uniform vec3 uDeepColor;
 				uniform vec3 uShallowColor;
+				uniform vec3 uBeachColor;
 				uniform vec3 uFoamColor;
+				uniform vec3 uCausticColor;
+				uniform int uTerrainCount;
+				uniform vec4 uTerrainPosRadius[${MAX_TERRAIN}];
 				uniform vec3 uFogColor;
 				uniform float uFogDensity;
+
 				varying vec3 vWorldPos;
 				varying float vElevation;
 
 				void main() {
-					float mixFactor = clamp((vElevation + 1.5) / 3.0, 0.0, 1.0);
-					vec3 waterColor = mix(uDeepColor, uShallowColor, mixFactor);
-
-					// Foam crest highlights
-					if (vElevation > 1.3) {
-						float foam = smoothstep(1.3, 1.8, vElevation);
-						waterColor = mix(waterColor, uFoamColor, foam * 0.7);
+					// 1. Calculate minimum distance to nearest island or sandbar shoreline
+					float minShoreDist = 9999.0;
+					for (int i = 0; i < ${MAX_TERRAIN}; i++) {
+						if (i >= uTerrainCount) break;
+						vec4 t = uTerrainPosRadius[i];
+						float distToCenter = length(vWorldPos.xz - t.xy);
+						float distToShore = distToCenter - t.w;
+						minShoreDist = min(minShoreDist, distToShore);
 					}
 
-					// Atmospheric horizon fog blending (seamlessly fades ocean into sky)
+					// 2. Base tropical color gradient based on distance to shoreline
+					vec3 waterColor = uDeepColor;
+					if (minShoreDist < 350.0) {
+						if (minShoreDist < 60.0) {
+							float t = clamp((minShoreDist + 10.0) / 70.0, 0.0, 1.0);
+							waterColor = mix(uBeachColor, uShallowColor, t);
+						} else {
+							float t = clamp((minShoreDist - 60.0) / 290.0, 0.0, 1.0);
+							waterColor = mix(uShallowColor, uDeepColor, t);
+						}
+					}
+
+					// 3. Modulate slightly with wave elevation for surface light play
+					float waveMix = clamp((vElevation + 1.5) / 3.0, 0.0, 1.0);
+					waterColor = mix(waterColor * 0.92, waterColor * 1.08, waveMix);
+
+					// 4. Animated seabed caustics in shallow waters
+					if (minShoreDist < 260.0) {
+						float causticStrength = 1.0 - clamp(minShoreDist / 260.0, 0.0, 1.0);
+						float c1 = sin(vWorldPos.x * 0.22 + uTime * 1.6);
+						float c2 = cos(vWorldPos.z * 0.22 - uTime * 1.4);
+						float causticPattern = pow(clamp(c1 * c2 * 0.5 + 0.5, 0.0, 1.0), 2.5);
+						waterColor = mix(waterColor, uCausticColor, causticPattern * causticStrength * 0.45);
+					}
+
+					// 5. Shoreline surf foam ring along island/sandbar edges
+					if (minShoreDist < 25.0 && minShoreDist > -15.0) {
+						float shoreNoise = sin(vWorldPos.x * 0.4 + uTime * 2.5) * cos(vWorldPos.z * 0.4 - uTime * 2.0);
+						float foamDist = abs(minShoreDist - (2.0 + shoreNoise * 3.0));
+						float shoreFoam = smoothstep(12.0, 0.0, foamDist);
+						waterColor = mix(waterColor, uFoamColor, shoreFoam * 0.75);
+					}
+
+					// 6. Wave crest foam for whitecaps on swell peaks
+					if (vElevation > 1.35) {
+						float crestFoam = smoothstep(1.35, 1.8, vElevation);
+						waterColor = mix(waterColor, uFoamColor, crestFoam * 0.65);
+					}
+
+					// 7. Horizon atmospheric fog
 					float dist = length(vWorldPos - cameraPosition);
 					float fogFactor = 1.0 - exp(-pow(uFogDensity * dist, 2.0));
 					fogFactor = clamp(fogFactor, 0.0, 1.0);
 
 					vec3 finalColor = mix(waterColor, uFogColor, fogFactor);
-
 					gl_FragColor = vec4(finalColor, 1.0);
 				}
 			`
 		});
 
 		this.mesh = new THREE.Mesh(geometry, this.material);
+	}
+
+	setTerrain(terrains: TerrainItem[]): void {
+		const count = Math.min(terrains.length, MAX_TERRAIN);
+		this.material.uniforms.uTerrainCount.value = count;
+
+		const arr = this.material.uniforms.uTerrainPosRadius.value as THREE.Vector4[];
+		for (let i = 0; i < count; i++) {
+			const item = terrains[i];
+			const scenePos = worldToScene(item.x, item.z);
+			arr[i].set(scenePos.x, scenePos.z, 0, item.radius);
+		}
 	}
 
 	update(time: number, centerX = 0, centerZ = 0): void {

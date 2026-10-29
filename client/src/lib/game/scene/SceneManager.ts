@@ -4,9 +4,12 @@ import { SloopMesh } from './SloopMesh';
 import { BuoyPerimeter } from './BuoyPerimeter';
 import { IslandMesh } from './IslandMesh';
 import { SandbarMesh } from './SandbarMesh';
+import { AimReticle } from './AimReticle';
 import { worldToScene, sceneToWorld } from './coords';
 import type { EntityStore } from '../entity_store';
 import type { Ray3D, Vec2D } from '../aim';
+
+export type CameraMode = 'chase' | 'tactical';
 
 export interface SceneManagerOptions {
 	canvas: HTMLCanvasElement;
@@ -24,6 +27,7 @@ export class SceneManager {
 	private readonly ocean: Ocean;
 	private readonly buoyPerimeter: BuoyPerimeter;
 	private readonly selfShipMesh: SloopMesh;
+	private readonly aimReticle: AimReticle;
 	private readonly remoteShipMeshes = new Map<number, SloopMesh>();
 	private readonly islandMeshes = new Map<number, IslandMesh>();
 	private readonly sandbarMeshes = new Map<number, SandbarMesh>();
@@ -34,9 +38,12 @@ export class SceneManager {
 	private clock = new THREE.Clock();
 	private isDisposed = false;
 
-	// Camera follow parameters
-	private cameraDistance = 45;
-	private cameraHeight = 22;
+	// Camera follow parameters & Dual Mode
+	private cameraMode: CameraMode = 'tactical'; // Reference high tactical view by default
+	private cameraDistance = 90;
+	private cameraHeight = 70;
+	private targetCameraDistance = 90;
+	private targetCameraHeight = 70;
 	private cameraYawOffset = 0; // mouse orbit offset
 
 	// Self ship active control inputs for dynamic visual heeling
@@ -93,11 +100,16 @@ export class SceneManager {
 		});
 		this.scene.add(this.buoyPerimeter.group);
 
-		// 6. Self Sloop
+		// 6. Self Sloop & Wake Ribbon
 		this.selfShipMesh = new SloopMesh(true);
 		this.scene.add(this.selfShipMesh.group);
+		this.scene.add(this.selfShipMesh.wake.mesh);
 
-		// 7. Static Terrain (Islands & Sandbars)
+		// 7. Water-Surface Aim Reticle
+		this.aimReticle = new AimReticle();
+		this.scene.add(this.aimReticle.mesh);
+
+		// 8. Static Terrain (Islands & Sandbars)
 		this.initTerrain();
 
 		this.startRenderLoop();
@@ -130,6 +142,16 @@ export class SceneManager {
 			this.scene.add(mesh.group);
 			this.sandbarMeshes.set(sandbar.id, mesh);
 		}
+
+		// Pass terrain to ocean shader for tropical shallows and caustics
+		const terrainList: { x: number; z: number; radius: number }[] = [];
+		for (const island of this.entityStore.getIslands().values()) {
+			terrainList.push({ x: island.x, z: island.z, radius: island.radius });
+		}
+		for (const sandbar of this.entityStore.getSandbars().values()) {
+			terrainList.push({ x: sandbar.x, z: sandbar.z, radius: sandbar.radius });
+		}
+		this.ocean.setTerrain(terrainList);
 	}
 
 	getCameraRay(normalizedX: number, normalizedY: number): Ray3D {
@@ -177,9 +199,37 @@ export class SceneManager {
 		this.selfThrottle = throttle;
 	}
 
+	toggleCameraMode(): CameraMode {
+		if (this.cameraMode === 'tactical') {
+			this.cameraMode = 'chase';
+			this.targetCameraDistance = 45;
+			this.targetCameraHeight = 22;
+		} else {
+			this.cameraMode = 'tactical';
+			this.targetCameraDistance = 90;
+			this.targetCameraHeight = 70;
+		}
+		return this.cameraMode;
+	}
+
+	getCameraMode(): CameraMode {
+		return this.cameraMode;
+	}
+
 	zoomCamera(delta: number): void {
-		this.cameraDistance = THREE.MathUtils.clamp(this.cameraDistance + delta, 20, 90);
-		this.cameraHeight = this.cameraDistance * 0.5;
+		const minD = this.cameraMode === 'chase' ? 25 : 50;
+		const maxD = this.cameraMode === 'chase' ? 70 : 140;
+		this.targetCameraDistance = THREE.MathUtils.clamp(
+			this.targetCameraDistance + delta,
+			minD,
+			maxD
+		);
+		const ratio = this.cameraMode === 'chase' ? 0.48 : 0.77;
+		this.targetCameraHeight = this.targetCameraDistance * ratio;
+	}
+
+	updateAimReticle(worldX: number, worldZ: number, isValidArc: boolean): void {
+		this.aimReticle.update(worldX, worldZ, isValidArc);
 	}
 
 	private startRenderLoop(): void {
@@ -193,6 +243,15 @@ export class SceneManager {
 
 	private render(): void {
 		const elapsed = this.clock.getElapsedTime();
+		const dt = Math.min(0.05, this.clock.getDelta());
+
+		// Smooth camera mode transition & zoom interpolation
+		this.cameraDistance = THREE.MathUtils.lerp(
+			this.cameraDistance,
+			this.targetCameraDistance,
+			dt * 6.0
+		);
+		this.cameraHeight = THREE.MathUtils.lerp(this.cameraHeight, this.targetCameraHeight, dt * 6.0);
 
 		// 1. Sample interpolated poses for remote ships (~100ms in past)
 		const nowMs = performance.now();
@@ -215,6 +274,8 @@ export class SceneManager {
 				targetZ = selfState.z;
 				targetHeading = selfState.yaw;
 			}
+
+			this.selfShipMesh.billboard.update('You', selfState.health, selfState.maxHealth, 1);
 		}
 
 		const speed = selfState?.speed ?? 0;
@@ -256,9 +317,11 @@ export class SceneManager {
 				if (!mesh) {
 					mesh = new SloopMesh(false);
 					this.scene.add(mesh.group);
+					this.scene.add(mesh.wake.mesh);
 					this.remoteShipMeshes.set(shipPose.id, mesh);
 				}
 				mesh.updatePose(shipPose.x, shipPose.z, shipPose.heading, elapsed);
+				mesh.billboard.update(`Ship #${shipPose.id}`, 200, 200, 1);
 			}
 		}
 
@@ -266,6 +329,7 @@ export class SceneManager {
 		for (const [id, mesh] of this.remoteShipMeshes.entries()) {
 			if (!activeRemoteIds.has(id)) {
 				this.scene.remove(mesh.group);
+				this.scene.remove(mesh.wake.mesh);
 				mesh.dispose();
 				this.remoteShipMeshes.delete(id);
 			}
@@ -293,6 +357,35 @@ export class SceneManager {
 			}
 		}
 
+		// 6. Update Cannonball Projectiles
+		const activeProjs = this.entityStore.getProjectiles();
+		const activeProjIds = new Set<number>();
+		for (const proj of activeProjs.values()) {
+			activeProjIds.add(proj.id);
+			let pMesh = this.projectileMeshes.get(proj.id);
+			if (!pMesh) {
+				const pGeo = new THREE.SphereGeometry(0.55, 8, 8);
+				const pMat = new THREE.MeshStandardMaterial({
+					color: 0x212121,
+					roughness: 0.4,
+					metalness: 0.8
+				});
+				pMesh = new THREE.Mesh(pGeo, pMat);
+				pMesh.castShadow = true;
+				this.scene.add(pMesh);
+				this.projectileMeshes.set(proj.id, pMesh);
+			}
+			const pScene = worldToScene(proj.x, proj.z);
+			pMesh.position.set(pScene.x, 3.5, pScene.z);
+		}
+		for (const [id, pMesh] of this.projectileMeshes.entries()) {
+			if (!activeProjIds.has(id)) {
+				this.scene.remove(pMesh);
+				pMesh.geometry.dispose();
+				this.projectileMeshes.delete(id);
+			}
+		}
+
 		this.renderer.render(this.scene, this.camera);
 	}
 
@@ -301,8 +394,10 @@ export class SceneManager {
 		if (this.animFrameId !== null) {
 			cancelAnimationFrame(this.animFrameId);
 		}
+		this.aimReticle.dispose();
 		this.ocean.dispose();
 		this.buoyPerimeter.dispose();
+		this.scene.remove(this.selfShipMesh.wake.mesh);
 		this.selfShipMesh.dispose();
 		for (const mesh of this.islandMeshes.values()) {
 			mesh.dispose();
@@ -313,9 +408,14 @@ export class SceneManager {
 		}
 		this.sandbarMeshes.clear();
 		for (const mesh of this.remoteShipMeshes.values()) {
+			this.scene.remove(mesh.wake.mesh);
 			mesh.dispose();
 		}
 		this.remoteShipMeshes.clear();
+		for (const pMesh of this.projectileMeshes.values()) {
+			pMesh.geometry.dispose();
+		}
+		this.projectileMeshes.clear();
 		this.renderer.dispose();
 	}
 }

@@ -218,6 +218,11 @@
 			return;
 		}
 
+		if (e.code === 'KeyC') {
+			sceneManager?.toggleCameraMode();
+			return;
+		}
+
 		inputController.handleKeyDown(e.code);
 
 		if (e.code === 'Space') {
@@ -237,6 +242,15 @@
 		const rect = canvas.getBoundingClientRect();
 		mouseNormalized.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
 		mouseNormalized.y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+
+		// Live water aim reticle update
+		if (sceneManager) {
+			const ray = sceneManager.getCameraRay(mouseNormalized.x, mouseNormalized.y);
+			const currentPos = sceneManager.getSelfPosition();
+			const aim = calculateAimFromRay(currentPos, ray, 180);
+			const arc = checkBroadsideArc(selfHeading, aim.aimYaw);
+			sceneManager.updateAimReticle(aim.waterHitPoint.x, aim.waterHitPoint.z, arc.valid);
+		}
 	}
 
 	function onBlur() {

@@ -1,14 +1,21 @@
 import * as THREE from 'three';
 import { sampleWaveHeight } from './Ocean';
 import { worldToScene, headingToSceneYaw } from './coords';
+import { WakeRibbon } from './WakeRibbon';
+import { ShipBillboard } from './ShipBillboard';
 
 export class SloopMesh {
 	public readonly group: THREE.Group;
+	public readonly wake: WakeRibbon;
+	public readonly billboard: ShipBillboard;
 	private readonly hull: THREE.Mesh;
 	private readonly sail: THREE.Mesh;
 
 	constructor(isSelf = false) {
 		this.group = new THREE.Group();
+		this.wake = new WakeRibbon();
+		this.billboard = new ShipBillboard();
+		this.group.add(this.billboard.sprite);
 
 		// Hull geometry: tapered ship hull (width 6, height 3, length 16)
 		const hullGeo = new THREE.BoxGeometry(6, 3, 16);
@@ -93,9 +100,14 @@ export class SloopMesh {
 
 		this.group.rotateX(wavePitch + pitchSquat);
 		this.group.rotateZ(waveRoll + rollHeel);
+
+		// Update dynamic foaming wake ribbon
+		this.wake.update(worldX, worldZ, heading, speed, waveTime);
 	}
 
 	dispose(): void {
+		this.billboard.dispose();
+		this.wake.dispose();
 		this.group.traverse((obj) => {
 			if (obj instanceof THREE.Mesh) {
 				obj.geometry.dispose();

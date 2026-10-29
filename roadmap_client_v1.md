@@ -94,23 +94,24 @@ Rules:
 
 ### C1.4 Three.js scene
 - [x] `SceneManager`: renderer, resize, render loop decoupled from network ticks, quality settings.
-- [x] Ocean: shader plane following the camera with Gerstner-style vertex displacement (visual only), foam, fog, sky.
-- [x] Sloop mesh (procedural low-poly), wake trail, sails; ships sample the *visual* wave function at their 2D position for bob, pitch and roll.
+- [x] Ocean: tropical depth shader blending crystal turquoise shallows with animated caustics into deep azure, shoreline surf foam, and horizon fog.
+- [x] Sloop mesh (procedural low-poly), dynamic curving wake ribbon mesh, sails; ships sample the *visual* wave function at their 2D position for bob, pitch and roll.
 - [x] Dynamic 3D hull heeling (outward roll on turns based on speed and rudder) and acceleration squat pitch.
-- [x] Island, sandbar visuals (turquoise shallows), docking radius ring when near.
-- [x] Orbit camera with smoothing and collision-free zoom limits.
+- [x] Island, sandbar visuals (tropical mounds, palm trees, docking radius ring, shoal reefs).
+- [x] Dual camera mode (`C` key toggle between immersive Chase View and high Tactical Aerial View) with smooth orbit and zoom.
 - [x] Object pooling for projectiles and VFX.
 
 ### C1.5 Weapons presentation
 - [x] Broadside cone overlay (±50°) on the manned side, red/green validity; bow/stern blind spots visible.
-- [x] Landing-reticle on the water; pitch changes distance, clamped to range.
+- [x] Water-surface landing reticle dynamically color-coded by broadside sector validity (cyan / red).
 - [x] Cannon muzzle flash and smoke, projectile mesh, splash on landing.
 - [x] Hook mode: range ring, aim line, reticle; rope renderer for the reel (0.5 s), crate attached and removed on `crateCollected`.
 - [x] Reload and hook cooldown indicators.
 
 ### C1.6 HUD
 - [x] Speed, heading, throttle, rudder; reload bar; hook cooldown; tool indicator.
-- [ ] Minimap: north-up local radar (self, in-range ships/crates, islands, sandbars, border) plus `M` full-world chart (see docs/minimap_plan.md); connection and ping display.
+- [x] Overhead 3D ship billboards (Captain Name, level badge, dynamic health integrity bar).
+- [x] Minimap: north-up local radar (self, in-range ships/crates, islands, sandbars, border) plus `M` full-world chart (see docs/minimap_plan.md); connection and ping display.
 - [x] Controls hint overlay for the first session.
 
 ### C1.7 Tests

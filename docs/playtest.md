@@ -96,6 +96,29 @@ Open two browser windows side-by-side (e.g. Chrome and Firefox, or Chrome regula
 
 ---
 
+### Step 2.6: Visual Atmosphere & Tactical Perspective
+- [ ] **Tropical Ocean Depth & Shorelines:**
+  - In open water: observe deep royal azure ocean water with atmospheric fog fading smoothly into the horizon.
+  - Approach an island or sandbar: observe the water seamlessly blend from deep ocean into bright, sunlit crystal turquoise shallows, revealing animated seabed caustics.
+  - Near the shoreline: observe the animated frothy white surf foam ring contouring the island edge.
+- [ ] **Dynamic Curving Wake Ribbon:**
+  - Accelerate the vessel with `W`: observe crisp foaming white wake trails trailing from the stern.
+  - Execute a sharp turn with `A` or `D`: verify wake ribbon curves smoothly along the historical trajectory of the vessel.
+  - Stop the vessel: observe wake trails naturally expand, fade, and dissipate over $3.5\text{ seconds}$.
+- [ ] **Dual Camera Mode (`C` Key):**
+  - Press `C`: verify camera smoothly transitions between **Tactical Aerial View** ($D=90, H=70$, steep $\sim 50^\circ$ pitch for wide tactical overview) and **Chase View** ($D=45, H=22$, close behind-the-mast sailing).
+  - Use mouse scroll wheel: verify smooth zoom adjustment in both camera modes.
+  - Drag right mouse button: verify smooth camera orbit around vessel yaw.
+- [ ] **Water-Surface Aim Reticle:**
+  - Move cursor across water: observe glowing concentric targeting rings sitting on the water surface at cursor impact point.
+  - When cursor is inside Port or Starboard broadside sector: reticle glows bright cyan.
+  - When cursor moves into Bow or Stern deadzone: reticle turns warning red.
+- [ ] **Floating 3D Ship Nameplates & Health Bars:**
+  - Observe overhead billboard floating above vessel mast.
+  - Verify Captain Name, vessel rating, and live health bar with dynamic green-to-red gradient fill based on hull integrity.
+
+---
+
 ### Step 3: Broadside Aiming & Cannons
 - [ ] **Aim Raycaster & Broadside Cones:** Move mouse pointer across the water.
   - [ ] Port/Starboard beams: Green cone overlays highlight active broadside firing sectors ($\pm 50^\circ$ around $90^\circ$ beam).
