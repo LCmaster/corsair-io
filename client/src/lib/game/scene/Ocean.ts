@@ -126,9 +126,9 @@ export class Ocean {
 			transparent: true,
 			uniforms: {
 				uTime: { value: 0 },
-				uDeepColor: { value: new THREE.Color(0x13658d) }, // Vibrant Caribbean azure
-				uShallowColor: { value: new THREE.Color(0x1ec3d4) }, // Crystal turquoise shallows
-				uBeachColor: { value: new THREE.Color(0x62efe3) }, // Pale aqua-cyan near sandbars
+				uDeepColor: { value: new THREE.Color(0x0b3d59) }, // Rich dark-blue / dark-turquoise (deep sea)
+				uShallowColor: { value: new THREE.Color(0x2eb8d5) }, // Light Caribbean blue shallows
+				uBeachColor: { value: new THREE.Color(0x9ee8f8) }, // Near-transparent light-blue near shores/sandbars
 				uFoamColor: { value: new THREE.Color(0xf6fcff) }, // Crisp white surf froth
 				uCausticColor: { value: new THREE.Color(0xbaf7fc) }, // Sunlight caustics
 				uSunDir: { value: new THREE.Vector3(0.6, 0.7, 0.4).normalize() },
@@ -217,24 +217,24 @@ export class Ocean {
 
 					// 2. Optical depth absorption & shallow transparency (exposing corals & sandbars)
 					vec3 waterColor = uDeepColor;
-					float alpha = 0.96; // Deep sea is rich and opaque
+					float alpha = 0.95; // Deep sea is rich dark-blue/dark-turquoise
 
 					if (minShoreDist < 350.0) {
 						if (minShoreDist < 60.0) {
 							float t = clamp((minShoreDist + 15.0) / 75.0, 0.0, 1.0);
 							waterColor = mix(uBeachColor, uShallowColor, t);
-							// Crystal clear shallows revealing seabed caustics & reefs
-							alpha = mix(0.58, 0.78, t);
+							// Near-transparent light-blue in shallows revealing seabed caustics, sandbanks & reefs
+							alpha = mix(0.24, 0.55, t);
 						} else {
 							float t = clamp((minShoreDist - 60.0) / 290.0, 0.0, 1.0);
 							waterColor = mix(uShallowColor, uDeepColor, t);
-							alpha = mix(0.78, 0.96, t);
+							alpha = mix(0.55, 0.95, t);
 						}
 					}
 
 					// 3. Modulate slightly with wave elevation for surface light play
 					float waveMix = clamp((vElevation + 0.85) / 1.7, 0.0, 1.0);
-					waterColor = mix(waterColor * 0.94, waterColor * 1.08, waveMix);
+					waterColor = mix(waterColor * 0.93, waterColor * 1.07, waveMix);
 
 					// 4. Non-orthogonal directional micro-ripples to eliminate grid lattices
 					vec2 d1 = vec2(0.53, 0.85);   // ~58 deg
@@ -253,10 +253,10 @@ export class Ocean {
 
 					vec3 perturbedNormal = normalize(vNormal + vec3(rippleGrad.x, 0.0, rippleGrad.y));
 
-					// 5. Hemisphere ambient skylight (gives water vibrant tropical body from all angles)
+					// 5. Hemisphere ambient skylight (gives water rich dark-turquoise body from all angles)
 					float skyHemisphere = clamp(perturbedNormal.y * 0.5 + 0.5, 0.0, 1.0);
-					vec3 ambientSky = mix(waterColor * 0.85, vec3(0.20, 0.72, 0.92), skyHemisphere * 0.35);
-					waterColor = mix(waterColor, ambientSky, 0.50);
+					vec3 ambientSky = mix(waterColor * 0.88, vec3(0.10, 0.48, 0.68), skyHemisphere * 0.35);
+					waterColor = mix(waterColor, ambientSky, 0.40);
 
 					vec3 viewDir = normalize(cameraPosition - vWorldPos);
 
