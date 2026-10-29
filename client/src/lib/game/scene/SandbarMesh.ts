@@ -26,7 +26,6 @@ export class SandbarMesh {
 		const segmentsR = 16;
 		const segmentsTheta = 48;
 		const vertices: number[] = [];
-		const normals: number[] = [];
 		const indices: number[] = [];
 
 		// Generate organic deformed radial grid
@@ -46,7 +45,6 @@ export class SandbarMesh {
 				const y = -0.55 - Math.pow(normR, 1.8) * 2.25;
 
 				vertices.push(x, y, z);
-				normals.push(0, 1, 0);
 			}
 		}
 
@@ -57,8 +55,14 @@ export class SandbarMesh {
 				const c = (i + 1) * (segmentsTheta + 1) + (j + 1);
 				const d = i * (segmentsTheta + 1) + (j + 1);
 
-				indices.push(a, b, d);
-				indices.push(b, c, d);
+				if (i === 0) {
+					// Apex center cap (single CCW triangle)
+					indices.push(a, c, b);
+				} else {
+					// CCW winding order for upward-facing front normals
+					indices.push(a, d, b);
+					indices.push(d, c, b);
+				}
 			}
 		}
 

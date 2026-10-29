@@ -102,4 +102,71 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 
 		island.dispose();
 	});
+
+	it('computes upward-facing front normals (+Y > 0) for island and sandbar meshes', () => {
+		const island = new IslandMesh({
+			id: 1,
+			name: 'Tortuga',
+			x: 1000,
+			z: 1000,
+			radius: 200,
+			dockRadius: 280
+		});
+
+		let terrainMesh: THREE.Mesh | undefined;
+		island.group.traverse((child) => {
+			if (child instanceof THREE.Mesh && child.geometry.attributes.color) {
+				terrainMesh = child;
+			}
+		});
+
+		expect(terrainMesh).toBeDefined();
+		const normalAttr = terrainMesh!.geometry.attributes.normal;
+		expect(normalAttr).toBeDefined();
+
+		// Check the summit vertex (first ring vertex) and average Y normal across the island
+		let upwardNormalCount = 0;
+		const vertexCount = normalAttr.count;
+		for (let i = 0; i < vertexCount; i++) {
+			const ny = normalAttr.getY(i);
+			if (ny > 0) {
+				upwardNormalCount++;
+			}
+		}
+
+		// Terrain slopes gently downward from peak to sea, so almost all vertex normals (>95%) must point upward (+Y > 0)
+		expect(upwardNormalCount / vertexCount).toBeGreaterThan(0.95);
+
+		// Peak vertex normal should point almost directly straight up (+Y >= 0.8)
+		const peakNy = normalAttr.getY(0);
+		expect(peakNy).toBeGreaterThan(0.8);
+
+		island.dispose();
+
+		// Check Sandbar shoal mesh
+		const sandbar = new SandbarMesh({
+			id: 2,
+			x: 500,
+			z: 500,
+			radius: 100
+		});
+
+		let shoalMesh: THREE.Mesh | undefined;
+		sandbar.group.traverse((child) => {
+			if (child instanceof THREE.Mesh && !child.geometry.attributes.color && child.geometry.index) {
+				shoalMesh = child;
+			}
+		});
+
+		expect(shoalMesh).toBeDefined();
+		const shoalNormals = shoalMesh!.geometry.attributes.normal;
+		const shoalVertexCount = shoalNormals.count;
+		let shoalUpwardCount = 0;
+		for (let i = 0; i < shoalVertexCount; i++) {
+			if (shoalNormals.getY(i) > 0) shoalUpwardCount++;
+		}
+		expect(shoalUpwardCount / shoalVertexCount).toBeGreaterThan(0.95);
+
+		sandbar.dispose();
+	});
 });

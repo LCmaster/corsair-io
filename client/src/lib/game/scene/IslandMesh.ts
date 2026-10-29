@@ -114,8 +114,15 @@ export class IslandMesh {
 				const c = (i + 1) * (sectors + 1) + (j + 1);
 				const d = i * (sectors + 1) + (j + 1);
 
-				indices.push(a, b, d);
-				indices.push(b, c, d);
+				if (i === 0) {
+					// At the apex peak (i=0), a and d share the origin pole.
+					// A single CCW triangle (a, c, b) forms the summit cone cap without degenerate triangles.
+					indices.push(a, c, b);
+				} else {
+					// CCW winding order for upward-facing front normals
+					indices.push(a, d, b);
+					indices.push(d, c, b);
+				}
 			}
 		}
 
