@@ -51,6 +51,10 @@ func NewManager(cfg ManagerConfig) *Manager {
 		cfg.MaxPerIP = 10
 	}
 
+	if cfg.SessionConfig != nil && cfg.SimManager != nil && len(cfg.SessionConfig.Islands) > 0 {
+		cfg.SimManager.World().SetIslands(cfg.SessionConfig.Islands)
+	}
+
 	return &Manager{
 		tokenSecret:   cfg.TokenSecret,
 		sessionConfig: cfg.SessionConfig,
@@ -154,6 +158,13 @@ func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
 				ship.SetRudder(input.Rudder)
 				if input.Flags&0x01 != 0 || input.Flags&0x02 != 0 {
 					_, _ = sim.FireBroadside(m.simManager.World(), ship, input.AimYaw, input.AimPitchDist)
+				}
+				if input.Flags&protocol.InputFlagToggleDock != 0 {
+					_, _ = sim.ToggleDock(m.simManager.World(), ship)
+				} else if ship.IsDocked() && input.Throttle > 0 {
+					// Hoisting sails while moored automatically casts off / undocks
+					ship.SetDocked(false, 0)
+					ship.SetThrottle(input.Throttle)
 				}
 				if input.Flags&0x04 != 0 {
 					hooked := false

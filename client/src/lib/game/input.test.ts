@@ -153,4 +153,25 @@ describe('InputController', () => {
 		const cmd3 = controller.sampleCommand({ aimYaw: 1.2, aimPitchDist: 50 });
 		expect(cmd3.flags & InputFlag.ThrowHook).toBe(InputFlag.ThrowHook);
 	});
+
+	it('triggers and samples ToggleDock flag via KeyE and requestToggleDock() as one-shot', () => {
+		const controller = new InputController();
+
+		// Press KeyE
+		controller.handleKeyDown('KeyE');
+		const cmd1 = controller.sampleCommand({ aimYaw: 0, aimPitchDist: 100 });
+		expect(cmd1.flags & InputFlag.ToggleDock).toBe(InputFlag.ToggleDock);
+
+		// Next sample has cleared the one-shot flag
+		const cmd2 = controller.sampleCommand({ aimYaw: 0, aimPitchDist: 100 });
+		expect(cmd2.flags & InputFlag.ToggleDock).toBe(0);
+
+		// Method call (e.g. from UI button click or mobile touch)
+		controller.requestToggleDock();
+		const cmd3 = controller.sampleCommand({ aimYaw: 0, aimPitchDist: 100 });
+		expect(cmd3.flags & InputFlag.ToggleDock).toBe(InputFlag.ToggleDock);
+
+		const cmd4 = controller.sampleCommand({ aimYaw: 0, aimPitchDist: 100 });
+		expect(cmd4.flags & InputFlag.ToggleDock).toBe(0);
+	});
 });

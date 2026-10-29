@@ -108,6 +108,16 @@ To solve forward visibility obstruction when looking ahead from behind the stern
 - Island shorelines, emergent rocks, and sandbars have circular / composite boundary colliders.
 - Ships colliding with terrain experience elastic repulsion and speed reduction to prevent clipping through landmasses.
 
+### 4.4 Safe Harbor & Docking System
+- **Docking Perimeter:** Every port island defines an authoritative safe harbor perimeter (`dockRadius`). Entering this zone surfaces the interactive docking prompt.
+- **10-Second Last-Hit Rule:** A vessel cannot dock if it has dealt or received combat damage within the last $10\,\text{seconds}$ (`combatLockoutSec > 0`). In-combat ships attempting to dock receive a prominent warning indicator.
+- **Moored State & Protection:**
+  - Toggling dock (`KeyE` or clicking the HUD prompt) moors the vessel to the port.
+  - While docked, throttle, speed, rudder, and lateral drift are clamped to 0 (sails furled, anchor dropped).
+  - Moored ships are invulnerable to hostile cannonballs inside safe harbor (projectiles are absorbed with zero damage).
+  - Offensive weapons (cannons and salvage hook) are secured while moored.
+- **Casting Off:** Pressing `KeyE`, clicking "Cast Off", or hoisting sails forward (`KeyW` / throttle up) smoothly undocks the vessel, restores propulsion, and resumes active sailing.
+
 ---
 
 ## 5. Networking Architecture & Synchronization

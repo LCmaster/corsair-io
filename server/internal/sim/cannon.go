@@ -21,6 +21,7 @@ const (
 var (
 	ErrCannonReloading = errors.New("cannons are currently reloading")
 	ErrInvalidAimArc   = errors.New("aim direction is outside broadside firing arc")
+	ErrCannonDocked    = errors.New("cannot fire cannons while moored in safe harbor")
 )
 
 // ValidateBroadsideShot checks if aimYaw falls within the 360-degree firing arc
@@ -35,6 +36,9 @@ func ValidateBroadsideShot(shipHeading, aimYaw float32) (bool, uint8) {
 
 // FireBroadside spawns a cannonball projectile if the shot is valid and ship is off cooldown.
 func FireBroadside(world *World, ship *ShipEntity, aimYaw, aimPitchDist float32) (*ProjectileEntity, error) {
+	if ship.IsDocked() {
+		return nil, ErrCannonDocked
+	}
 	if ship.ReloadCooldownSec() > 0 {
 		return nil, ErrCannonReloading
 	}
@@ -72,6 +76,7 @@ func FireBroadside(world *World, ship *ShipEntity, aimYaw, aimPitchDist float32)
 
 	world.AddEntity(proj)
 	ship.SetReloadCooldownSec(CannonReloadCooldownSec)
+	ship.SetCombatLockout(CombatLockoutDurationSec)
 
 	world.RecordEvent(protocol.MsgCombatEventPayload{
 		EventType: protocol.CombatEventCannonFire,
@@ -86,7 +91,7 @@ func FireBroadside(world *World, ship *ShipEntity, aimYaw, aimPitchDist float32)
 	return proj, nil
 }
 
-// StepShipCooldowns decrements weapon cooldown timers.
+// StepShipCooldowns decrements weapon and combat lockout timers.
 func StepShipCooldowns(ship *ShipEntity, dt float32) {
 	if ship.reloadCooldownSec > 0 {
 		ship.reloadCooldownSec -= dt
@@ -98,6 +103,12 @@ func StepShipCooldowns(ship *ShipEntity, dt float32) {
 		ship.hookCooldownSec -= dt
 		if ship.hookCooldownSec < 0 {
 			ship.hookCooldownSec = 0
+		}
+	}
+	if ship.combatLockoutSec > 0 {
+		ship.combatLockoutSec -= dt
+		if ship.combatLockoutSec < 0 {
+			ship.combatLockoutSec = 0
 		}
 	}
 }
@@ -138,6 +149,21 @@ func StepProjectiles(world *World, dt float32) {
 			tsdz := targetShip.Z() - p.Z()
 			hitRadius := targetShip.Radius()
 			if tsdx*tsdx+tsdz*tsdz <= hitRadius*hitRadius {
+				// Safe Harbor Protection: Moored ships in safe harbor cannot take damage
+				if targetShip.IsDocked() {
+					world.RemoveEntity(p.ID())
+					hit = true
+					break
+				}
+
+				// Combat lockout: set 10s lockout on victim and attacker
+				targetShip.SetCombatLockout(CombatLockoutDurationSec)
+				if sourceEntity, ok := world.GetEntity(p.SourceID()); ok {
+					if sourceShip, ok := sourceEntity.(*ShipEntity); ok {
+						sourceShip.SetCombatLockout(CombatLockoutDurationSec)
+					}
+				}
+
 				// Hit confirmed: apply base damage and record combat event
 				sunk := targetShip.ApplyDamage(CannonBaseDamage)
 				world.RecordEvent(protocol.MsgCombatEventPayload{

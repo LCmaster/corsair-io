@@ -139,6 +139,7 @@ func (m *Manager) step(tick uint64, dt float32) {
 		ClampWorldBounds(ship, m.worldSize)
 		m.grid.Update(ship.ID(), ship.X(), ship.Z())
 	}
+	StepDocking(m.world, dt)
 
 	// 2. Circle-circle ship collisions
 	ResolveShipCollisions(ships)

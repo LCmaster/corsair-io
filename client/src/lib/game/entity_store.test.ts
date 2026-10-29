@@ -150,4 +150,52 @@ describe('EntityStore terrain', () => {
 		);
 		expect(store.getIslands()).toHaveLength(1);
 	});
+
+	it('detects dockable island proximity and evaluates self docked and combat lockout flags', () => {
+		const store = new EntityStore();
+		store.setTerrain({
+			islands: [
+				{ id: 1, name: 'Tortuga', x: 1000, z: 1000, radius: 150, dockRadius: 350 },
+				{ id: 2, name: 'Port Royal', x: 3000, z: 3000, radius: 200, dockRadius: 400 }
+			],
+			sandbars: []
+		});
+
+		// 200m from Tortuga (inside 350m dock radius)
+		const isle1 = store.getNearbyDockableIsland(1000, 1200);
+		expect(isle1).not.toBeNull();
+		expect(isle1?.name).toBe('Tortuga');
+
+		// Far from both islands
+		const isleFar = store.getNearbyDockableIsland(2000, 2000);
+		expect(isleFar).toBeNull();
+
+		// Apply snapshot with ShipFlagDocked (0x01) and ShipFlagInCombat (0x02)
+		store.applySnapshot(
+			{
+				type: 'worldSnapshot',
+				tick: 10,
+				ackInputSeq: 1,
+				selfState: {
+					shipId: 42,
+					x: 1000,
+					z: 1200,
+					yaw: 0,
+					speed: 0,
+					health: 200,
+					maxHealth: 200,
+					wood: 50,
+					gold: 1500,
+					flags: 0x01 | 0x02
+				},
+				ships: [],
+				projectiles: [],
+				crates: []
+			} as unknown as MsgWorldSnapshot,
+			100
+		);
+
+		expect(store.isSelfDocked()).toBe(true);
+		expect(store.isSelfInCombat()).toBe(true);
+	});
 });

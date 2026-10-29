@@ -5,6 +5,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/LCmaster/corsair-io/server/internal/config"
 	"github.com/LCmaster/corsair-io/server/internal/protocol"
 )
 
@@ -35,6 +36,7 @@ type World struct {
 	projectiles map[uint32]*ProjectileEntity
 	crates      map[uint32]*CrateEntity
 	events      []protocol.MsgCombatEventPayload
+	islands     []config.Island
 }
 
 // NewWorld constructs a new World instance.
@@ -156,6 +158,23 @@ func (w *World) Crates() []*CrateEntity {
 	return res
 }
 
+// SetIslands configures the static islands in the world.
+func (w *World) SetIslands(islands []config.Island) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.islands = make([]config.Island, len(islands))
+	copy(w.islands, islands)
+}
+
+// Islands returns a copy of the static islands in the world.
+func (w *World) Islands() []config.Island {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+	res := make([]config.Island, len(w.islands))
+	copy(res, w.islands)
+	return res
+}
+
 // Hook state constants
 const (
 	HookStateIdle     uint8 = 0
@@ -184,6 +203,9 @@ type ShipEntity struct {
 	reelTimerSec      float32
 	gold              uint32
 	wood              uint16
+	isDocked          bool
+	dockedIslandId    uint8
+	combatLockoutSec  float32
 }
 
 func NewShipEntity(id uint32, captain string, x, z float32) *ShipEntity {
@@ -254,6 +276,20 @@ func (s *ShipEntity) Gold() uint32                    { return s.gold }
 func (s *ShipEntity) AddGold(amt uint32)              { s.gold += amt }
 func (s *ShipEntity) Wood() uint16                    { return s.wood }
 func (s *ShipEntity) AddWood(amt uint16)              { s.wood += amt }
+func (s *ShipEntity) IsDocked() bool                  { return s.isDocked }
+func (s *ShipEntity) DockedIslandID() uint8           { return s.dockedIslandId }
+func (s *ShipEntity) SetDocked(docked bool, islandID uint8) {
+	s.isDocked = docked
+	s.dockedIslandId = islandID
+	if docked {
+		s.throttle = 0
+		s.speed = 0
+		s.rudder = 0
+		s.lateralSpeed = 0
+	}
+}
+func (s *ShipEntity) CombatLockoutSec() float32        { return s.combatLockoutSec }
+func (s *ShipEntity) SetCombatLockout(sec float32)     { s.combatLockoutSec = sec }
 
 // ProjectileEntity represents an in-flight cannonball.
 type ProjectileEntity struct {

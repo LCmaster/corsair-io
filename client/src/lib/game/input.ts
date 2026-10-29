@@ -74,6 +74,9 @@ export class InputController {
 			case 'ArrowRight':
 				this.starboard = true;
 				break;
+			case 'KeyE':
+				this.flags |= InputFlag.ToggleDock;
+				break;
 		}
 	}
 
@@ -150,6 +153,10 @@ export class InputController {
 		this.currentSpeed = 0;
 	}
 
+	requestToggleDock(): void {
+		this.flags |= InputFlag.ToggleDock;
+	}
+
 	sampleCommand(aim: AimState): SampledCommand {
 		this.seq++;
 
@@ -162,8 +169,13 @@ export class InputController {
 			flags: this.flags
 		};
 
-		// One-shot flags (fire, hook throw) are cleared after sampling
-		this.flags &= ~(InputFlag.FirePort | InputFlag.FireStbd | InputFlag.ThrowHook);
+		// One-shot flags (fire, hook throw, toggle dock) are cleared after sampling
+		this.flags &= ~(
+			InputFlag.FirePort |
+			InputFlag.FireStbd |
+			InputFlag.ThrowHook |
+			InputFlag.ToggleDock
+		);
 
 		return cmd;
 	}

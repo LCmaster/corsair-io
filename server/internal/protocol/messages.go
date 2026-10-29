@@ -15,6 +15,12 @@ const (
 	inputFlagMaxMask      uint8 = 0x3F
 )
 
+// Ship state flag constants for MsgWorldSnapshot
+const (
+	ShipFlagDocked   uint8 = 1 << 0 // 0x01: Moored in safe harbor, immune to cannon damage
+	ShipFlagInCombat uint8 = 1 << 1 // 0x02: In combat lockout (within 10s of combat action)
+)
+
 // Port action type constants for CmdPortAction
 const (
 	PortActionBuyCargo     uint8 = 1

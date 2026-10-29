@@ -94,6 +94,25 @@ export class EntityStore {
 		}
 	}
 
+	isSelfDocked(): boolean {
+		return ((this.selfState?.flags ?? 0) & 0x01) !== 0;
+	}
+
+	isSelfInCombat(): boolean {
+		return ((this.selfState?.flags ?? 0) & 0x02) !== 0;
+	}
+
+	getNearbyDockableIsland(shipX: number, shipZ: number): IslandData | null {
+		for (const island of this.islands) {
+			const dx = shipX - island.x;
+			const dz = shipZ - island.z;
+			if (dx * dx + dz * dz <= island.dockRadius * island.dockRadius) {
+				return island;
+			}
+		}
+		return null;
+	}
+
 	getSelfState(): SelfState | null {
 		return this.selfState;
 	}

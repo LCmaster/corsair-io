@@ -14,6 +14,7 @@
 	import CaptainBadge from '$lib/components/game/CaptainBadge.svelte';
 	import Minimap from '$lib/components/game/Minimap.svelte';
 	import WorldChart from '$lib/components/game/WorldChart.svelte';
+	import DockPrompt from '$lib/components/game/DockPrompt.svelte';
 	import { ChartToggle } from '$lib/game/chart_toggle';
 
 	let canvas: HTMLCanvasElement | null = $state(null);
@@ -55,6 +56,15 @@
 	function setTool(tool: 'cannon' | 'hook') {
 		activeTool = tool;
 		sceneManager?.setAimMode(tool);
+	}
+
+	// Safe Harbor Docking State & Reactive Proximity
+	let isDocked = $derived(entityStore.isSelfDocked());
+	let inCombat = $derived(entityStore.isSelfInCombat());
+	let nearbyIsland = $derived(entityStore.getNearbyDockableIsland(selfPos.x, selfPos.z));
+
+	function handleToggleDock() {
+		inputController.requestToggleDock();
 	}
 
 	onMount(() => {
@@ -629,6 +639,14 @@
 		<!-- Full-World Carta Marina Overlay (Toggled via M) -->
 		<WorldChart {entityStore} {selfPos} {selfHeading} isOpen={chartOpen} />
 
+		<!-- Safe Harbor Docking Banner / Prompt -->
+		<DockPrompt
+			island={nearbyIsland}
+			{isDocked}
+			{inCombat}
+			onToggleDock={handleToggleDock}
+		/>
+
 		<!-- Controls Hint Wooden Placard -->
 		<div
 			class="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none hidden sm:flex items-center space-x-3 bg-wood-dark px-4 py-1.5 rounded-lg border-2 border-[#5c351b] text-[11px] font-nautical text-amber-100 shadow-xl"
@@ -637,6 +655,8 @@
 			<span><strong class="text-amber-300">W/S</strong> Sails</span>
 			<span class="text-amber-600">•</span>
 			<span><strong class="text-amber-300">A/D</strong> Rudder</span>
+			<span class="text-amber-600">•</span>
+			<span><strong class="text-amber-300">E</strong> Dock</span>
 			<span class="text-amber-600">•</span>
 			<span><strong class="text-amber-300">1 / 2</strong> Tool</span>
 			<span class="text-amber-600">•</span>

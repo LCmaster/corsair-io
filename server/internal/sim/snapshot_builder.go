@@ -36,6 +36,14 @@ func (b *SnapshotBuilder) BuildSnapshot(world *World, self *ShipEntity, tick uin
 		idSet[id] = struct{}{}
 	}
 
+	selfFlags := uint8(0)
+	if self.IsDocked() {
+		selfFlags |= protocol.ShipFlagDocked
+	}
+	if self.CombatLockoutSec() > 0 {
+		selfFlags |= protocol.ShipFlagInCombat
+	}
+
 	snap := &protocol.MsgWorldSnapshotPayload{
 		ServerTick: tick,
 		Self: protocol.SelfStateSnapshot{
@@ -48,7 +56,7 @@ func (b *SnapshotBuilder) BuildSnapshot(world *World, self *ShipEntity, tick uin
 			MaxHealth: self.MaxHealth(),
 			Wood:      self.Wood(),
 			Gold:      self.Gold(),
-			Flags:     0,
+			Flags:     selfFlags,
 		},
 	}
 
@@ -58,6 +66,13 @@ func (b *SnapshotBuilder) BuildSnapshot(world *World, self *ShipEntity, tick uin
 			continue // self is in SelfState
 		}
 		if _, inAOI := idSet[s.ID()]; inAOI {
+			sFlags := uint8(0)
+			if s.IsDocked() {
+				sFlags |= protocol.ShipFlagDocked
+			}
+			if s.CombatLockoutSec() > 0 {
+				sFlags |= protocol.ShipFlagInCombat
+			}
 			snap.Ships = append(snap.Ships, protocol.ShipSnapshot{
 				Id:        s.ID(),
 				X:         s.X(),
@@ -66,7 +81,7 @@ func (b *SnapshotBuilder) BuildSnapshot(world *World, self *ShipEntity, tick uin
 				Speed:     s.Speed(),
 				Health:    s.Health(),
 				MaxHealth: s.MaxHealth(),
-				Flags:     0,
+				Flags:     sFlags,
 			})
 		}
 	}
