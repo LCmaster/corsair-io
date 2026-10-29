@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	worldToScene,
-	sceneToWorld,
-	headingToSceneYaw,
-	sceneYawToHeading
-} from './coords';
+import { worldToScene, sceneToWorld, headingToSceneYaw, sceneYawToHeading } from './coords';
 
 describe('Coordinate Transformation (Canonical World <-> Three.js Scene)', () => {
 	it('maps world coordinates to scene coordinates with negated Z', () => {

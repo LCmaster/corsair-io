@@ -36,4 +36,23 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 		// Clean disposal
 		expect(() => sandbar.dispose()).not.toThrow();
 	});
+
+	it('preserves relative East/West and North/South alignment with ship mesh', () => {
+		// Ship at (1000, 2000), Island at (1500, 2500) -> Island is East (+X) and North (+Z) of ship
+		const island = new IslandMesh({
+			id: 3,
+			name: 'Port Royal',
+			x: 1500,
+			z: 2500,
+			radius: 180,
+			dockRadius: 270
+		});
+
+		// In Three.js coordinates:
+		// Ship is at (1000, -2000), Island is at (1500, -2500)
+		expect(island.group.position.x).toBeGreaterThan(1000); // +X (East/Starboard)
+		expect(island.group.position.z).toBeLessThan(-2000); // -Z (North/Ahead into screen)
+
+		island.dispose();
+	});
 });

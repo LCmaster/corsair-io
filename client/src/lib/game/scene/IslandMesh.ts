@@ -78,7 +78,7 @@ export class IslandMesh {
 
 		for (let i = 0; i < treeCount; i++) {
 			// Deterministic pseudo-random angle and distance
-			const angle = (i * 2.399963) + (config.id * 1.618); // Golden ratio spiral
+			const angle = i * 2.399963 + config.id * 1.618; // Golden ratio spiral
 			const dist = r * (0.68 + 0.18 * Math.abs(Math.sin(i * 13 + config.id)));
 
 			const treeGroup = new THREE.Group();
@@ -126,7 +126,7 @@ export class IslandMesh {
 		const barrelGeo = new THREE.CylinderGeometry(1.2, 1.2, 2.2, 8);
 		const barrelMat = new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.8 });
 		for (let i = 0; i < 4; i++) {
-			const bAngle = (i * Math.PI) / 2 + (config.id * 0.5);
+			const bAngle = (i * Math.PI) / 2 + config.id * 0.5;
 			const barrel = new THREE.Mesh(barrelGeo, barrelMat);
 			barrel.position.set(Math.cos(bAngle) * dockR, 0.5, Math.sin(bAngle) * dockR);
 			barrel.castShadow = true;

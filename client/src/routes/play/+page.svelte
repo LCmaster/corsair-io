@@ -127,7 +127,11 @@
 					isConnecting = false;
 					entityStore.setWorldSize(msg.worldSize);
 					entityStore.setTerrain({ islands: msg.islands, sandbars: msg.sandbars });
-					initGameScene();
+					if (!sceneManager) {
+						initGameScene();
+					} else {
+						sceneManager.initTerrain();
+					}
 				} else if (msg.type === 'worldSnapshot') {
 					entityStore.applySnapshot(msg, performance.now());
 

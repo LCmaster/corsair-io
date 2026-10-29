@@ -66,7 +66,20 @@ Open two browser windows side-by-side (e.g. Chrome and Firefox, or Chrome regula
 
 ---
 
-### Step 2.5: Minimap, World Chart (`M`) & Fog of War
+### Step 2.5: Minimap, World Chart (`M`), 3D Terrain & Viewport Alignment
+- [ ] **Handedness Alignment (3D Viewport vs Minimap):**
+  - Sail North along the West buoy perimeter line ($X \approx 200$, heading $0^\circ$):
+  - Verify buoy hazard line appears on vessel's Port (Left) side in **both** the 3D viewport and on the North-up Minimap.
+  - Turn Starboard (Right, `D` key): vessel bow visibly turns toward screen right in 3D and turns clockwise on Minimap; buoys remain on Port side.
+  - Heading increases from $0^\circ \to 90^\circ$ on the Compass.
+- [ ] **3D Island & Sandbar Terrain Rendering:**
+  - Locate an island disc on the Minimap radar and sail toward it.
+  - Verify stylized 3D landmass appears directly ahead in the 3D viewport matching radar bearing:
+    - Sandy warm beach shoreline ring rising out of the water.
+    - Central lush tropical green canopy mound and weathered rocky peak.
+    - Low-poly palm trees along the shore.
+    - Burnished brass dotted mooring perimeter line and floating barrels at `dockRadius`.
+  - Sail near a sandbar: verify shallow submerged sandbank with glowing turquoise surf foam rim.
 - [ ] **North-Up Local Radar:**
   - Verify minimap in upper-right corner is fixed north-up (`N` indicator at the top).
   - Verify ship icon in center rotates according to current heading.
@@ -86,6 +99,8 @@ Open two browser windows side-by-side (e.g. Chrome and Firefox, or Chrome regula
 ### Step 3: Broadside Aiming & Cannons
 - [ ] **Aim Raycaster & Broadside Cones:** Move mouse pointer across the water.
   - [ ] Port/Starboard beams: Green cone overlays highlight active broadside firing sectors ($\pm 50^\circ$ around $90^\circ$ beam).
+  - [ ] Aiming to Starboard (screen right when facing bow): triggers Starboard broadside firing arc.
+  - [ ] Aiming to Port (screen left when facing bow): triggers Port broadside firing arc.
   - [ ] Bow / Stern deadzones: Cones turn red or disappear when aiming into bow ($0^\circ \pm 40^\circ$) or stern ($180^\circ \pm 40^\circ$).
 - [ ] **Firing (`Left Click` / `Q` / `E`):**
   - [ ] Broadside fires with muzzle flash and smoke particle puff.

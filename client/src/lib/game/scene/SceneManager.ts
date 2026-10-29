@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { Ocean } from './Ocean';
 import { SloopMesh } from './SloopMesh';
 import { BuoyPerimeter } from './BuoyPerimeter';
+import { IslandMesh } from './IslandMesh';
+import { SandbarMesh } from './SandbarMesh';
 import { worldToScene, sceneToWorld } from './coords';
 import type { EntityStore } from '../entity_store';
 import type { Ray3D, Vec2D } from '../aim';
@@ -23,6 +25,8 @@ export class SceneManager {
 	private readonly buoyPerimeter: BuoyPerimeter;
 	private readonly selfShipMesh: SloopMesh;
 	private readonly remoteShipMeshes = new Map<number, SloopMesh>();
+	private readonly islandMeshes = new Map<number, IslandMesh>();
+	private readonly sandbarMeshes = new Map<number, SandbarMesh>();
 	private readonly crateMeshes = new Map<number, THREE.Mesh>();
 	private readonly projectileMeshes = new Map<number, THREE.Mesh>();
 
@@ -93,7 +97,39 @@ export class SceneManager {
 		this.selfShipMesh = new SloopMesh(true);
 		this.scene.add(this.selfShipMesh.group);
 
+		// 7. Static Terrain (Islands & Sandbars)
+		this.initTerrain();
+
 		this.startRenderLoop();
+	}
+
+	initTerrain(): void {
+		// Clear existing terrain
+		for (const mesh of this.islandMeshes.values()) {
+			this.scene.remove(mesh.group);
+			mesh.dispose();
+		}
+		this.islandMeshes.clear();
+
+		for (const mesh of this.sandbarMeshes.values()) {
+			this.scene.remove(mesh.group);
+			mesh.dispose();
+		}
+		this.sandbarMeshes.clear();
+
+		// Instantiate 3D islands from entity store
+		for (const island of this.entityStore.getIslands().values()) {
+			const mesh = new IslandMesh(island);
+			this.scene.add(mesh.group);
+			this.islandMeshes.set(island.id, mesh);
+		}
+
+		// Instantiate 3D sandbars from entity store
+		for (const sandbar of this.entityStore.getSandbars().values()) {
+			const mesh = new SandbarMesh(sandbar);
+			this.scene.add(mesh.group);
+			this.sandbarMeshes.set(sandbar.id, mesh);
+		}
 	}
 
 	getCameraRay(normalizedX: number, normalizedY: number): Ray3D {
@@ -268,6 +304,14 @@ export class SceneManager {
 		this.ocean.dispose();
 		this.buoyPerimeter.dispose();
 		this.selfShipMesh.dispose();
+		for (const mesh of this.islandMeshes.values()) {
+			mesh.dispose();
+		}
+		this.islandMeshes.clear();
+		for (const mesh of this.sandbarMeshes.values()) {
+			mesh.dispose();
+		}
+		this.sandbarMeshes.clear();
 		for (const mesh of this.remoteShipMeshes.values()) {
 			mesh.dispose();
 		}
