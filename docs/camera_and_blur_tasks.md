@@ -46,3 +46,21 @@
   - Run full test suite (`npm test`).
   - Run `npm run check`.
 - [x] **Commit:** `fix(client): orbital 3rd-person camera revolving around ship pivot and preserve sail speed on window blur`
+
+---
+
+## Phase 3: Frame Delta & Pointer Motion Unfreezing
+
+- [x] **C.3.1: Replace Broken `THREE.Clock` Delta Timing** (`client/src/lib/game/scene/SceneManager.ts`)
+  - Problem: `clock.getElapsedTime()` immediately before `clock.getDelta()` reset `oldTime` to microseconds, starving `dt` to `0.00002s` and freezing interpolation.
+  - Solution: Replaced with high-precision `performance.now()` delta timing tracking frame-to-frame delta bounded to $[0.001, 0.05]$ seconds.
+- [x] **C.3.2: Reorder Controller Update & Target Yaw Computation** (`client/src/lib/game/scene/SceneManager.ts`)
+  - Ensure `setTargetOrbitYaw(targetYaw)` is set before `cameraController.update(dt)` in the render loop.
+  - Add `snapOrbit()` on mode transition so switching into 3rd person instantly locks to the current cursor bearing.
+- [x] **C.3.3: Direct Canvas Mousemove and Orbit Responsiveness** (`client/src/routes/play/+page.svelte`, `CameraController.ts`)
+  - Increased `orbitSpeed` to 16.0 for responsive and smooth tracking.
+  - Bound `onmousemove` and pointer move on `<canvas>` with screen boundary clamping.
+- [x] **C.3.4: Tests & Validation**
+  - Added unit tests for 16ms frame delta progression and `snapOrbit()`.
+  - All 106 unit tests passing; `svelte-check` 0 errors, 0 warnings.
+- [x] **Commit:** `fix(client): replace broken clock delta timing to unfreeze third-person camera orbit`

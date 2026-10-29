@@ -173,6 +173,8 @@
 			entityStore
 		});
 
+		sceneManager.setPointerScreenPosition(mouseNormalized.x, mouseNormalized.y);
+
 		// Trigger immediate layout sync
 		onResize();
 		requestAnimationFrame(() => {
@@ -276,8 +278,10 @@
 	function onMouseMove(e: MouseEvent) {
 		if (!canvas) return;
 		const rect = canvas.getBoundingClientRect();
-		mouseNormalized.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-		mouseNormalized.y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+		const w = rect.width || window.innerWidth || 1;
+		const h = rect.height || window.innerHeight || 1;
+		mouseNormalized.x = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / w) * 2 - 1));
+		mouseNormalized.y = Math.max(-1, Math.min(1, -(((e.clientY - rect.top) / h) * 2 - 1)));
 
 		// Live water aim reticle and 3rd-person orbital camera update
 		if (sceneManager) {
@@ -353,8 +357,12 @@
 			sceneManager?.zoomCamera(e.deltaY * 0.05);
 		}}
 		onpointerdown={onPointerDown}
-		onpointermove={onPointerMove}
+		onpointermove={(e) => {
+			onPointerMove(e);
+			onMouseMove(e);
+		}}
 		onpointerup={onPointerUp}
+		onmousemove={onMouseMove}
 	></canvas>
 
 	<!-- Embark / Username Selection Modal -->

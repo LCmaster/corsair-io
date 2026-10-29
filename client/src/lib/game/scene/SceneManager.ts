@@ -43,7 +43,8 @@ export class SceneManager {
 	private readonly projectileMeshes = new Map<number, THREE.Mesh>();
 
 	private animFrameId: number | null = null;
-	private clock = new THREE.Clock();
+	private lastFrameTime = performance.now();
+	private readonly startTime = performance.now();
 	private isDisposed = false;
 
 	// Self ship active control inputs for dynamic visual heeling
@@ -235,11 +236,26 @@ export class SceneManager {
 	}
 
 	toggleCameraMode(): CameraMode {
-		return this.cameraController.toggleMode();
+		const mode = this.cameraController.toggleMode();
+		if (mode === 'chase') {
+			const selfState = this.entityStore.getSelfState();
+			const heading = selfState?.yaw ?? 0;
+			const targetYaw = -heading + this.cameraController.getPointerOffsetYaw();
+			this.cameraController.setTargetOrbitYaw(targetYaw);
+			this.cameraController.snapOrbit();
+		}
+		return mode;
 	}
 
 	setCameraMode(mode: CameraMode): void {
 		this.cameraController.setMode(mode);
+		if (mode === 'chase') {
+			const selfState = this.entityStore.getSelfState();
+			const heading = selfState?.yaw ?? 0;
+			const targetYaw = -heading + this.cameraController.getPointerOffsetYaw();
+			this.cameraController.setTargetOrbitYaw(targetYaw);
+			this.cameraController.snapOrbit();
+		}
 	}
 
 	getCameraMode(): CameraMode {
@@ -264,15 +280,10 @@ export class SceneManager {
 	}
 
 	private render(): void {
-		const elapsed = this.clock.getElapsedTime();
-		const dt = Math.min(0.05, this.clock.getDelta());
-
-		// Smooth camera mode transition & zoom interpolation
-		this.cameraController.update(dt);
-		if (Math.abs(this.camera.fov - this.cameraController.getCurrentFov()) > 0.1) {
-			this.camera.fov = this.cameraController.getCurrentFov();
-			this.camera.updateProjectionMatrix();
-		}
+		const now = performance.now();
+		const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrameTime) / 1000));
+		this.lastFrameTime = now;
+		const elapsed = (now - this.startTime) / 1000;
 
 		// 1. Sample interpolated poses for remote ships (~100ms in past)
 		const nowMs = performance.now();
@@ -328,6 +339,7 @@ export class SceneManager {
 			// Target yaw is ship heading + mouse horizontal offset
 			const targetYaw = -targetHeading + this.cameraController.getPointerOffsetYaw();
 			this.cameraController.setTargetOrbitYaw(targetYaw);
+			this.cameraController.update(dt);
 
 			const offset = this.cameraController.getSphericalOffset();
 			camX = pivotX + offset.x;
@@ -337,6 +349,8 @@ export class SceneManager {
 			this.camera.position.set(camX, camY, camZ);
 			this.camera.lookAt(pivotX, pivotY, pivotZ);
 		} else {
+			this.cameraController.update(dt);
+
 			// Tactical Mode: high overhead aerial overview following ship heading
 			const camAngle = -targetHeading + this.cameraController.getYawOffset();
 			const camDistance = this.cameraController.getCurrentDistance();
@@ -348,6 +362,11 @@ export class SceneManager {
 
 			this.camera.position.set(camX, camY, camZ);
 			this.camera.lookAt(targetScene.x, shipY + 4, targetScene.z);
+		}
+
+		if (Math.abs(this.camera.fov - this.cameraController.getCurrentFov()) > 0.1) {
+			this.camera.fov = this.cameraController.getCurrentFov();
+			this.camera.updateProjectionMatrix();
 		}
 
 		// Update sky dome, infinite ocean and seabed around camera position

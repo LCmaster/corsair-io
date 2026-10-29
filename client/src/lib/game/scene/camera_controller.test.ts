@@ -114,4 +114,32 @@ describe('CameraController', () => {
 		expect(controller.getCurrentHeight()).toBeCloseTo(7.5, 1);
 		expect(controller.getCurrentFov()).toBeCloseTo(65, 1);
 	});
+
+	it('supports immediate snapOrbit to align angles on mode change', () => {
+		controller.setMode('chase');
+		controller.setTargetOrbitYaw(1.23);
+		controller.setPointerScreenPosition(0, 0.5);
+
+		expect(controller.getCurrentOrbitYaw()).not.toBeCloseTo(1.23);
+		controller.snapOrbit();
+		expect(controller.getCurrentOrbitYaw()).toBeCloseTo(1.23, 4);
+		expect(controller.getCurrentOrbitPitch()).toBeCloseTo(controller.getTargetOrbitPitch(), 4);
+	});
+
+	it('rotates orbit angles smoothly with realistic frame delta time (16ms)', () => {
+		controller.setMode('chase');
+		controller.setTargetOrbitYaw(Math.PI / 4);
+		const initialYaw = controller.getCurrentOrbitYaw();
+
+		// Simulate 1 frame at 60 FPS (~0.016s)
+		controller.update(0.016);
+		const delta1 = Math.abs(controller.getCurrentOrbitYaw() - initialYaw);
+		expect(delta1).toBeGreaterThan(0.05); // visibly moves within 1 frame
+
+		// Simulate 15 frames (~0.25s)
+		for (let i = 0; i < 15; i++) {
+			controller.update(0.016);
+		}
+		expect(controller.getCurrentOrbitYaw()).toBeCloseTo(Math.PI / 4, 1);
+	});
 });

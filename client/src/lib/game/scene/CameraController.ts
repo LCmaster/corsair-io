@@ -60,7 +60,7 @@ export class CameraController {
 
 	// Smooth transition rates
 	private readonly transitionSpeed = 6.0;
-	private readonly orbitSpeed = 10.0;
+	private readonly orbitSpeed = 16.0;
 
 	constructor(initialMode: CameraMode = 'tactical') {
 		this.mode = initialMode;
@@ -145,6 +145,11 @@ export class CameraController {
 
 	getCurrentOrbitPitch(): number {
 		return this.currentOrbitPitch;
+	}
+
+	snapOrbit(): void {
+		this.currentOrbitYaw = this.targetOrbitYaw;
+		this.currentOrbitPitch = this.targetOrbitPitch;
 	}
 
 	/**
