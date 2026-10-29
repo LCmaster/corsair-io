@@ -61,3 +61,4 @@ func TestSetAndResetCommodities(t *testing.T) {
 		t.Fatalf("expected reloaded list to have >= 20 commodities, got %d", len(reloaded))
 	}
 }
+

@@ -135,3 +135,4 @@ func parseCommodities(content string) []Commodity {
 
 	return list
 }
+

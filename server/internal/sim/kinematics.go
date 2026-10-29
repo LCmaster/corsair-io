@@ -51,6 +51,9 @@ func StepShipKinematics(ship *ShipEntity, dt float32) {
 		throttle = 5
 	}
 	rudder := ship.Rudder()
+	if ship.CollisionEscapeTimer() > 0 {
+		rudder = 0
+	}
 
 	targetSpeed := (SloopMaxSpeed / 5.0) * float32(throttle)
 

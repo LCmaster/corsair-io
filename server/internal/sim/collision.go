@@ -58,7 +58,9 @@ func ResolveIslandCollisions(ships []*ShipEntity, islands []config.Island) {
 }
 
 // ResolveIslandCollision pushes a ship outside an island's hard boundary if penetrating,
-// dampens speed, cancels penetrating velocity, and gently deflects heading outward for smooth tangential sliding.
+// automatically reorients the ship along an outward-canted tangential escape path,
+// applies angle-based speed retention with a 5-knot gliding floor, and activates
+// a 0.5s escape steering lock.
 // The hard collision boundary is placed halfway between the island landmass and its docking perimeter ring:
 // R_collision = (island.Radius + island.DockRadius) / 2
 func ResolveIslandCollision(ship *ShipEntity, island config.Island) {
@@ -87,26 +89,64 @@ func ResolveIslandCollision(ship *ShipEntity, island config.Island) {
 		ship.SetPos(island.X+nx*minDist, island.Z+nz*minDist)
 		ship.SetLateralSpeed(0)
 
-		// Decompose heading velocity to assist outward steering
 		heading := ship.Heading()
-		vx := float32(math.Sin(float64(heading)))
-		vz := float32(math.Cos(float64(heading)))
-		dot := vx*nx + vz*nz // inward normal component (negative when sailing into land)
+		sinH := float32(math.Sin(float64(heading)))
+		cosH := float32(math.Cos(float64(heading)))
 
-		if dot < 0 {
-			// Outward heading assist: nudge bow away from island center towards tangential coast
-			normalAngle := float32(math.Atan2(float64(nx), float64(nz)))
-			relAngle := NormalizeAngle(heading - normalAngle)
-			var deflection float32 = 0.08
-			if relAngle > 0 {
-				ship.SetHeading(NormalizeAngle(heading + deflection))
-			} else {
-				ship.SetHeading(NormalizeAngle(heading - deflection))
-			}
+		// 1. Momentum-driven tangent selection (CW vs CCW)
+		// Tangent vectors: CW = (nz, -nx), CCW = (-nz, nx)
+		dotCW := sinH*nz - cosH*nx
+		var tx, tz float32
+		if dotCW >= 0 {
+			tx, tz = nz, -nx
+		} else {
+			tx, tz = -nz, nx
 		}
 
-		// Velocity damping on shore scrape (40% speed reduction)
-		ship.SetSpeed(ship.Speed() * 0.60)
+		// 2. Escape tangent angle with 5-degree outward cant toward open sea
+		thetaTan := float32(math.Atan2(float64(tx), float64(tz)))
+		thetaNormal := float32(math.Atan2(float64(nx), float64(nz)))
+		const outwardCant = float32(5.0 * math.Pi / 180.0) // 5 degrees ~ 0.087 rad
+
+		diff := NormalizeAngle(thetaNormal - thetaTan)
+		var targetHeading float32
+		if diff > 0 {
+			targetHeading = NormalizeAngle(thetaTan + outwardCant)
+		} else {
+			targetHeading = NormalizeAngle(thetaTan - outwardCant)
+		}
+
+		// 3. Swift smooth angular slew (over ~0.25s at 4.0 rad/s = 0.20 rad/tick at 20 Hz)
+		const maxSlewStep = float32(0.20)
+		deltaAngle := NormalizeAngle(targetHeading - heading)
+		if deltaAngle > maxSlewStep {
+			deltaAngle = maxSlewStep
+		} else if deltaAngle < -maxSlewStep {
+			deltaAngle = -maxSlewStep
+		}
+		ship.SetHeading(NormalizeAngle(heading + deltaAngle))
+
+		// 4. Angle-based speed retention with 5.0 knot gliding floor
+		cosAlpha := -(sinH*nx + cosH*nz) // inward normal component
+		currentSpeed := ship.Speed()
+		if cosAlpha > 0 {
+			var eta float32
+			if cosAlpha <= 0.3 {
+				eta = 0.80 // glancing collision
+			} else if cosAlpha >= 0.8 {
+				eta = 0.50 // head-on collision
+			} else {
+				eta = 0.80 - 0.30*((cosAlpha-0.3)/0.5)
+			}
+			currentSpeed = currentSpeed * eta
+		}
+		if currentSpeed < 5.0 {
+			currentSpeed = 5.0
+		}
+		ship.SetSpeed(currentSpeed)
+
+		// 5. Temporary 0.5s steering lock along escape trajectory
+		ship.SetCollisionEscapeTimer(0.50)
 	}
 }
 

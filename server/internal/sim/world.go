@@ -203,9 +203,10 @@ type ShipEntity struct {
 	reelTimerSec      float32
 	gold              uint32
 	wood              uint16
-	isDocked          bool
-	dockedIslandId    uint8
-	combatLockoutSec  float32
+	isDocked             bool
+	dockedIslandId       uint8
+	combatLockoutSec     float32
+	collisionEscapeTimer float32
 }
 
 func NewShipEntity(id uint32, captain string, x, z float32) *ShipEntity {
@@ -291,6 +292,13 @@ func (s *ShipEntity) SetDocked(docked bool, islandID uint8) {
 func (s *ShipEntity) CombatLockoutSec() float32        { return s.combatLockoutSec }
 func (s *ShipEntity) SetCombatLockout(sec float32)     { s.combatLockoutSec = sec }
 func (s *ShipEntity) SetCombatLockoutSec(sec float32)  { s.combatLockoutSec = sec }
+func (s *ShipEntity) CollisionEscapeTimer() float32    { return s.collisionEscapeTimer }
+func (s *ShipEntity) SetCollisionEscapeTimer(sec float32) {
+	if sec < 0 {
+		sec = 0
+	}
+	s.collisionEscapeTimer = sec
+}
 
 // ProjectileEntity represents an in-flight cannonball.
 type ProjectileEntity struct {

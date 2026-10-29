@@ -57,9 +57,8 @@ func TestCollision_IslandPushout(t *testing.T) {
 		t.Fatalf("expected ship pushed outside island collision radius (%f), got %f", minDist, dist)
 	}
 
-	expectedSpeed := float32(15.0 * 0.60)
-	if math.Abs(float64(ship.Speed()-expectedSpeed)) > 0.01 {
-		t.Fatalf("expected ship speed damped to %f, got %f", expectedSpeed, ship.Speed())
+	if ship.Speed() < 5.0 {
+		t.Fatalf("expected ship speed to maintain at least 5.0 knot floor, got %f", ship.Speed())
 	}
 }
 
@@ -142,6 +141,7 @@ func TestCollision_ResolveIslandCollisions_SkipsDocked(t *testing.T) {
 
 	undockedShip := sim.NewShipEntity(2, "CrashingVessel", 100, 120)
 	undockedShip.SetDocked(false, 0)
+	undockedShip.SetHeading(float32(math.Pi)) // sailing South into North shore
 	undockedShip.SetSpeed(10.0)
 
 	sim.ResolveIslandCollisions([]*sim.ShipEntity{dockedShip, undockedShip}, []config.Island{island})
@@ -157,8 +157,8 @@ func TestCollision_ResolveIslandCollisions_SkipsDocked(t *testing.T) {
 	if math.Abs(float64(undockedShip.Z()-expectedZ)) > 0.01 {
 		t.Fatalf("expected undocked ship pushed to perimeter %f, got %f", expectedZ, undockedShip.Z())
 	}
-	if undockedShip.Speed() != float32(10.0*0.60) {
-		t.Fatalf("expected undocked ship speed damped, got %f", undockedShip.Speed())
+	if undockedShip.Speed() != float32(10.0*0.50) {
+		t.Fatalf("expected undocked ship speed damped to 50%% on head-on impact, got %f", undockedShip.Speed())
 	}
 }
 
@@ -331,5 +331,143 @@ func TestCollision_StationaryTurn_UnstuckFromWorldLimit(t *testing.T) {
 	// Ship position has sailed back into the world (Z < 1988)
 	if ship.Z() >= worldSize-12.0 {
 		t.Fatalf("expected ship to sail away from world wall into map, got Z=%f", ship.Z())
+	}
+}
+
+func TestIslandCollision_TangentialReorientation(t *testing.T) {
+	// Island at (500, 500), radius 60, dockRadius 100 -> collRadius 80. minDist = 80 + 12 = 92.
+	island := config.Island{
+		Id:         1,
+		Name:       "Escape Isle",
+		X:          500,
+		Z:          500,
+		Radius:     60,
+		DockRadius: 100,
+	}
+
+	// Ship at (500, 420) sailing North directly into the South shore of the island (heading = 0.0 rad)
+	ship := sim.NewShipEntity(1, "EscapingVessel", 500, 420)
+	ship.SetHeading(0.0)
+	ship.SetSpeed(15.0)
+	ship.SetThrottle(3)
+
+	sim.ResolveIslandCollision(ship, island)
+
+	// Inward normal is from (500, 500) to (500, 420) -> nx=0, nz=-1 (pointing South)
+	// Tangent CW = (nz, -nx) = (-1, 0) (pointing West, angle = -Pi/2)
+	// Tangent CCW = (-nz, nx) = (1, 0) (pointing East, angle = Pi/2)
+	// Ship heading 0.0 with dotCW = 0*(-1) - 1*0 = 0 -> dotCW >= 0 picks CW (-Pi/2)
+	// Normal angle is Pi (South). Tangent is -Pi/2 (West).
+	// With 5 deg outward cant towards South, target angle is tilted towards South.
+	if ship.Heading() == 0.0 {
+		t.Fatalf("expected heading to slew toward tangent, got unchanged %f", ship.Heading())
+	}
+	if ship.CollisionEscapeTimer() != 0.50 {
+		t.Fatalf("expected collisionEscapeTimer to be 0.50s, got %f", ship.CollisionEscapeTimer())
+	}
+}
+
+func TestIslandCollision_AngleSpeedRetention(t *testing.T) {
+	island := config.Island{
+		Id:         1,
+		Name:       "Speed Isle",
+		X:          500,
+		Z:          500,
+		Radius:     60,
+		DockRadius: 100,
+	}
+
+	// 1. Head-on impact (cosAlpha = 1.0 >= 0.8 -> eta = 0.50)
+	headOnShip := sim.NewShipEntity(1, "HeadOn", 500, 420)
+	headOnShip.SetHeading(0.0) // pointing North into South shore (nx=0, nz=-1)
+	headOnShip.SetSpeed(20.0)
+	sim.ResolveIslandCollision(headOnShip, island)
+	expectedHeadOnSpeed := float32(20.0 * 0.50) // 10.0
+	if math.Abs(float64(headOnShip.Speed()-expectedHeadOnSpeed)) > 0.01 {
+		t.Fatalf("expected head-on speed %f, got %f", expectedHeadOnSpeed, headOnShip.Speed())
+	}
+
+	// 2. Slow ship speed floor test (speed 2.0 -> floor 5.0)
+	slowShip := sim.NewShipEntity(2, "SlowShip", 500, 420)
+	slowShip.SetHeading(0.0)
+	slowShip.SetSpeed(2.0)
+	sim.ResolveIslandCollision(slowShip, island)
+	if slowShip.Speed() != 5.0 {
+		t.Fatalf("expected 5.0 knot floor, got %f", slowShip.Speed())
+	}
+}
+
+func TestIslandCollision_SteeringLockCountdown(t *testing.T) {
+	ship := sim.NewShipEntity(1, "LockShip", 100, 100)
+	ship.SetCollisionEscapeTimer(0.50)
+	ship.SetRudder(1) // player tries to steer starboard
+	ship.SetSpeed(10.0)
+
+	initialHeading := ship.Heading()
+
+	// Stepping kinematics while timer > 0 should ignore rudder (rudder=0, heading unchanged)
+	sim.StepShipKinematics(ship, 0.05)
+	if ship.Heading() != initialHeading {
+		t.Fatalf("expected heading unchanged during steering lock, got %f", ship.Heading())
+	}
+
+	// Step cooldowns past 0.5s
+	sim.StepShipCooldowns(ship, 0.55)
+	if ship.CollisionEscapeTimer() != 0 {
+		t.Fatalf("expected timer expired, got %f", ship.CollisionEscapeTimer())
+	}
+
+	// Steering resumes
+	sim.StepShipKinematics(ship, 0.05)
+	if ship.Heading() == initialHeading {
+		t.Fatalf("expected rudder to turn ship once escape timer expired")
+	}
+}
+
+func TestIslandCollision_FullEscapeSequence(t *testing.T) {
+	island := config.Island{
+		Id:         1,
+		Name:       "Tortuga",
+		X:          1000,
+		Z:          1000,
+		Radius:     100,
+		DockRadius: 200, // collRadius = 150. minDist = 150 + 12 = 162.
+	}
+
+	// Ship sailing North directly towards the island
+	ship := sim.NewShipEntity(1, "TortugaCrasher", 1000, 830) // distance = 170 (just outside)
+	ship.SetHeading(0.0)
+	ship.SetSpeed(15.0)
+	ship.SetThrottle(3)
+	ship.SetRudder(0)
+
+	dt := float32(0.05)
+
+	// Simulate 40 ticks (2.0 seconds)
+	for tick := 0; tick < 40; tick++ {
+		sim.StepShipKinematics(ship, dt)
+		sim.StepShipCooldowns(ship, dt)
+		sim.ResolveIslandCollision(ship, island)
+	}
+
+	// After 2.0 seconds, the ship must have cleanly turned and sailed away from the island
+	dx := ship.X() - island.X
+	dz := ship.Z() - island.Z
+	dist := float32(math.Hypot(float64(dx), float64(dz)))
+
+	minDist := float32(150 + 12)
+	if dist < minDist {
+		t.Fatalf("expected ship to escape outside minDist %f, but still at %f", minDist, dist)
+	}
+
+	// Heading must be angled away from island center (dot product with outward normal > 0)
+	nx := dx / dist
+	nz := dz / dist
+	sinH := float32(math.Sin(float64(ship.Heading())))
+	cosH := float32(math.Cos(float64(ship.Heading())))
+	outwardDot := sinH*nx + cosH*nz
+
+	if outwardDot <= 0 {
+		t.Fatalf("expected ship heading to point outward toward open sea, got dot %f", outwardDot)
 	}
 }

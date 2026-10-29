@@ -113,6 +113,12 @@ func StepShipCooldowns(ship *ShipEntity, dt float32) {
 			ship.combatLockoutSec = 0
 		}
 	}
+	if ship.collisionEscapeTimer > 0 {
+		ship.collisionEscapeTimer -= dt
+		if ship.collisionEscapeTimer < 0 {
+			ship.collisionEscapeTimer = 0
+		}
+	}
 }
 
 // StepProjectiles advances active cannonballs along their trajectories and despawns them upon landing.
