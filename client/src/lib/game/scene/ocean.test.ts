@@ -21,17 +21,20 @@ describe('Tropical Ocean System', () => {
 		expect(ocean.material.uniforms.uShallowColor).toBeDefined();
 		expect(ocean.material.uniforms.uBeachColor).toBeDefined();
 
-		// Set terrain data
+		// Set terrain data (island + sandbar)
 		ocean.setTerrain([
-			{ x: 1000, z: 2000, radius: 250 },
-			{ x: 500, z: 800, radius: 120 }
+			{ x: 1000, z: 2000, radius: 250, isSandbar: false },
+			{ x: 500, z: 800, radius: 120, isSandbar: true }
 		]);
 
 		expect(ocean.material.uniforms.uTerrainCount.value).toBe(2);
 		const posRad = ocean.material.uniforms.uTerrainPosRadius.value;
 		expect(posRad[0].x).toBe(1000);
 		expect(posRad[0].y).toBe(-2000); // Three.js scene Z = -worldZ
+		expect(posRad[0].z).toBe(0.0); // Island: gets shoreline surf wash
 		expect(posRad[0].w).toBe(250);
+
+		expect(posRad[1].z).toBe(1.0); // Sandbar: color/transparency only, no shoreline foam
 
 		// Follows ship center
 		ocean.update(120, 50, -30);

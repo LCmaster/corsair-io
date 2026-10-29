@@ -5,6 +5,7 @@ export interface TerrainItem {
 	x: number;
 	z: number;
 	radius: number;
+	isSandbar?: boolean;
 }
 
 // 4-Harmonic Gerstner wave spectrum: all harmonics disperse naturally along the dominant
@@ -207,12 +208,17 @@ export class Ocean {
 				void main() {
 					// 1. Calculate minimum distance to nearest island or sandbar shoreline
 					float minShoreDist = 9999.0;
+					float minIslandShoreDist = 9999.0;
 					for (int i = 0; i < ${MAX_TERRAIN}; i++) {
 						if (i >= uTerrainCount) break;
 						vec4 t = uTerrainPosRadius[i];
 						float distToCenter = length(vWorldPos.xz - t.xy);
 						float distToShore = distToCenter - t.w;
 						minShoreDist = min(minShoreDist, distToShore);
+						if (t.z < 0.5) {
+							// Island (emergent landmass with physical shoreline above water)
+							minIslandShoreDist = min(minIslandShoreDist, distToShore);
+						}
 					}
 
 					// 2. Optical depth absorption & shallow transparency (clean Wind Waker gradient)
@@ -285,10 +291,11 @@ export class Ocean {
 					waterColor += vec3(1.0, 0.98, 0.90) * specular;
 
 					// 9. Shoreline surf foam: smooth organic beach wash with gentle swell ebb & flow
-					if (minShoreDist < 32.0 && minShoreDist > -18.0) {
+					// ONLY generated for islands (emergent landmasses), NOT sandbars (submerged shoals)
+					if (minIslandShoreDist < 32.0 && minIslandShoreDist > -18.0) {
 						// Gentle large-scale curving along beach perimeter (no high-frequency sawteeth)
 						float shoreCove = sin(vWorldPos.x * 0.045 + vWorldPos.z * 0.035 + uTime * 0.8) * 2.2;
-						float washDist = minShoreDist + shoreCove;
+						float washDist = minIslandShoreDist + shoreCove;
 
 						// Solid beach wash: thickest right at the sand waterline, softly dissipating outward
 						float shoreWash = smoothstep(16.0, -2.0, washDist);
@@ -325,7 +332,7 @@ export class Ocean {
 		for (let i = 0; i < count; i++) {
 			const item = terrains[i];
 			const scenePos = worldToScene(item.x, item.z);
-			arr[i].set(scenePos.x, scenePos.z, 0, item.radius);
+			arr[i].set(scenePos.x, scenePos.z, item.isSandbar ? 1.0 : 0.0, item.radius);
 		}
 	}
 

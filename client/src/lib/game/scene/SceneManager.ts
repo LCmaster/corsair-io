@@ -186,12 +186,12 @@ export class SceneManager {
 		}
 
 		// Pass terrain to ocean shader for tropical shallows and caustics
-		const terrainList: { x: number; z: number; radius: number }[] = [];
+		const terrainList: { x: number; z: number; radius: number; isSandbar?: boolean }[] = [];
 		for (const island of this.entityStore.getIslands().values()) {
-			terrainList.push({ x: island.x, z: island.z, radius: island.radius });
+			terrainList.push({ x: island.x, z: island.z, radius: island.radius, isSandbar: false });
 		}
 		for (const sandbar of this.entityStore.getSandbars().values()) {
-			terrainList.push({ x: sandbar.x, z: sandbar.z, radius: sandbar.radius });
+			terrainList.push({ x: sandbar.x, z: sandbar.z, radius: sandbar.radius, isSandbar: true });
 		}
 		this.ocean.setTerrain(terrainList);
 		this.seabed.setTerrain(terrainList);

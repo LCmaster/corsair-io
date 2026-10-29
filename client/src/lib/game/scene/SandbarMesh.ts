@@ -80,19 +80,6 @@ export class SandbarMesh {
 		const shoalMesh = new THREE.Mesh(shoalGeo, shoalMat);
 		shoalMesh.receiveShadow = true;
 		this.group.add(shoalMesh);
-
-		// 2. Translucent Turquoise Shoal Surf Foam Rim along the crest
-		const surfGeo = new THREE.RingGeometry(r * 0.45, r * 0.95, 48);
-		surfGeo.rotateX(-Math.PI / 2);
-		const surfMat = new THREE.MeshStandardMaterial({
-			color: 0xa7ffeb, // Luminous aqua turquoise surf foam
-			transparent: true,
-			opacity: 0.5,
-			roughness: 0.3
-		});
-		const surf = new THREE.Mesh(surfGeo, surfMat);
-		surf.position.y = 0.1; // Floats right at surface
-		this.group.add(surf);
 	}
 
 	dispose(): void {

@@ -23,7 +23,7 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 		expect(() => island.dispose()).not.toThrow();
 	});
 
-	it('creates and positions a SandbarMesh in Three.js scene coordinates', () => {
+	it('creates and positions a SandbarMesh in Three.js scene coordinates without surface foam mesh', () => {
 		const sandbar = new SandbarMesh({
 			id: 2,
 			x: 800,
@@ -33,7 +33,7 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 
 		expect(sandbar.group.position.x).toBe(800);
 		expect(sandbar.group.position.z).toBe(-1500); // Negated for Three.js North
-		expect(sandbar.group.children.length).toBe(2);
+		expect(sandbar.group.children.length).toBe(1); // Submerged shoal mesh only (no surface foam rim)
 
 		// Clean disposal
 		expect(() => sandbar.dispose()).not.toThrow();
