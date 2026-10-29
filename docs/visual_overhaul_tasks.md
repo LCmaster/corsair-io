@@ -1,6 +1,6 @@
 # Corsair.io — Visual Overhaul Task List & Implementation Tracker
 
-> **Source Guide:** [visual_overhaul_guide.md](../visual_overhaul_guide.md)  
+> **Source Guide:** [visual_overhaul_guide.md](visual_overhaul_guide.md)  
 > **Master Architecture:** [roadmap_visual_overhaul.md](roadmap_visual_overhaul.md)  
 > **Client Framework:** SvelteKit + TypeScript + Three.js
 

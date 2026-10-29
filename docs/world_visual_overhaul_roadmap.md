@@ -1,7 +1,7 @@
 # Implementation Roadmap: World Visuals, Ocean Simulation & Procedural Islands
 
 > **Context:** Architectural alignment from `/grill-me` sessions on world visual representation, waves, water optics, sea floor bathymetry, sandbanks, reefs, and procedural island heightmaps.  
-> **Master Guide:** [visual_overhaul_guide.md](file:///d:/Workspace/corsair-io/visual_overhaul_guide.md)
+> **Master Guide:** [visual_overhaul_guide.md](visual_overhaul_guide.md)
 
 ---
 

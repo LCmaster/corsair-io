@@ -1,6 +1,6 @@
 # Corsair.io — Visual Overhaul Roadmap (Stylized Caribbean Pirate Aesthetic)
 
-**Source Guide:** [visual_overhaul_guide.md](../visual_overhaul_guide.md)  
+**Source Guide:** [visual_overhaul_guide.md](visual_overhaul_guide.md)  
 **Architecture Context:** [roadmap_client_v1.md](roadmap_client_v1.md)  
 **Target Benchmark:** Vibrant, stylized low-poly Caribbean pirate world (crystal shallows, tactile wooden sloops, billowing sails, black powder smoke, weathered parchment HUD).  
 **Performance Budget:** Sustained 60 FPS on mid-range hardware (≤ 75 draw calls, ≤ 90k active triangles, zero GC allocations in `requestAnimationFrame` loops).
