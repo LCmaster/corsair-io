@@ -239,18 +239,43 @@ export class Ocean {
 					vec3 sssColor = vec3(0.12, 0.88, 0.96);
 					waterColor += sssColor * sss * 0.35;
 
-					// 5. Sun specular glitter
+					// 5. Sun specular highlights with organic multi-angle ripples (no checkerboard moiré)
 					vec3 halfVec = normalize(uSunDir + viewDir);
-					float microWave = sin(vWorldPos.x * 0.8 + uTime * 2.2) * cos(vWorldPos.z * 0.8 - uTime * 2.0);
-					vec3 perturbedNormal = normalize(vNormal + vec3(microWave * 0.06, 0.0, microWave * 0.06));
+
+					// Non-orthogonal directional micro-ripples to eliminate grid lattices
+					vec2 d1 = vec2(0.53, 0.85);   // ~58 deg
+					vec2 d2 = vec2(-0.83, 0.56);  // ~146 deg
+					vec2 d3 = vec2(0.28, -0.96);  // ~286 deg
+
+					float p1 = dot(vWorldPos.xz, d1) * 0.38 + uTime * 1.6;
+					float p2 = dot(vWorldPos.xz, d2) * 0.58 - uTime * 1.9;
+					float p3 = dot(vWorldPos.xz, d3) * 0.92 + uTime * 2.4;
+
+					// Analytical 2D gradient of ripples
+					vec2 rippleGrad =
+						d1 * (cos(p1) * 0.032) +
+						d2 * (cos(p2) * 0.024) +
+						d3 * (cos(p3) * 0.015);
+
+					vec3 perturbedNormal = normalize(vNormal + vec3(rippleGrad.x, 0.0, rippleGrad.y));
 
 					float NdotH = max(0.0, dot(perturbedNormal, halfVec));
-					float specularGlint = pow(NdotH, 64.0) * 0.85;
-					waterColor += vec3(1.0, 0.96, 0.85) * specularGlint;
+
+					// Distance attenuation to prevent far-field specular aliasing & moiré
+					float distToCam = length(cameraPosition - vWorldPos);
+					float specDistAtten = smoothstep(1000.0, 70.0, distToCam);
+
+					// Dual-lobe specular: soft broad sheen + crisp glint
+					float broadSheen = pow(NdotH, 16.0) * 0.16;
+					float sharpGlint = pow(NdotH, 48.0) * 0.65;
+					float specular = (broadSheen + sharpGlint) * specDistAtten;
+
+					waterColor += vec3(1.0, 0.97, 0.88) * specular;
 
 					// 6. Breaking surf foam line along island and sandbar edges
 					if (minShoreDist < 30.0 && minShoreDist > -15.0) {
-						float shoreNoise = sin(vWorldPos.x * 0.35 + uTime * 2.2) * cos(vWorldPos.z * 0.35 - uTime * 1.8);
+						float shoreNoise = sin(dot(vWorldPos.xz, vec2(0.707, 0.707)) * 0.32 + uTime * 2.0) * 0.6
+						                 + sin(dot(vWorldPos.xz, vec2(-0.6, 0.8)) * 0.51 - uTime * 1.6) * 0.4;
 						float foamDist = abs(minShoreDist - (2.5 + shoreNoise * 3.5));
 						float shoreFoam = smoothstep(14.0, 0.0, foamDist);
 						waterColor = mix(waterColor, uFoamColor, shoreFoam * 0.8);
