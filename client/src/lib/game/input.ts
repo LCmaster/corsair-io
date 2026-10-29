@@ -112,10 +112,10 @@ export class InputController {
 
 	getRudder(): number {
 		if (this.port && !this.starboard) {
-			return 1;
+			return -1; // Port / Steer Left (decreases heading towards -pi/2)
 		}
 		if (this.starboard && !this.port) {
-			return -1;
+			return 1; // Starboard / Steer Right (increases heading towards +pi/2)
 		}
 		return 0; // arcade snap-to-center
 	}

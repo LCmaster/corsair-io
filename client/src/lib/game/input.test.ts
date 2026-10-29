@@ -42,13 +42,13 @@ describe('InputController', () => {
 		expect(controller.getRudder()).toBe(0);
 
 		controller.handleKeyDown('KeyA');
-		expect(controller.getRudder()).toBe(1); // Port / Steer Left
+		expect(controller.getRudder()).toBe(-1); // Port / Steer Left (turn counter-clockwise)
 
 		controller.handleKeyUp('KeyA');
 		expect(controller.getRudder()).toBe(0); // Snap back to center
 
 		controller.handleKeyDown('KeyD');
-		expect(controller.getRudder()).toBe(-1); // Starboard / Steer Right
+		expect(controller.getRudder()).toBe(1); // Starboard / Steer Right (turn clockwise)
 
 		controller.handleKeyUp('KeyD');
 		expect(controller.getRudder()).toBe(0); // Snap back to center
@@ -122,7 +122,7 @@ describe('InputController', () => {
 		controller.setFlag(InputFlag.FirePort, true);
 
 		expect(controller.getThrottle()).toBe(3);
-		expect(controller.getRudder()).toBe(-1);
+		expect(controller.getRudder()).toBe(1); // Starboard
 
 		// Window loses focus / alt-tab:
 		controller.releaseHeldKeys();

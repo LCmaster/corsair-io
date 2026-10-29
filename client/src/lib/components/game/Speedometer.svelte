@@ -67,7 +67,7 @@
 			class:text-amber-400={rudder !== 0}
 			class:text-stone-400={rudder === 0}
 		>
-			{rudder > 0 ? '◄ Port' : rudder < 0 ? 'Starboard ►' : 'Centered ⚓'}
+			{rudder < 0 ? '◄ Port' : rudder > 0 ? 'Starboard ►' : 'Centered ⚓'}
 		</span>
 	</div>
 </div>
