@@ -281,16 +281,14 @@
 
 		// Live water aim reticle and 3rd-person orbital camera update
 		if (sceneManager) {
+			// Directly update 3rd-person orbital camera angles from mouse position on screen
+			sceneManager.setPointerScreenPosition(mouseNormalized.x, mouseNormalized.y);
+
 			const ray = sceneManager.getCameraRay(mouseNormalized.x, mouseNormalized.y);
 			const currentPos = sceneManager.getSelfPosition();
 			const aim = calculateAimFromRay(currentPos, ray, 180);
 			const arc = checkBroadsideArc(selfHeading, aim.aimYaw);
 			sceneManager.updateAimReticle(aim.waterHitPoint.x, aim.waterHitPoint.z, arc.valid);
-
-			// Revolves 3rd-person camera around ship pivot center as player looks left/right and up/down
-			const orbitYaw = -aim.aimYaw + Math.PI;
-			const orbitPitch = 0.55 + mouseNormalized.y * 0.45;
-			sceneManager.setPointerOrbit(orbitYaw, orbitPitch);
 		}
 	}
 

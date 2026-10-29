@@ -49,15 +49,18 @@ export class CameraController {
 	// Mouse orbit offset for tactical mode
 	private yawOffset = 0;
 
+	// Pointer horizontal offset from mouse X in [-PI, PI]
+	private pointerOffsetYaw = 0;
+
 	// Pointer spherical orbit angles for chase mode (ship as central pivot)
 	private currentOrbitYaw = 0;
 	private targetOrbitYaw = 0;
-	private currentOrbitPitch = 0.35; // default ~20 deg
-	private targetOrbitPitch = 0.35;
+	private currentOrbitPitch = 0.45; // default comfortable elevation
+	private targetOrbitPitch = 0.45;
 
 	// Smooth transition rates
 	private readonly transitionSpeed = 6.0;
-	private readonly orbitSpeed = 8.0;
+	private readonly orbitSpeed = 10.0;
 
 	constructor(initialMode: CameraMode = 'tactical') {
 		this.mode = initialMode;
@@ -107,9 +110,25 @@ export class CameraController {
 		return this.yawOffset;
 	}
 
-	setPointerOrbit(yaw: number, pitch: number): void {
+	/**
+	 * Reacts directly to normalized pointer screen coordinates:
+	 * normX in [-1, +1]: mouse left/right -> revolves camera horizontally around ship pivot.
+	 * normY in [-1, +1]: mouse down/up -> revolves camera vertically between water level (7°) and top-down (66°).
+	 */
+	setPointerScreenPosition(normX: number, normY: number): void {
+		this.pointerOffsetYaw = normX === 0 ? 0 : -normX * Math.PI;
+
+		// Map normalized Y [-1, 1] to clamped pitch [MIN_PITCH, MAX_PITCH]
+		const t = Math.max(0, Math.min(1, (normY + 1.0) * 0.5));
+		this.targetOrbitPitch = MIN_PITCH + t * (MAX_PITCH - MIN_PITCH);
+	}
+
+	getPointerOffsetYaw(): number {
+		return this.pointerOffsetYaw;
+	}
+
+	setTargetOrbitYaw(yaw: number): void {
 		this.targetOrbitYaw = normalizeAngle(yaw);
-		this.targetOrbitPitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, pitch));
 	}
 
 	getTargetOrbitYaw(): number {

@@ -221,8 +221,8 @@ export class SceneManager {
 		this.cameraController.addOrbitYaw(deltaYaw);
 	}
 
-	setPointerOrbit(yaw: number, pitch: number): void {
-		this.cameraController.setPointerOrbit(yaw, pitch);
+	setPointerScreenPosition(normX: number, normY: number): void {
+		this.cameraController.setPointerScreenPosition(normX, normY);
 	}
 
 	resetCameraOrbit(): void {
@@ -324,6 +324,10 @@ export class SceneManager {
 			const pivotX = targetScene.x;
 			const pivotY = shipY + 2.5;
 			const pivotZ = targetScene.z;
+
+			// Target yaw is ship heading + mouse horizontal offset
+			const targetYaw = -targetHeading + this.cameraController.getPointerOffsetYaw();
+			this.cameraController.setTargetOrbitYaw(targetYaw);
 
 			const offset = this.cameraController.getSphericalOffset();
 			camX = pivotX + offset.x;

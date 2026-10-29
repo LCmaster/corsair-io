@@ -59,22 +59,40 @@ describe('CameraController', () => {
 		expect(controller.getYawOffset()).toBe(0);
 	});
 
+	it('reacts to pointer screen position left/right and up/down', () => {
+		controller.setMode('chase');
+
+		// Center of screen (normX = 0, normY = 0)
+		controller.setPointerScreenPosition(0, 0);
+		expect(controller.getPointerOffsetYaw()).toBeCloseTo(0);
+		expect(controller.getTargetOrbitPitch()).toBeGreaterThan(0.5);
+
+		// Mouse to the right (+1.0)
+		controller.setPointerScreenPosition(1.0, 0);
+		expect(controller.getPointerOffsetYaw()).toBeCloseTo(-Math.PI, 4);
+
+		// Mouse to the left (-1.0)
+		controller.setPointerScreenPosition(-1.0, 0);
+		expect(controller.getPointerOffsetYaw()).toBeCloseTo(Math.PI, 4);
+
+		// Mouse to top of screen (normY = +1.0)
+		controller.setPointerScreenPosition(0, 1.0);
+		expect(controller.getTargetOrbitPitch()).toBeCloseTo(1.15, 3); // high pitch
+
+		// Mouse to bottom of screen (normY = -1.0)
+		controller.setPointerScreenPosition(0, -1.0);
+		expect(controller.getTargetOrbitPitch()).toBeCloseTo(0.12, 3); // low pitch above water
+	});
+
 	it('calculates spherical orbit offsets with pitch clamping', () => {
 		controller.setMode('chase');
-		// Pitch clamped between [0.12, 1.15]
-		controller.setPointerOrbit(0, -0.5); // too low (underwater)
-		expect(controller.getTargetOrbitPitch()).toBeCloseTo(0.12, 4);
+		controller.setTargetOrbitYaw(Math.PI / 2);
+		controller.setPointerScreenPosition(0, 0);
 
-		controller.setPointerOrbit(0, 2.0); // too high
-		expect(controller.getTargetOrbitPitch()).toBeCloseTo(1.15, 4);
-
-		// Set valid yaw and pitch
-		controller.setPointerOrbit(Math.PI / 2, 0.5);
 		// Update to converge
 		for (let i = 0; i < 40; i++) controller.update(0.1);
 
 		const offset = controller.getSphericalOffset();
-		// At yaw = PI/2, x should be positive, z ~ 0, y > 0
 		expect(offset.x).toBeGreaterThan(15);
 		expect(offset.z).toBeCloseTo(0, 1);
 		expect(offset.y).toBeGreaterThan(5);
