@@ -8,6 +8,9 @@ import { AimReticle } from './AimReticle';
 import { SkyDome } from './SkyDome';
 import { SeabedMesh } from './SeabedMesh';
 import { CoralReefs } from './CoralReefs';
+import { CannonballView } from './CannonballView';
+import { WaterPlungePuffManager } from './WaterPlungePuff';
+import { SalvageHookMesh } from './SalvageHookMesh';
 import { CameraController, type CameraMode } from './CameraController';
 import { worldToScene, sceneToWorld } from './coords';
 import { normalizeAngle } from '../math';
@@ -41,7 +44,9 @@ export class SceneManager {
 	private readonly islandMeshes = new Map<number, IslandMesh>();
 	private readonly sandbarMeshes = new Map<number, SandbarMesh>();
 	private readonly crateMeshes = new Map<number, THREE.Mesh>();
-	private readonly projectileMeshes = new Map<number, THREE.Mesh>();
+	private readonly cannonballViews = new Map<number, CannonballView>();
+	private readonly plungePuffs: WaterPlungePuffManager;
+	private readonly salvageHook: SalvageHookMesh;
 
 	private animFrameId: number | null = null;
 	private lastFrameTime = performance.now();
@@ -137,7 +142,12 @@ export class SceneManager {
 		this.aimReticle = new AimReticle();
 		this.scene.add(this.aimReticle.mesh);
 
-		// 9. Static Terrain (Islands & Sandbars)
+		// 9. Water Plunge Puffs & Salvage Hook System
+		this.plungePuffs = new WaterPlungePuffManager(this.scene);
+		this.salvageHook = new SalvageHookMesh();
+		this.scene.add(this.salvageHook.group);
+
+		// 10. Static Terrain (Islands & Sandbars)
 		this.initTerrain();
 
 		this.startRenderLoop();
@@ -284,6 +294,18 @@ export class SceneManager {
 		const sx = shipWorldX ?? selfPos.x;
 		const sz = shipWorldZ ?? selfPos.z;
 		this.aimReticle.update(worldX, worldZ, isValidArc, sx, sz, isCrateLocked);
+	}
+
+	triggerSalvageReel(crateX: number, crateZ: number): void {
+		const selfPos = this.getSelfPosition();
+		this.salvageHook.startReel(selfPos.x, selfPos.z, crateX, crateZ);
+	}
+
+	triggerSalvageMiss(targetX: number, targetZ: number): void {
+		const selfPos = this.getSelfPosition();
+		this.salvageHook.startMissZip(selfPos.x, selfPos.z, targetX, targetZ, 0.25, () => {
+			this.plungePuffs.spawn(targetX, targetZ);
+		});
 	}
 
 	private startRenderLoop(): void {
@@ -456,34 +478,37 @@ export class SceneManager {
 			}
 		}
 
-		// 6. Update Cannonball Projectiles
+		// 6. Update Stylized Wind Waker Cannonballs
 		const activeProjs = this.entityStore.getProjectiles();
 		const activeProjIds = new Set<number>();
 		for (const proj of activeProjs.values()) {
 			activeProjIds.add(proj.id);
-			let pMesh = this.projectileMeshes.get(proj.id);
-			if (!pMesh) {
-				const pGeo = new THREE.SphereGeometry(0.55, 8, 8);
-				const pMat = new THREE.MeshStandardMaterial({
-					color: 0x212121,
-					roughness: 0.4,
-					metalness: 0.8
-				});
-				pMesh = new THREE.Mesh(pGeo, pMat);
-				pMesh.castShadow = true;
-				this.scene.add(pMesh);
-				this.projectileMeshes.set(proj.id, pMesh);
+			let cView = this.cannonballViews.get(proj.id);
+			if (!cView) {
+				cView = new CannonballView(proj.x, proj.z, proj.vx, proj.vz);
+				this.scene.add(cView.group);
+				this.cannonballViews.set(proj.id, cView);
 			}
-			const pScene = worldToScene(proj.x, proj.z);
-			pMesh.position.set(pScene.x, 3.5, pScene.z);
+			cView.update(proj.x, proj.z);
 		}
-		for (const [id, pMesh] of this.projectileMeshes.entries()) {
+		for (const [id, cView] of this.cannonballViews.entries()) {
 			if (!activeProjIds.has(id)) {
-				this.scene.remove(pMesh);
-				pMesh.geometry.dispose();
-				this.projectileMeshes.delete(id);
+				// Projectile landed -> spawn subtle water plunge puff
+				const sceneX = cView.group.position.x;
+				const sceneZ = cView.group.position.z;
+				const worldPos = sceneToWorld(sceneX, sceneZ);
+				this.plungePuffs.spawn(worldPos.x, worldPos.z);
+
+				this.scene.remove(cView.group);
+				cView.dispose();
+				this.cannonballViews.delete(id);
 			}
 		}
+
+		// 7. Update Water Plunge Puffs & Salvage Hook Animation
+		this.plungePuffs.update(now);
+		const selfPos = this.getSelfPosition();
+		this.salvageHook.update(selfPos.x, selfPos.z, now);
 
 		this.renderer.render(this.scene, this.camera);
 	}
@@ -514,10 +539,12 @@ export class SceneManager {
 			mesh.dispose();
 		}
 		this.remoteShipMeshes.clear();
-		for (const pMesh of this.projectileMeshes.values()) {
-			pMesh.geometry.dispose();
+		for (const cView of this.cannonballViews.values()) {
+			cView.dispose();
 		}
-		this.projectileMeshes.clear();
+		this.cannonballViews.clear();
+		this.plungePuffs.dispose();
+		this.salvageHook.dispose();
 		this.renderer.dispose();
 	}
 }

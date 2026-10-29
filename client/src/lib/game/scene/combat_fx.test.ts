@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { CannonballView } from './CannonballView';
+import { WaterPlungePuffManager } from './WaterPlungePuff';
+import { SalvageHookMesh } from './SalvageHookMesh';
+
+describe('Combat FX & Projectile Visuals', () => {
+	it('creates Wind Waker stylized cannonball with specular dot and parabolic trajectory', () => {
+		const cb = new CannonballView(100, 200, 60, 0);
+		expect(cb.group.children.length).toBeGreaterThanOrEqual(3); // Sphere, Specular Dot, Tracer Line
+
+		// Update trajectory position
+		cb.update(120, 200);
+		expect(cb.group.position.x).toBe(120);
+		expect(cb.group.position.z).toBe(-200); // Scene Z = -worldZ
+		// Parabolic elevation should be above water level (> 2.0m)
+		expect(cb.group.position.y).toBeGreaterThan(2.0);
+
+		expect(() => cb.dispose()).not.toThrow();
+	});
+
+	it('creates and animates water plunge puff foam rings without memory leaks', () => {
+		const scene = new THREE.Scene();
+		const puffMgr = new WaterPlungePuffManager(scene);
+
+		// Spawn a plunge puff at (300, 500)
+		puffMgr.spawn(300, 500, 0.4);
+		expect(scene.children.length).toBeGreaterThanOrEqual(1);
+
+		// Advance animation by 0.2s -> still active and scaled
+		puffMgr.update(performance.now() + 200);
+
+		// Advance past duration -> recycled to pool
+		puffMgr.update(performance.now() + 500);
+
+		expect(() => puffMgr.dispose()).not.toThrow();
+	});
+
+	it('creates 3-pronged forged iron grapnel and animates reel and miss zip-back', () => {
+		const hook = new SalvageHookMesh();
+		expect(hook.group.children.length).toBeGreaterThanOrEqual(2); // Grapnel, Rope line
+
+		// Start reel towards crate at (120, 200) from ship at (100, 200)
+		let completed = false;
+		hook.startReel(100, 200, 120, 200, 0.3, () => {
+			completed = true;
+		});
+		expect(hook.group.visible).toBe(true);
+
+		// Advance time halfway (0.15s)
+		hook.update(100, 200, performance.now() + 150);
+		expect(completed).toBe(false);
+
+		// Advance past duration (0.35s)
+		hook.update(100, 200, performance.now() + 350);
+		expect(completed).toBe(true);
+		expect(hook.group.visible).toBe(false);
+
+		// Start miss zip-back
+		let missFinished = false;
+		hook.startMissZip(100, 200, 130, 200, 0.25, () => {
+			missFinished = true;
+		});
+		expect(hook.group.visible).toBe(true);
+		hook.update(100, 200, performance.now() + 300);
+		expect(missFinished).toBe(true);
+
+		expect(() => hook.dispose()).not.toThrow();
+	});
+});

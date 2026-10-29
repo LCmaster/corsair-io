@@ -383,6 +383,38 @@
 		if (hookCooldownMs > 0) return;
 		hookCooldownMs = 2000;
 		inputController.setFlag(InputFlag.ThrowHook, true);
+
+		// Visual salvage hook grapnel launch
+		const ray = sceneManager?.getCameraRay(mouseNormalized.x, mouseNormalized.y);
+		const currentPos = sceneManager?.getSelfPosition() ?? { x: 0, z: 0 };
+		if (ray && sceneManager) {
+			const aim = calculateAimFromRay(currentPos, ray, 180);
+			let hitCrate: { x: number; z: number } | null = null;
+			for (const cr of entityStore.getCrates().values()) {
+				const cdx = cr.x - currentPos.x;
+				const cdz = cr.z - currentPos.z;
+				if (cdx * cdx + cdz * cdz <= 35 * 35) {
+					const mdx = cr.x - aim.waterHitPoint.x;
+					const mdz = cr.z - aim.waterHitPoint.z;
+					if (mdx * mdx + mdz * mdz <= 8 * 8) {
+						hitCrate = cr;
+						break;
+					}
+				}
+			}
+			if (hitCrate) {
+				sceneManager.triggerSalvageReel(hitCrate.x, hitCrate.z);
+			} else {
+				// Miss: fire-and-zip-back within 35m range
+				const adx = aim.waterHitPoint.x - currentPos.x;
+				const adz = aim.waterHitPoint.z - currentPos.z;
+				const aDist = Math.sqrt(adx * adx + adz * adz) || 1;
+				const clampDist = Math.min(35, aDist);
+				const targetX = currentPos.x + (adx / aDist) * clampDist;
+				const targetZ = currentPos.z + (adz / aDist) * clampDist;
+				sceneManager.triggerSalvageMiss(targetX, targetZ);
+			}
+		}
 	}
 </script>
 
