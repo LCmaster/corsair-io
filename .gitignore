@@ -7,6 +7,7 @@ tmp/
 *.out
 
 # Client
+node_modules/
 client/node_modules/
 client/.svelte-kit/
 client/build/

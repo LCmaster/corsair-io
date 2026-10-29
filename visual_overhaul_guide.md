@@ -142,3 +142,4 @@ flowchart TD
 1. **Model the Stylized Pirate Sloop (`SloopMesh.ts`)**: Replace the placeholder green box with a modular procedural wooden hull, billowing cloth sails, stern lantern, and gunports.
 2. **Upgrade `Ocean.ts` with Seabed Detailing**: Add seabed floor mesh with sand ripples and scattered coral heads beneath the turquoise water shader.
 3. **Add Cannonball Tracers & Splash VFX**: Give broadsides visible white smoke trails and upward water plumes on landing.
+
