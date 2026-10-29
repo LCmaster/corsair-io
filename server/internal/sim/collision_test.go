@@ -244,3 +244,92 @@ func TestCollision_CrateBoundsClamp(t *testing.T) {
 		t.Fatalf("expected crate Z clamped within bounds, got %f", crate.Z())
 	}
 }
+
+func TestCollision_StationaryTurn_UnstuckFromBeach(t *testing.T) {
+	// Island at (500, 500), radius 50, dockRadius 100 -> collision radius 75. minDist = 75 + 12 = 87.
+	island := config.Island{
+		Id:         1,
+		Name:       "Rock",
+		X:          500,
+		Z:          500,
+		Radius:     50,
+		DockRadius: 100,
+	}
+
+	// Ship at (500, 413) -> exactly touching South perimeter (500 - 87 = 413).
+	// Ship is pointing North (heading = 0), straight into the island.
+	ship := sim.NewShipEntity(1, "StuckShip", 500, 413)
+	ship.SetHeading(0.0)
+	ship.SetSpeed(0)
+	ship.SetThrottle(0)
+
+	// Captain turns rudder full starboard to spin bow around toward open sea (South)
+	ship.SetRudder(1)
+
+	dt := float32(0.05)
+	// Turn for 3.5 seconds (70 ticks)
+	for i := 0; i < 70; i++ {
+		sim.StepShipKinematics(ship, dt)
+		sim.ResolveIslandCollision(ship, island)
+	}
+
+	// Vessel turned significantly away from North (heading > 1.5 rad ~ 86 degrees)
+	if ship.Heading() < 1.5 {
+		t.Fatalf("expected ship to pivot away from island, got heading %f", ship.Heading())
+	}
+
+	// Now hoist sails (throttle 3) to sail away towards open water
+	ship.SetRudder(0)
+	ship.SetThrottle(3)
+	for i := 0; i < 40; i++ { // 2 seconds
+		sim.StepShipKinematics(ship, dt)
+		sim.ResolveIslandCollision(ship, island)
+	}
+
+	// Ship has moved away from island (Z was 413, moving south means Z should decrease or distance from center should increase)
+	dx := ship.X() - island.X
+	dz := ship.Z() - island.Z
+	newDist := float32(math.Sqrt(float64(dx*dx + dz*dz)))
+	if newDist <= 87.0 {
+		t.Fatalf("expected ship to successfully escape island, got distance %f (<= 87)", newDist)
+	}
+	if ship.Speed() <= 0 {
+		t.Fatalf("expected ship to gain forward speed away from island, got %f", ship.Speed())
+	}
+}
+
+func TestCollision_StationaryTurn_UnstuckFromWorldLimit(t *testing.T) {
+	worldSize := float32(2000)
+	// Ship pressed against North world limit (Z = worldSize - radius = 2000 - 12 = 1988)
+	// Heading North (0.0 rad) into the boundary, at standstill
+	ship := sim.NewShipEntity(1, "WallShip", 1000, worldSize-12.0)
+	ship.SetHeading(0.0)
+	ship.SetSpeed(0)
+	ship.SetThrottle(0)
+
+	// Turn port to rotate bow South (toward open water)
+	ship.SetRudder(-1)
+
+	dt := float32(0.05)
+	for i := 0; i < 70; i++ { // 3.5s
+		sim.StepShipKinematics(ship, dt)
+		sim.ClampWorldBounds(ship, worldSize)
+	}
+
+	if ship.Heading() > -1.5 {
+		t.Fatalf("expected ship to turn South away from world border, got heading %f", ship.Heading())
+	}
+
+	// Hoist sails and sail away South
+	ship.SetRudder(0)
+	ship.SetThrottle(2)
+	for i := 0; i < 40; i++ {
+		sim.StepShipKinematics(ship, dt)
+		sim.ClampWorldBounds(ship, worldSize)
+	}
+
+	// Ship position has sailed back into the world (Z < 1988)
+	if ship.Z() >= worldSize-12.0 {
+		t.Fatalf("expected ship to sail away from world wall into map, got Z=%f", ship.Z())
+	}
+}

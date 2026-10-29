@@ -17,6 +17,9 @@ const (
 	SloopKeelDragDecay float32 = 8.0
 	// SloopMaxTurnRate is the maximum angular velocity in radians per second at top speed.
 	SloopMaxTurnRate float32 = 1.2
+	// SloopMinTurnFloor is the minimum turn rate multiplier (40%) when stationary or under furled sails,
+	// allowing vessels to pivot on the spot and unstuck from obstacles.
+	SloopMinTurnFloor float32 = 0.40
 	// SloopBattleTurnBonus is the turn rate multiplier when at Battle Sails (+35%).
 	SloopBattleTurnBonus float32 = 1.35
 )
@@ -72,14 +75,23 @@ func StepShipKinematics(ship *ShipEntity, dt float32) {
 	}
 	ship.SetSpeed(currentSpeed)
 
-	// Speed-scaled turning rate (stationary ships cannot turn)
-	speedRatio := currentSpeed / SloopMaxSpeed
-	turnBonus := float32(1.0)
-	if throttle == 3 {
-		turnBonus = SloopBattleTurnBonus
-	}
+	// Speed-scaled turning rate with 40% floor for stationary/furled maneuverability
+	// (Moored ships are anchored and locked against turning)
+	turnRate := float32(0.0)
+	if !ship.IsDocked() && rudder != 0 {
+		speedRatio := currentSpeed / SloopMaxSpeed
+		turnFactor := speedRatio
+		if turnFactor < SloopMinTurnFloor {
+			turnFactor = SloopMinTurnFloor
+		}
 
-	turnRate := SloopMaxTurnRate * speedRatio * float32(rudder) * turnBonus
+		turnBonus := float32(1.0)
+		if throttle == 3 {
+			turnBonus = SloopBattleTurnBonus
+		}
+
+		turnRate = SloopMaxTurnRate * turnFactor * float32(rudder) * turnBonus
+	}
 
 	heading := NormalizeAngle(ship.Heading() + turnRate*dt)
 	ship.SetHeading(heading)

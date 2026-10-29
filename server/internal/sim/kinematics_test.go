@@ -73,11 +73,89 @@ func TestKinematics_SpeedScaledRudder(t *testing.T) {
 	sim.StepShipKinematics(shipAtRest, dt)
 	sim.StepShipKinematics(shipMoving, dt)
 
-	if shipAtRest.Heading() != 0 {
-		t.Fatalf("expected stationary ship to have 0 turn rate, got heading %f", shipAtRest.Heading())
+	// Stationary ship turns with the 40% floor (1.2 * 0.40 * 0.05 = 0.024 rad)
+	expectedRestTurn := float32(sim.SloopMaxTurnRate * sim.SloopMinTurnFloor * 1 * dt)
+	if math.Abs(float64(shipAtRest.Heading()-expectedRestTurn)) > 1e-4 {
+		t.Fatalf("expected stationary ship to turn at floor %f, got %f", expectedRestTurn, shipAtRest.Heading())
 	}
-	if shipMoving.Heading() == 0 {
-		t.Fatalf("expected moving ship to turn with rudder, got heading 0")
+
+	// Moving ship at 15 knots (speedRatio = 15/25 = 0.60 > 0.40 floor) turns faster
+	if shipMoving.Heading() <= shipAtRest.Heading() {
+		t.Fatalf("expected moving ship turn (%f) to exceed stationary turn (%f)", shipMoving.Heading(), shipAtRest.Heading())
+	}
+}
+
+func TestKinematics_StationaryTurning_TurnFloor(t *testing.T) {
+	ship := sim.NewShipEntity(1, "IdleShip", 100, 100)
+	ship.SetSpeed(0)
+	ship.SetThrottle(0)
+	ship.SetRudder(1) // Starboard
+
+	dt := float32(1.0) // 1 second
+	sim.StepShipKinematics(ship, dt)
+
+	// Expected turn rate at rest = SloopMaxTurnRate * SloopMinTurnFloor * 1 = 1.2 * 0.40 = 0.48 rad
+	expectedHeading := float32(sim.SloopMaxTurnRate * sim.SloopMinTurnFloor)
+	if math.Abs(float64(ship.Heading()-expectedHeading)) > 1e-4 {
+		t.Fatalf("expected 1s stationary turn of %f rad, got %f rad", expectedHeading, ship.Heading())
+	}
+
+	// Position must remain unchanged at (100, 100)
+	if ship.X() != 100 || ship.Z() != 100 {
+		t.Fatalf("expected stationary turn not to displace position, got (%f, %f)", ship.X(), ship.Z())
+	}
+}
+
+func TestKinematics_StationaryTurning_NoLateralDrift(t *testing.T) {
+	ship := sim.NewShipEntity(1, "PivotShip", 50, 50)
+	ship.SetSpeed(0)
+	ship.SetThrottle(0)
+	ship.SetRudder(-1) // Port
+
+	dt := float32(0.05)
+	for i := 0; i < 20; i++ {
+		sim.StepShipKinematics(ship, dt)
+	}
+
+	if ship.LateralSpeed() != 0 {
+		t.Fatalf("expected stationary turn to have 0 lateral drift, got %f", ship.LateralSpeed())
+	}
+	if ship.X() != 50 || ship.Z() != 50 {
+		t.Fatalf("expected stationary turn to have 0 positional drift, got (%f, %f)", ship.X(), ship.Z())
+	}
+}
+
+func TestKinematics_MooredShip_NoTurning(t *testing.T) {
+	ship := sim.NewShipEntity(1, "MooredShip", 200, 200)
+	ship.SetDocked(true, 1)
+	ship.SetRudder(1) // Try steering starboard while moored
+
+	dt := float32(0.05)
+	sim.StepShipKinematics(ship, dt)
+
+	if ship.Heading() != 0 {
+		t.Fatalf("expected moored ship heading locked at 0, got %f", ship.Heading())
+	}
+}
+
+func TestKinematics_SpeedScaledTurning_Continuity(t *testing.T) {
+	// Below floor speed (e.g. speed = 5 knots, speedRatio = 5/25 = 0.20 < 0.40 floor) -> uses floor 0.40
+	shipSlow := sim.NewShipEntity(1, "SlowShip", 0, 0)
+	shipSlow.SetSpeed(5.0)
+	shipSlow.SetRudder(1)
+
+	// Stationary ship (speed = 0 knots) -> uses floor 0.40
+	shipRest := sim.NewShipEntity(2, "RestShip", 0, 0)
+	shipRest.SetSpeed(0.0)
+	shipRest.SetRudder(1)
+
+	dt := float32(0.05)
+	sim.StepShipKinematics(shipSlow, dt)
+	sim.StepShipKinematics(shipRest, dt)
+
+	if math.Abs(float64(shipSlow.Heading()-shipRest.Heading())) > 1e-4 {
+		t.Fatalf("expected sub-floor speeds to match stationary floor turn rate, got slow=%f rest=%f",
+			shipSlow.Heading(), shipRest.Heading())
 	}
 }
 

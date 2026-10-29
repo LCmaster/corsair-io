@@ -12,11 +12,16 @@ All physical entity movement, collision detection, and projectile trajectories a
 - World coordinate system: Origin $(0, 0)$ is at the South-West corner of the ocean map; world bounds span $[0, \text{worldSize}]$ on both axes.
 - In Three.js client space: $X_{\text{scene}} = X_{\text{world}}$, $Z_{\text{scene}} = -Z_{\text{world}}$.
 
-### 1.2 Ship Dynamics & Classes
+### 1.2 Ship Dynamics & Turning Mechanics
 Ships operate under a semi-realistic hydrodynamic model accounting for throttle acceleration, rudder turning torque, hydrodynamic linear drag, and rotational angular damping:
 
 $$\mathbf{v}_{t+1} = \mathbf{v}_t + (\mathbf{F}_{\text{thrust}} - \mathbf{F}_{\text{drag}}) \cdot \Delta t$$
 $$\theta_{t+1} = \theta_t + \omega_t \cdot \Delta t$$
+
+- **Stationary Turning Floor ($40\%$ floor, $0.48\,\text{rad/s} \approx 27.5^\circ/\text{s}$):** When forward speed drops to zero or sails are furled (`notch 0`), the vessel retains a minimum turn rate factor ($S_{\text{floor}} = 0.40$), enabling captains to pivot on the spot and steer their bow away from obstacles (islands, sandbars, or world borders).
+- **Speed-Scaled Turning & Battle Sails:** Above $10\,\text{knots}$ ($40\%$ speed), turn rate scales linearly with velocity up to $1.20\,\text{rad/s}$ at top speed ($25\,\text{knots}$), with a $+35\%$ agility bonus at Battle Sails (`notch 3`, $15\,\text{knots}$).
+- **Moored Safe Harbor Turning Lock:** While officially docked in safe harbor (`isDocked == true`), the ship is anchored and rudder turning is locked. Turning unlocks immediately upon casting off (`KeyE` or hoisting sails).
+- **Pure Yaw Pivot at Standstill:** Stationary turns produce zero lateral drift and zero roll tilt, rotating cleanly around the vessel's vertical axis.
 
 | Ship Class | Base Hull HP | Top Speed ($u/\text{s}$) | Turn Rate ($\text{rad}/\text{s}$) | Drag Coefficient | Cannons (Port/Stbd) | Occupancy Max |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -115,6 +120,7 @@ To solve forward visibility obstruction when looking ahead from behind the stern
 - **Tangential Coast Sliding & Zero Lateral Stickiness:** Inward penetrating normal velocity is cancelled while tangential velocity along the coast is preserved, allowing ships to smoothly slide along coastlines rather than sticking to the beach.
 - **Outward Heading Deflection Assist:** When sailing into an island boundary at an inward angle, the simulation gently deflects the vessel's heading outward toward the tangent, naturally steering the bow back toward open water.
 - **Subtle Speed Dampening:** Contact with the shoreline applies a $40\%$ speed reduction ($60\%$ velocity retention) without jarring screen shake or disruptive particle clutter, providing clear tactile resistance while preserving smooth navigational recovery.
+- **Unrestricted Pivot & Obstacle Unstuck:** Captains grounded or pressed against an island shoreline or world boundary limit can freely turn the rudder at zero speed ($0.48\,\text{rad/s}$ stationary turn floor) to pivot their bow toward open waters. The authoritative collision resolver keeps the hull projected outside the obstacle perimeter throughout rotation, allowing clean acceleration into the open sea without nose-locking.
 
 ### 4.4 Atmospheric Horizon Visibility & Distance Culling
 - **Atmospheric Visibility Envelope ($380\text{m}\text{--}800\text{m}$):** Tropical sea fog follows a progressive linear ramp: terrain features are crisp and uninhibited up to $380\,\text{m}$, smoothly blend into the pale tropical sea haze (`#b2ebf2`) between $380\,\text{m}$ and $800\,\text{m}$, and reach $100\%$ opacity at $800\,\text{m}$.
