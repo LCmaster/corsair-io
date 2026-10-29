@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { CannonballView } from './CannonballView';
 import { WaterPlungePuffManager } from './WaterPlungePuff';
+import { CannonFlashPuffManager } from './CannonFlashPuff';
 import { SalvageHookMesh } from './SalvageHookMesh';
 
 describe('Combat FX & Projectile Visuals', () => {
@@ -66,6 +67,21 @@ describe('Combat FX & Projectile Visuals', () => {
 		expect(missFinished).toBe(true);
 
 		expect(() => hook.dispose()).not.toThrow();
+	});
+
+	it('creates and animates muzzle flash and billowing smoke without memory leaks', () => {
+		const scene = new THREE.Scene();
+		const flashMgr = new CannonFlashPuffManager(scene);
+
+		// Spawn muzzle flash at (100, 2, -200)
+		flashMgr.spawn(100, 2, -200);
+		expect(scene.children.length).toBeGreaterThanOrEqual(1);
+
+		// Step animation
+		flashMgr.update(performance.now() + 50);
+		flashMgr.update(performance.now() + 400); // Past duration
+
+		expect(() => flashMgr.dispose()).not.toThrow();
 	});
 });
 

@@ -371,11 +371,15 @@
 
 		if (arc.valid) {
 			cannonCooldownMs = 2000;
-			if (arc.side === 'port') {
+			const side = arc.side ?? 'starboard';
+			if (side === 'port') {
 				inputController.setFlag(InputFlag.FirePort, true);
 			} else {
 				inputController.setFlag(InputFlag.FireStbd, true);
 			}
+
+			// Instantaneous 0ms visual broadside firing: muzzle flash, billowing smoke, and soaring cannonball!
+			sceneManager?.triggerPlayerFire(aim.aimYaw, aim.aimPitchDist, side);
 		}
 	}
 

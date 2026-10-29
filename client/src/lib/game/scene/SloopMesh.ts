@@ -334,6 +334,12 @@ export class SloopMesh {
 		return this.sailMaterial.opacity;
 	}
 
+	getGunwaleWorldPos(side: 'port' | 'starboard'): THREE.Vector3 {
+		this.group.updateMatrixWorld(true);
+		const local = new THREE.Vector3(side === 'port' ? -3.4 : 3.4, 1.8, 0);
+		return this.group.localToWorld(local);
+	}
+
 	dispose(): void {
 		this.billboard.dispose();
 		this.wake.dispose();

@@ -420,3 +420,60 @@ func TestTwoBotsDetectionRadiusFogOfWar(t *testing.T) {
 		t.Fatalf("bot2 (%d) should be visible in snapshot at distance 300 <= 500", bot2.ShipID)
 	}
 }
+
+func TestBotFireBroadsideReceivesProjectileInSnapshot(t *testing.T) {
+	_, _, wsURL := setupIntegrationServer(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	tok := makeToken(t, "p-gunner", "Gunner Jack")
+	bot, err := testkit.NewBot(ctx, wsURL, tok)
+	if err != nil {
+		t.Fatalf("failed to create bot: %v", err)
+	}
+	defer bot.Close()
+
+	// Fire broadside at 90 degrees starboard
+	bot.Seq++
+	input := &protocol.CmdInputPayload{
+		Seq:          bot.Seq,
+		Throttle:     0,
+		Rudder:       0,
+		AimYaw:       bot.Heading + float32(math.Pi/2),
+		AimPitchDist: 80.0,
+		Flags:        protocol.InputFlagFireStbd,
+	}
+	if err := bot.Client.Send(input); err != nil {
+		t.Fatalf("failed to send fire input: %v", err)
+	}
+
+	// Receive snapshots and look for projectile
+	var foundProj *protocol.ProjectileSnapshot
+	for i := 0; i < 15; i++ {
+		snap, err := bot.Client.RecvSnapshot(500 * time.Millisecond)
+		if err != nil {
+			t.Fatalf("failed to recv snapshot %d: %v", i, err)
+		}
+		if len(snap.Projectiles) > 0 {
+			for _, p := range snap.Projectiles {
+				if p.OwnerId == bot.ShipID {
+					pCopy := p
+					foundProj = &pCopy
+					break
+				}
+			}
+			if foundProj != nil {
+				break
+			}
+		}
+	}
+
+	if foundProj == nil {
+		t.Fatalf("expected to receive projectile owned by ship %d in snapshot, got 0 projectiles", bot.ShipID)
+	}
+
+	if foundProj.Vx == 0 && foundProj.Vz == 0 {
+		t.Fatalf("expected projectile to have non-zero velocity, got vx=%f, vz=%f", foundProj.Vx, foundProj.Vz)
+	}
+}

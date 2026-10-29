@@ -10,6 +10,7 @@ import { SeabedMesh } from './SeabedMesh';
 import { CoralReefs } from './CoralReefs';
 import { CannonballView } from './CannonballView';
 import { WaterPlungePuffManager } from './WaterPlungePuff';
+import { CannonFlashPuffManager } from './CannonFlashPuff';
 import { SalvageHookMesh } from './SalvageHookMesh';
 import { CameraController, type CameraMode } from './CameraController';
 import { worldToScene, sceneToWorld } from './coords';
@@ -45,7 +46,9 @@ export class SceneManager {
 	private readonly sandbarMeshes = new Map<number, SandbarMesh>();
 	private readonly crateMeshes = new Map<number, THREE.Mesh>();
 	private readonly cannonballViews = new Map<number, CannonballView>();
+	private readonly localPredictedCannonballs: CannonballView[] = [];
 	private readonly plungePuffs: WaterPlungePuffManager;
+	private readonly flashPuffs: CannonFlashPuffManager;
 	private readonly salvageHook: SalvageHookMesh;
 
 	private animFrameId: number | null = null;
@@ -142,8 +145,9 @@ export class SceneManager {
 		this.aimReticle = new AimReticle();
 		this.scene.add(this.aimReticle.mesh);
 
-		// 9. Water Plunge Puffs & Salvage Hook System
+		// 9. Water Plunge Puffs, Muzzle Flashes & Salvage Hook System
 		this.plungePuffs = new WaterPlungePuffManager(this.scene);
+		this.flashPuffs = new CannonFlashPuffManager(this.scene);
 		this.salvageHook = new SalvageHookMesh();
 		this.scene.add(this.salvageHook.group);
 
@@ -294,6 +298,25 @@ export class SceneManager {
 		const sx = shipWorldX ?? selfPos.x;
 		const sz = shipWorldZ ?? selfPos.z;
 		this.aimReticle.update(worldX, worldZ, isValidArc, sx, sz, isCrateLocked);
+	}
+
+	triggerPlayerFire(aimYaw: number, aimPitchDist: number, side: 'port' | 'starboard'): void {
+		// 1. Muzzle flash & smoke at gunwale
+		const gunwaleWorld = this.selfShipMesh.getGunwaleWorldPos(side);
+		this.flashPuffs.spawn(gunwaleWorld.x, gunwaleWorld.y, gunwaleWorld.z);
+
+		// 2. Canonical world coordinates of gunwale
+		const worldPos = sceneToWorld(gunwaleWorld.x, gunwaleWorld.z);
+
+		// 3. Launch velocity towards aimYaw at 60 m/s
+		const speed = 60.0;
+		const vx = Math.sin(aimYaw) * speed;
+		const vz = Math.cos(aimYaw) * speed;
+
+		// 4. Spawn instant visual cannonball
+		const cView = new CannonballView(worldPos.x, worldPos.z, vx, vz, aimPitchDist);
+		this.scene.add(cView.group);
+		this.localPredictedCannonballs.push(cView);
 	}
 
 	triggerSalvageReel(crateX: number, crateZ: number): void {
@@ -478,10 +501,27 @@ export class SceneManager {
 			}
 		}
 
-		// 6. Update Stylized Wind Waker Cannonballs
+		// 6a. Step Local Predicted Cannonballs at 60 FPS
+		for (let i = this.localPredictedCannonballs.length - 1; i >= 0; i--) {
+			const cView = this.localPredictedCannonballs[i];
+			const airborne = cView.step(dt);
+			if (!airborne) {
+				const target = cView.getTargetWorldPos();
+				this.plungePuffs.spawn(target.x, target.z);
+				this.scene.remove(cView.group);
+				cView.dispose();
+				this.localPredictedCannonballs.splice(i, 1);
+			}
+		}
+
+		// 6b. Update Replicated Remote Cannonballs
 		const activeProjs = this.entityStore.getProjectiles();
 		const activeProjIds = new Set<number>();
 		for (const proj of activeProjs.values()) {
+			// Skip local player's own projectiles if predicted locally to avoid duplicates
+			if (selfState && proj.ownerId === selfState.shipId && this.localPredictedCannonballs.length > 0) {
+				continue;
+			}
 			activeProjIds.add(proj.id);
 			let cView = this.cannonballViews.get(proj.id);
 			if (!cView) {
@@ -505,8 +545,9 @@ export class SceneManager {
 			}
 		}
 
-		// 7. Update Water Plunge Puffs & Salvage Hook Animation
+		// 7. Update Water Plunge Puffs, Muzzle Flashes & Salvage Hook Animation
 		this.plungePuffs.update(now);
+		this.flashPuffs.update(now);
 		const selfPos = this.getSelfPosition();
 		this.salvageHook.update(selfPos.x, selfPos.z, now);
 
@@ -543,7 +584,12 @@ export class SceneManager {
 			cView.dispose();
 		}
 		this.cannonballViews.clear();
+		for (const cView of this.localPredictedCannonballs) {
+			cView.dispose();
+		}
+		this.localPredictedCannonballs.length = 0;
 		this.plungePuffs.dispose();
+		this.flashPuffs.dispose();
 		this.salvageHook.dispose();
 		this.renderer.dispose();
 	}
