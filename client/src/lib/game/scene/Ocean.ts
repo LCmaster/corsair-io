@@ -284,13 +284,23 @@ export class Ocean {
 
 					waterColor += vec3(1.0, 0.98, 0.90) * specular;
 
-					// 9. Shoreline surf breaker foam along islands and sandbars (clean surf, no open-sea honeycomb)
-					if (minShoreDist < 30.0 && minShoreDist > -15.0) {
-						float shoreNoise = sin(dot(vWorldPos.xz, vec2(0.88, 0.47)) * 0.32 + uTime * 2.0);
-						float foamDist = abs(minShoreDist - (2.5 + shoreNoise * 3.5));
-						float shoreFoam = smoothstep(14.0, 0.0, foamDist);
-						waterColor = mix(waterColor, uFoamColor, shoreFoam * 0.82);
-						alpha = max(alpha, shoreFoam * 0.92);
+					// 9. Shoreline surf foam: smooth organic beach wash with gentle swell ebb & flow
+					if (minShoreDist < 32.0 && minShoreDist > -18.0) {
+						// Gentle large-scale curving along beach perimeter (no high-frequency sawteeth)
+						float shoreCove = sin(vWorldPos.x * 0.045 + vWorldPos.z * 0.035 + uTime * 0.8) * 2.2;
+						float washDist = minShoreDist + shoreCove;
+
+						// Solid beach wash: thickest right at the sand waterline, softly dissipating outward
+						float shoreWash = smoothstep(16.0, -2.0, washDist);
+
+						// Rhythmic rolling breaker crest that ebbs and flows with the ocean swell
+						float swellPulse = sin(uTime * 1.5) * 2.5;
+						float breaker = smoothstep(5.0, 0.0, abs(washDist - (6.5 + swellPulse)));
+
+						// Combined velvety surf foam with soft feathered edges
+						float shoreFoam = clamp(shoreWash * 0.68 + breaker * 0.42, 0.0, 1.0);
+						waterColor = mix(waterColor, uFoamColor, shoreFoam * 0.85);
+						alpha = max(alpha, shoreFoam * 0.90);
 					}
 
 					// 10. Horizon atmospheric fog
