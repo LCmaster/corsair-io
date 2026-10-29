@@ -49,6 +49,8 @@
 	let activeTool: 'cannon' | 'hook' = $state('cannon');
 	let cannonCooldownMs = $state(0);
 	let hookCooldownMs = $state(0);
+	let isPrimaryHeld = false;
+	let isSpaceHeld = false;
 
 	function setTool(tool: 'cannon' | 'hook') {
 		activeTool = tool;
@@ -64,6 +66,7 @@
 		window.addEventListener('keydown', onKeyDown);
 		window.addEventListener('keyup', onKeyUp);
 		window.addEventListener('mousemove', onMouseMove);
+		window.addEventListener('pointerup', onPointerUp);
 		window.addEventListener('blur', onBlur);
 		window.addEventListener('resize', onResize);
 	});
@@ -73,6 +76,7 @@
 			window.removeEventListener('keydown', onKeyDown);
 			window.removeEventListener('keyup', onKeyUp);
 			window.removeEventListener('mousemove', onMouseMove);
+			window.removeEventListener('pointerup', onPointerUp);
 			window.removeEventListener('blur', onBlur);
 			window.removeEventListener('resize', onResize);
 		}
@@ -217,6 +221,11 @@
 			cannonCooldownMs = Math.max(0, cannonCooldownMs - 50);
 			hookCooldownMs = Math.max(0, hookCooldownMs - 50);
 
+			// Continuous auto-fire on holding Left Click or Space: shoots as soon as cannon is ready
+			if ((isPrimaryHeld || isSpaceHeld) && activeTool === 'cannon' && cannonCooldownMs <= 0) {
+				triggerFire();
+			}
+
 			socket.send(packet);
 		}, 50);
 	}
@@ -233,6 +242,12 @@
 			isOrbiting = true;
 			lastPointerX = e.clientX;
 			canvas?.setPointerCapture(e.pointerId);
+			return;
+		}
+
+		if (e.button === 0) {
+			isPrimaryHeld = true;
+			triggerPrimaryAction();
 		}
 	}
 
@@ -245,6 +260,9 @@
 	}
 
 	function onPointerUp(e: PointerEvent) {
+		if (e.button === 0) {
+			isPrimaryHeld = false;
+		}
 		if (isOrbiting) {
 			isOrbiting = false;
 			try {
@@ -282,12 +300,16 @@
 
 		inputController.handleKeyDown(e.code);
 
-		if (e.code === 'Space') {
+		if (e.code === 'Space' && !e.repeat) {
+			isSpaceHeld = true;
 			triggerPrimaryAction();
 		}
 	}
 
 	function onKeyUp(e: KeyboardEvent) {
+		if (e.code === 'Space') {
+			isSpaceHeld = false;
+		}
 		if (!embarked) return;
 		inputController.handleKeyUp(e.code);
 	}
@@ -341,6 +363,8 @@
 	}
 
 	function onBlur() {
+		isPrimaryHeld = false;
+		isSpaceHeld = false;
 		inputController.releaseHeldKeys();
 		chartToggle.reset();
 		chartOpen = false;
@@ -435,7 +459,6 @@
 		bind:this={canvas}
 		class="absolute inset-0 w-full h-full block touch-none z-0"
 		style="position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; display: block;"
-		onclick={triggerPrimaryAction}
 		oncontextmenu={(e) => {
 			e.preventDefault();
 			if (activeTool === 'cannon') {
