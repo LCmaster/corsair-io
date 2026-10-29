@@ -57,22 +57,22 @@
 
 ## Phase V3: Stylized Pirate Sloop & Nautical Artistry
 
-- [ ] **V3.1 (Red): Sloop Geometry & Rigging Tests** (`client/src/lib/game/scene/sloop_mesh.test.ts`)
+- [x] **V3.1 (Red): Sloop Geometry & Rigging Tests** (`client/src/lib/game/scene/sloop_mesh.test.ts`)
   - Verify hull parts hierarchy and material assignment.
   - Verify billow vertex displacement calculations.
-- [ ] **V3.2 (Green): Curved Wooden Hull Architecture** (`client/src/lib/game/scene/SloopMesh.ts`)
+- [x] **V3.2 (Green): Curved Wooden Hull Architecture** (`client/src/lib/game/scene/SloopMesh.ts`)
   - Tapered cutwater bow stem post with angled bowsprit.
   - Inward tumblehome hull waist with wooden deck planking strips.
   - Elevated poop deck stern castle with helm wheel and brass stern lantern.
   - Dark iron gunport openings along bulwarks.
-- [ ] **V3.3: Billowing Sails with Canvas Heraldry & Rigging**
+- [x] **V3.3: Billowing Sails with Canvas Heraldry & Rigging**
   - Parabolic curved billowing main sail and triangular jib.
   - Canvas emblem rendering with pirate heraldry (skull & crossed cutlasses).
   - Standing rigging lines (`THREE.LineSegments`) and wooden yardarms.
   - Visible cast-iron 6-pounder cannon barrels.
-- [ ] **V3.4: Dynamic V-Churn Bow Wave Spray** (`client/src/lib/game/scene/BowSpray.ts`)
+- [x] **V3.4: Dynamic V-Churn Bow Wave Spray** (`client/src/lib/game/scene/BowSpray.ts`)
   - Particle spray emitter at ship prow scaling with speed.
-- [ ] **Commit V3:** `feat(graphics): stylized curved wooden sloop, billowing sails, standing rigging, and bow spray`
+- [x] **Commit V3:** `feat(graphics): stylized curved wooden sloop, billowing sails, standing rigging, and bow spray`
 
 ---
 

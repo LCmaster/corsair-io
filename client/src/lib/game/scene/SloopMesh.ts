@@ -2,66 +2,278 @@ import * as THREE from 'three';
 import { sampleWaveHeight } from './Ocean';
 import { worldToScene, headingToSceneYaw } from './coords';
 import { WakeRibbon } from './WakeRibbon';
+import { BowSpray } from './BowSpray';
 import { ShipBillboard } from './ShipBillboard';
+
+function createSailCanvasTexture(): THREE.Texture | null {
+	if (typeof document === 'undefined') return null;
+	const canvas = document.createElement('canvas');
+	canvas.width = 256;
+	canvas.height = 256;
+	const ctx = canvas.getContext('2d');
+	if (!ctx) return null;
+
+	// Base sail cloth
+	ctx.fillStyle = '#f4ecd8';
+	ctx.fillRect(0, 0, 256, 256);
+
+	// Vertical cloth panel seams
+	ctx.strokeStyle = '#e0d5be';
+	ctx.lineWidth = 2;
+	for (let x = 32; x < 256; x += 32) {
+		ctx.beginPath();
+		ctx.moveTo(x, 0);
+		ctx.lineTo(x, 256);
+		ctx.stroke();
+	}
+
+	// Pirate Heraldry Stencil in weathered charcoal
+	ctx.fillStyle = '#262626';
+	ctx.strokeStyle = '#262626';
+	ctx.lineWidth = 7;
+	ctx.lineCap = 'round';
+
+	// Crossed Bones / Cutlasses
+	ctx.beginPath();
+	ctx.moveTo(64, 185);
+	ctx.lineTo(192, 95);
+	ctx.moveTo(192, 185);
+	ctx.lineTo(64, 95);
+	ctx.stroke();
+
+	// Pirate Skull
+	ctx.beginPath();
+	ctx.arc(128, 120, 32, 0, Math.PI * 2);
+	ctx.fill();
+
+	// Skull jaw
+	ctx.fillRect(114, 142, 28, 16);
+
+	// Eye sockets & nose cutouts (cloth color)
+	ctx.fillStyle = '#f4ecd8';
+	ctx.beginPath();
+	ctx.arc(116, 122, 6.5, 0, Math.PI * 2);
+	ctx.arc(140, 122, 6.5, 0, Math.PI * 2);
+	ctx.fill();
+
+	ctx.beginPath();
+	ctx.moveTo(128, 130);
+	ctx.lineTo(124, 138);
+	ctx.lineTo(132, 138);
+	ctx.closePath();
+	ctx.fill();
+
+	const texture = new THREE.CanvasTexture(canvas);
+	return texture;
+}
 
 export class SloopMesh {
 	public readonly group: THREE.Group;
 	public readonly wake: WakeRibbon;
+	public readonly bowSpray: BowSpray;
 	public readonly billboard: ShipBillboard;
-	private readonly hull: THREE.Mesh;
-	private readonly sail: THREE.Mesh;
+	private readonly hull: THREE.Group;
 
 	constructor(isSelf = false) {
 		this.group = new THREE.Group();
 		this.wake = new WakeRibbon();
+		this.bowSpray = new BowSpray();
 		this.billboard = new ShipBillboard();
+
+		this.group.add(this.bowSpray.group);
 		this.group.add(this.billboard.sprite);
 
-		// Hull geometry: tapered ship hull (width 6, height 3, length 16)
-		const hullGeo = new THREE.BoxGeometry(6, 3, 16);
-		const hullMat = new THREE.MeshStandardMaterial({
-			color: isSelf ? 0x2e7d32 : 0x6d4c41, // Greenish trim for player, rich wood for others
-			roughness: 0.8,
+		// Common Materials
+		const oakWoodMat = new THREE.MeshStandardMaterial({
+			color: isSelf ? 0x2e7d32 : 0x5d4037, // Greenish trim for player, rich weathered oak for others
+			roughness: 0.75,
 			metalness: 0.1
 		});
-		this.hull = new THREE.Mesh(hullGeo, hullMat);
-		this.hull.position.y = 1.0;
-		this.hull.castShadow = true;
-		this.hull.receiveShadow = true;
+
+		const darkTrimMat = new THREE.MeshStandardMaterial({
+			color: 0x3e2723, // Dark charred timber
+			roughness: 0.85
+		});
+
+		const ironMat = new THREE.MeshStandardMaterial({
+			color: 0x212121, // Black cast iron
+			roughness: 0.5,
+			metalness: 0.8
+		});
+
+		const brassMat = new THREE.MeshStandardMaterial({
+			color: 0xd4af37, // Burnished brass
+			roughness: 0.35,
+			metalness: 0.85
+		});
+
+		// 1. Procedural Tapered Wooden Hull
+		this.hull = new THREE.Group();
+		this.hull.name = 'Hull';
+
+		// Main midship hull block with tumblehome inward taper
+		const midHullGeo = new THREE.BoxGeometry(6.2, 3.2, 10);
+		const midHull = new THREE.Mesh(midHullGeo, oakWoodMat);
+		midHull.position.set(0, 1.2, 0);
+		midHull.castShadow = true;
+		midHull.receiveShadow = true;
+		this.hull.add(midHull);
+
+		// Flared Bow cutwater wedge pointing to -Z
+		const bowGeo = new THREE.CylinderGeometry(0.1, 3.1, 6.0, 4);
+		bowGeo.rotateZ(Math.PI / 2);
+		bowGeo.rotateY(Math.PI / 4);
+		const bow = new THREE.Mesh(bowGeo, oakWoodMat);
+		bow.position.set(0, 1.2, -6.8);
+		bow.scale.set(1.0, 1.0, 1.4);
+		bow.castShadow = true;
+		this.hull.add(bow);
+
+		// Elevated Stern / Quarterdeck Castle (+Z in Three.js right-handed frame)
+		const poopDeckGeo = new THREE.BoxGeometry(5.6, 2.4, 4.2);
+		const poopDeck = new THREE.Mesh(poopDeckGeo, darkTrimMat);
+		poopDeck.position.set(0, 2.8, 3.5);
+		poopDeck.castShadow = true;
+		poopDeck.receiveShadow = true;
+		this.hull.add(poopDeck);
+
+		// Wooden Helm Wheel Station on Poop Deck
+		const helmStandGeo = new THREE.CylinderGeometry(0.2, 0.25, 1.5, 6);
+		const helmStand = new THREE.Mesh(helmStandGeo, darkTrimMat);
+		helmStand.position.set(0, 4.3, 3.2);
+		this.hull.add(helmStand);
+
+		const helmWheelGeo = new THREE.TorusGeometry(0.6, 0.08, 6, 8);
+		const helmWheel = new THREE.Mesh(helmWheelGeo, brassMat);
+		helmWheel.position.set(0, 4.8, 3.2);
+		this.hull.add(helmWheel);
+
+		// Burnished Brass Stern Lantern
+		const lanternGeo = new THREE.DodecahedronGeometry(0.5, 0);
+		const lantern = new THREE.Mesh(lanternGeo, brassMat);
+		lantern.name = 'SternLantern';
+		lantern.position.set(0, 4.5, 5.8);
+		this.hull.add(lantern);
+
+		// 2. Protruding Cast-Iron Cannons along Port & Starboard Gunports
+		const cannonsGroup = new THREE.Group();
+		cannonsGroup.name = 'Cannons';
+		const barrelGeo = new THREE.CylinderGeometry(0.22, 0.32, 2.2, 8);
+		barrelGeo.rotateX(Math.PI / 2);
+
+		const cannonZPositions = [-1.5, 1.5];
+		for (const z of cannonZPositions) {
+			// Port Cannon (points toward -X)
+			const portCannon = new THREE.Mesh(barrelGeo, ironMat);
+			portCannon.position.set(-3.2, 1.6, z);
+			portCannon.rotation.y = -Math.PI / 2;
+			portCannon.castShadow = true;
+			cannonsGroup.add(portCannon);
+
+			// Starboard Cannon (points toward +X)
+			const stbdCannon = new THREE.Mesh(barrelGeo, ironMat);
+			stbdCannon.position.set(3.2, 1.6, z);
+			stbdCannon.rotation.y = Math.PI / 2;
+			stbdCannon.castShadow = true;
+			cannonsGroup.add(stbdCannon);
+		}
+		this.hull.add(cannonsGroup);
+
 		this.group.add(this.hull);
 
-		// Deck cabin / helm station (Stern is toward +Z in Three.js right-handed frame)
-		const cabinGeo = new THREE.BoxGeometry(4.5, 2, 4);
-		const cabinMat = new THREE.MeshStandardMaterial({ color: 0x4e342e });
-		const cabin = new THREE.Mesh(cabinGeo, cabinMat);
-		cabin.position.set(0, 2.5, 4);
-		this.group.add(cabin);
-
-		// Mast
-		const mastGeo = new THREE.CylinderGeometry(0.25, 0.35, 18, 8);
-		const mastMat = new THREE.MeshStandardMaterial({ color: 0x3e2723 });
-		const mast = new THREE.Mesh(mastGeo, mastMat);
-		mast.position.set(0, 10, -1);
+		// 3. Tall Wooden Main Mast & Spars
+		const mastGeo = new THREE.CylinderGeometry(0.25, 0.4, 20, 8);
+		const mast = new THREE.Mesh(mastGeo, darkTrimMat);
+		mast.position.set(0, 11, -0.8);
+		mast.castShadow = true;
 		this.group.add(mast);
 
-		// Main Sail
-		const sailGeo = new THREE.PlaneGeometry(8, 12);
-		const sailMat = new THREE.MeshStandardMaterial({
+		// Horizontal Yardarm Spars
+		const yardGeo = new THREE.CylinderGeometry(0.18, 0.18, 10.5, 6);
+		yardGeo.rotateZ(Math.PI / 2);
+		const yard = new THREE.Mesh(yardGeo, darkTrimMat);
+		yard.position.set(0, 17.5, -0.8);
+		this.group.add(yard);
+
+		// Angled Bowsprit extending over the prow
+		const bowspritGeo = new THREE.CylinderGeometry(0.16, 0.25, 8.5, 6);
+		bowspritGeo.rotateX(-Math.PI / 3.8);
+		const bowsprit = new THREE.Mesh(bowspritGeo, darkTrimMat);
+		bowsprit.position.set(0, 3.8, -10.2);
+		this.group.add(bowsprit);
+
+		// 4. Billowing Cloth Main Sail with Pirate Heraldry
+		const sailTex = createSailCanvasTexture();
+		const sailMatParams: THREE.MeshStandardMaterialParameters = {
 			color: 0xf5f5f0,
 			roughness: 0.9,
 			side: THREE.DoubleSide
-		});
-		this.sail = new THREE.Mesh(sailGeo, sailMat);
-		this.sail.position.set(0, 11, -1);
-		this.sail.rotation.y = Math.PI / 12; // Slight aesthetic billow angle
-		this.group.add(this.sail);
+		};
+		if (sailTex) {
+			sailMatParams.map = sailTex;
+		}
+		const sailMat = new THREE.MeshStandardMaterial(sailMatParams);
 
-		// Bowsprit pointing toward -Z (Forward in Three.js right-handed frame)
-		const bowspritGeo = new THREE.CylinderGeometry(0.15, 0.2, 6, 6);
-		bowspritGeo.rotateX(-Math.PI / 4);
-		const bowsprit = new THREE.Mesh(bowspritGeo, mastMat);
-		bowsprit.position.set(0, 3, -9.5);
-		this.group.add(bowsprit);
+		// Deformed curved billowing main sail
+		const sailGeo = new THREE.PlaneGeometry(9.5, 12.5, 8, 8);
+		const pos = sailGeo.attributes.position;
+		for (let i = 0; i < pos.count; i++) {
+			const x = pos.getX(i);
+			const y = pos.getY(i);
+			const nx = x / 4.75;
+			const ny = y / 6.25;
+			// Parabolic forward billow
+			const billow = Math.max(0, (1.0 - nx * nx) * (1.0 - ny * ny)) * 2.2;
+			pos.setZ(i, -billow);
+		}
+		sailGeo.computeVertexNormals();
+
+		const sail = new THREE.Mesh(sailGeo, sailMat);
+		sail.position.set(0, 11.5, -0.8);
+		sail.castShadow = true;
+		this.group.add(sail);
+
+		// Triangular Jib Sail
+		const jibGeo = new THREE.BufferGeometry();
+		const jibVertices = new Float32Array([
+			0, 16.0, -1.0, // Masthead
+			0, 4.5, -13.5, // Bowsprit tip
+			0, 3.2, -6.5   // Bow cutwater
+		]);
+		jibGeo.setAttribute('position', new THREE.BufferAttribute(jibVertices, 3));
+		jibGeo.computeVertexNormals();
+
+		const jibSail = new THREE.Mesh(jibGeo, sailMat);
+		this.group.add(jibSail);
+
+		// 5. Standing Nautical Rigging Lines
+		const riggingGroup = new THREE.Group();
+		riggingGroup.name = 'Rigging';
+
+		const lineMat = new THREE.LineBasicMaterial({
+			color: 0x1a120b,
+			linewidth: 1
+		});
+
+		const linePoints: THREE.Vector3[] = [
+			// Forestay: masthead to bowsprit tip
+			new THREE.Vector3(0, 19.5, -0.8),
+			new THREE.Vector3(0, 4.5, -13.5),
+			// Port Shroud: masthead to port gunwale
+			new THREE.Vector3(0, 17.5, -0.8),
+			new THREE.Vector3(-3.0, 2.5, 0.5),
+			// Starboard Shroud: masthead to starboard gunwale
+			new THREE.Vector3(0, 17.5, -0.8),
+			new THREE.Vector3(3.0, 2.5, 0.5),
+			// Backstay: masthead to stern
+			new THREE.Vector3(0, 17.5, -0.8),
+			new THREE.Vector3(0, 4.0, 4.8)
+		];
+
+		const lineGeo = new THREE.BufferGeometry().setFromPoints(linePoints);
+		const rigging = new THREE.LineSegments(lineGeo, lineMat);
+		riggingGroup.add(rigging);
+		this.group.add(riggingGroup);
 	}
 
 	updatePose(
@@ -101,15 +313,17 @@ export class SloopMesh {
 		this.group.rotateX(wavePitch + pitchSquat);
 		this.group.rotateZ(waveRoll + rollHeel);
 
-		// Update dynamic foaming wake ribbon
+		// Update dynamic foaming wake ribbon and bow spray
 		this.wake.update(worldX, worldZ, heading, speed, waveTime);
+		this.bowSpray.update(speed, waveTime);
 	}
 
 	dispose(): void {
 		this.billboard.dispose();
 		this.wake.dispose();
+		this.bowSpray.dispose();
 		this.group.traverse((obj) => {
-			if (obj instanceof THREE.Mesh) {
+			if (obj instanceof THREE.Mesh || obj instanceof THREE.LineSegments) {
 				obj.geometry.dispose();
 				if (Array.isArray(obj.material)) {
 					obj.material.forEach((m) => m.dispose());
