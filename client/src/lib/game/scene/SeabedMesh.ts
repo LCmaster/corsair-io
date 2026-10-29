@@ -4,26 +4,11 @@ import type { TerrainItem } from './Ocean';
 
 const MAX_TERRAIN = 16;
 
-function loadTextureSafe(url: string): THREE.Texture {
-	if (typeof document !== 'undefined') {
-		const loader = new THREE.TextureLoader();
-		const tex = loader.load(url);
-		tex.wrapS = THREE.RepeatWrapping;
-		tex.wrapT = THREE.RepeatWrapping;
-		return tex;
-	}
-	const tex = new THREE.Texture();
-	tex.wrapS = THREE.RepeatWrapping;
-	tex.wrapT = THREE.RepeatWrapping;
-	return tex;
-}
-
 export class SeabedMesh {
 	public readonly mesh: THREE.Mesh;
 	public readonly material: THREE.ShaderMaterial;
 	private readonly size: number;
 	private readonly segments: number;
-	private readonly causticTexture: THREE.Texture;
 
 	constructor(size = 6000, segments = 120) {
 		this.size = size;
@@ -37,12 +22,9 @@ export class SeabedMesh {
 			terrainVectors.push(new THREE.Vector4(0, 0, 0, 0));
 		}
 
-		this.causticTexture = loadTextureSafe('/textures/water/water_caustic.png');
-
 		this.material = new THREE.ShaderMaterial({
 			uniforms: {
 				uTime: { value: 0 },
-				uCausticMap: { value: this.causticTexture },
 				uSandColor: { value: new THREE.Color(0xf4dcb4) }, // Sunlit shallow golden coral sand
 				uDeepSandColor: { value: new THREE.Color(0x3e372c) }, // Deep sea trench silt
 				uCausticColor: { value: new THREE.Color(0xc2fbfe) }, // Luminous sunlight caustics
@@ -88,7 +70,6 @@ export class SeabedMesh {
 			`,
 			fragmentShader: `
 				uniform float uTime;
-				uniform sampler2D uCausticMap;
 				uniform vec3 uSandColor;
 				uniform vec3 uDeepSandColor;
 				uniform vec3 uCausticColor;
@@ -106,15 +87,13 @@ export class SeabedMesh {
 					float depthFactor = clamp((vElevation + 12.0) / 9.5, 0.0, 1.0);
 					vec3 baseSand = mix(uDeepSandColor, uSandColor, depthFactor * 0.72 + rippleMix * 0.28);
 
-					// 2. Animated Voronoi sun caustics dancing on seabed
-					vec2 causticUv1 = vWorldPos.xz * 0.065 + vec2(uTime * 0.028, uTime * 0.015);
-					vec2 causticUv2 = vWorldPos.xz * 0.065 - vec2(uTime * 0.020, -uTime * 0.026);
-					float c1 = texture2D(uCausticMap, causticUv1).r;
-					float c2 = texture2D(uCausticMap, causticUv2).r;
-					float causticSamp = min(c1, c2) * 1.8;
+					// 2. Animated sun caustics dancing on seabed
+					float c1 = sin(vWorldPos.x * 0.22 + uTime * 1.5) * cos(vWorldPos.z * 0.22 - uTime * 1.3);
+					float c2 = sin(vWorldPos.x * 0.45 - uTime * 2.0) * cos(vWorldPos.z * 0.45 + uTime * 1.8);
+					float causticSamp = pow(clamp(c1 * 0.6 + c2 * 0.4 + 0.5, 0.0, 1.0), 3.0);
 
 					// Caustics are bright in shallow waters and soften in deep trenches
-					float causticIntensity = 0.55 * depthFactor;
+					float causticIntensity = 0.50 * depthFactor;
 					vec3 color = mix(baseSand, uCausticColor, causticSamp * causticIntensity);
 					gl_FragColor = vec4(color, 1.0);
 				}
@@ -151,6 +130,5 @@ export class SeabedMesh {
 	dispose(): void {
 		this.mesh.geometry.dispose();
 		this.material.dispose();
-		this.causticTexture?.dispose();
 	}
 }

@@ -12,12 +12,8 @@ describe('Tropical Ocean System', () => {
 		expect(sample1.y).not.toBe(sample2.y);
 	});
 
-	it('initializes tropical ocean shader with PBR textures and terrain uniforms', () => {
+	it('initializes tropical ocean shader with high-poly radial geometry and terrain uniforms', () => {
 		const ocean = new Ocean(4000, 100);
-
-		expect(ocean.material.uniforms.uNormalMap).toBeDefined();
-		expect(ocean.material.uniforms.uCausticMap).toBeDefined();
-		expect(ocean.material.uniforms.uFoamMap).toBeDefined();
 
 		expect(ocean.material.uniforms.uTerrainCount).toBeDefined();
 		expect(ocean.material.uniforms.uTerrainPosRadius).toBeDefined();
@@ -36,6 +32,11 @@ describe('Tropical Ocean System', () => {
 		expect(posRad[0].x).toBe(1000);
 		expect(posRad[0].y).toBe(-2000); // Three.js scene Z = -worldZ
 		expect(posRad[0].w).toBe(250);
+
+		// Follows ship center
+		ocean.update(120, 50, -30);
+		expect(ocean.mesh.position.x).toBe(50);
+		expect(ocean.mesh.position.z).toBe(-30);
 
 		expect(() => ocean.dispose()).not.toThrow();
 	});

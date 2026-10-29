@@ -69,33 +69,35 @@ export function sampleWaveHeight(
 
 const MAX_TERRAIN = 16;
 
-function loadTextureSafe(url: string): THREE.Texture {
-	if (typeof document !== 'undefined') {
-		const loader = new THREE.TextureLoader();
-		const tex = loader.load(url);
-		tex.wrapS = THREE.RepeatWrapping;
-		tex.wrapT = THREE.RepeatWrapping;
-		return tex;
-	}
-	const tex = new THREE.Texture();
-	tex.wrapS = THREE.RepeatWrapping;
-	tex.wrapT = THREE.RepeatWrapping;
-	return tex;
-}
-
+/**
+ * Creates a high-density concentric ocean plane geometry centered at (0, 0).
+ * Density is dense near the center (~1.5m spacing near the ship)
+ * and smoothly falls off towards the horizon (covering 5000m+).
+ */
 function createRadialOceanGeometry(size: number, segments: number): THREE.BufferGeometry {
 	const geo = new THREE.PlaneGeometry(size, size, segments, segments);
 	geo.rotateX(-Math.PI / 2);
 	const pos = geo.attributes.position;
 	const half = size / 2;
+
+	// Continuous cubic polynomial mapping: g(t) = c1*t + c2*t^2 + c3*t^3
+	// High vertex density near t=0 (under the ship), expanding outwards to `half`
+	const c1 = 0.06;
+	const c2 = 0.24;
+	const c3 = 0.70;
+
 	for (let i = 0; i < pos.count; i++) {
 		const u = pos.getX(i) / half; // in [-1, 1]
 		const v = pos.getZ(i) / half; // in [-1, 1]
-		// Power curve concentrates vertices near center (u, v = 0)
+
 		const signU = u < 0 ? -1 : 1;
 		const signV = v < 0 ? -1 : 1;
-		const newU = signU * Math.pow(Math.abs(u), 1.8) * half;
-		const newV = signV * Math.pow(Math.abs(v), 1.8) * half;
+		const absU = Math.abs(u);
+		const absV = Math.abs(v);
+
+		const newU = signU * (c1 * absU + c2 * absU * absU + c3 * absU * absU * absU) * half;
+		const newV = signV * (c1 * absV + c2 * absV * absV + c3 * absV * absV * absV) * half;
+
 		pos.setX(i, newU);
 		pos.setZ(i, newV);
 	}
@@ -108,11 +110,8 @@ export class Ocean {
 	public readonly material: THREE.ShaderMaterial;
 	private readonly size: number;
 	private readonly segments: number;
-	private readonly normalTexture: THREE.Texture;
-	private readonly causticTexture: THREE.Texture;
-	private readonly foamTexture: THREE.Texture;
 
-	constructor(size = 6000, segments = 150) {
+	constructor(size = 5000, segments = 200) {
 		this.size = size;
 		this.segments = segments;
 
@@ -123,19 +122,11 @@ export class Ocean {
 			terrainVectors.push(new THREE.Vector4(0, 0, 0, 0));
 		}
 
-		// Load baked seamless PBR textures
-		this.normalTexture = loadTextureSafe('/textures/water/water_normal.png');
-		this.causticTexture = loadTextureSafe('/textures/water/water_caustic.png');
-		this.foamTexture = loadTextureSafe('/textures/water/water_foam.png');
-
 		this.material = new THREE.ShaderMaterial({
 			transparent: true,
 			uniforms: {
 				uTime: { value: 0 },
-				uNormalMap: { value: this.normalTexture },
-				uCausticMap: { value: this.causticTexture },
-				uFoamMap: { value: this.foamTexture },
-				uDeepColor: { value: new THREE.Color(0x13658d) }, // Vibrant Caribbean azure (not murky black)
+				uDeepColor: { value: new THREE.Color(0x13658d) }, // Vibrant Caribbean azure
 				uShallowColor: { value: new THREE.Color(0x1ec3d4) }, // Crystal turquoise shallows
 				uBeachColor: { value: new THREE.Color(0x62efe3) }, // Pale aqua-cyan near sandbars
 				uFoamColor: { value: new THREE.Color(0xf6fcff) }, // Crisp white surf froth
@@ -198,9 +189,6 @@ export class Ocean {
 			`,
 			fragmentShader: `
 				uniform float uTime;
-				uniform sampler2D uNormalMap;
-				uniform sampler2D uCausticMap;
-				uniform sampler2D uFoamMap;
 				uniform vec3 uDeepColor;
 				uniform vec3 uShallowColor;
 				uniform vec3 uBeachColor;
@@ -248,27 +236,27 @@ export class Ocean {
 					float waveMix = clamp((vElevation + 0.85) / 1.7, 0.0, 1.0);
 					waterColor = mix(waterColor * 0.94, waterColor * 1.08, waveMix);
 
-					// 4. Dual scrolling PBR normal map sampling (Macro wavelets + micro ripples)
-					vec2 uvMacro = vWorldPos.xz * 0.042 + vec2(uTime * 0.022, uTime * 0.012);
-					vec2 uvMicro = vWorldPos.xz * 0.145 - vec2(uTime * 0.018, -uTime * 0.028);
+					// 4. Non-orthogonal directional micro-ripples to eliminate grid lattices
+					vec2 d1 = vec2(0.53, 0.85);   // ~58 deg
+					vec2 d2 = vec2(-0.83, 0.56);  // ~146 deg
+					vec2 d3 = vec2(0.28, -0.96);  // ~286 deg
 
-					vec3 nMacro = texture2D(uNormalMap, uvMacro).rgb * 2.0 - 1.0;
-					vec3 nMicro = texture2D(uNormalMap, uvMicro).rgb * 2.0 - 1.0;
+					float p1 = dot(vWorldPos.xz, d1) * 0.38 + uTime * 1.6;
+					float p2 = dot(vWorldPos.xz, d2) * 0.58 - uTime * 1.9;
+					float p3 = dot(vWorldPos.xz, d3) * 0.92 + uTime * 2.4;
 
-					// Reoriented normal blend
-					vec3 blendedNormalMap = normalize(vec3(nMacro.xy * 0.7 + nMicro.xy * 0.5, nMacro.z * nMicro.z));
+					// Analytical 2D gradient of ripples
+					vec2 rippleGrad =
+						d1 * (cos(p1) * 0.032) +
+						d2 * (cos(p2) * 0.024) +
+						d3 * (cos(p3) * 0.015);
 
-					// Perturb world normal
-					vec3 perturbedNormal = normalize(vec3(
-						vNormal.x + blendedNormalMap.x * 0.35,
-						vNormal.y * blendedNormalMap.z,
-						vNormal.z + blendedNormalMap.y * 0.35
-					));
+					vec3 perturbedNormal = normalize(vNormal + vec3(rippleGrad.x, 0.0, rippleGrad.y));
 
 					// 5. Hemisphere ambient skylight (gives water vibrant tropical body from all angles)
 					float skyHemisphere = clamp(perturbedNormal.y * 0.5 + 0.5, 0.0, 1.0);
 					vec3 ambientSky = mix(waterColor * 0.85, vec3(0.20, 0.72, 0.92), skyHemisphere * 0.35);
-					waterColor = mix(waterColor, ambientSky, 0.55);
+					waterColor = mix(waterColor, ambientSky, 0.50);
 
 					vec3 viewDir = normalize(cameraPosition - vWorldPos);
 
@@ -276,25 +264,22 @@ export class Ocean {
 					float NdotV = max(0.0, dot(perturbedNormal, viewDir));
 					float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
 					// Glancing angles reflect horizon sky color
-					waterColor = mix(waterColor, uFogColor, fresnel * 0.50);
+					waterColor = mix(waterColor, uFogColor, fresnel * 0.45);
 
 					// 7. Sunlight Caustics in shallow waters
-					if (minShoreDist < 180.0) {
-						vec2 causticUv1 = vWorldPos.xz * 0.075 + vec2(uTime * 0.035, uTime * 0.018);
-						vec2 causticUv2 = vWorldPos.xz * 0.075 - vec2(uTime * 0.025, -uTime * 0.032);
-						float c1 = texture2D(uCausticMap, causticUv1).r;
-						float c2 = texture2D(uCausticMap, causticUv2).r;
-						float causticSamp = min(c1, c2) * 1.5;
-
-						float shallowFactor = smoothstep(180.0, 5.0, minShoreDist);
-						waterColor += uCausticColor * causticSamp * shallowFactor * 0.65;
+					if (minShoreDist < 160.0) {
+						float c1 = sin(vWorldPos.x * 0.18 + uTime * 1.5) * cos(vWorldPos.z * 0.18 - uTime * 1.3);
+						float c2 = sin(vWorldPos.x * 0.38 - uTime * 2.0) * cos(vWorldPos.z * 0.38 + uTime * 1.8);
+						float causticSamp = pow(clamp(c1 * 0.6 + c2 * 0.4 + 0.5, 0.0, 1.0), 2.5);
+						float shallowFactor = smoothstep(160.0, 5.0, minShoreDist);
+						waterColor += uCausticColor * causticSamp * shallowFactor * 0.55;
 					}
 
 					// 8. Sunward subsurface scattering on wave crests
 					float sunViewDot = max(0.0, dot(-viewDir, uSunDir));
 					float sss = pow(sunViewDot, 2.5) * smoothstep(0.05, 0.65, vElevation);
 					vec3 sssColor = vec3(0.12, 0.92, 0.96);
-					waterColor += sssColor * sss * 0.45;
+					waterColor += sssColor * sss * 0.40;
 
 					// 9. Dual-lobe PBR specular glitter (broad sheen + sharp glint)
 					vec3 halfVec = normalize(uSunDir + viewDir);
@@ -303,22 +288,20 @@ export class Ocean {
 					float distToCam = length(cameraPosition - vWorldPos);
 					float specDistAtten = smoothstep(1400.0, 60.0, distToCam);
 
-					float broadSheen = pow(NdotH, 14.0) * 0.25;
-					float sharpGlint = pow(NdotH, 64.0) * 0.88;
+					float broadSheen = pow(NdotH, 14.0) * 0.22;
+					float sharpGlint = pow(NdotH, 64.0) * 0.85;
 					float specular = (broadSheen + sharpGlint) * specDistAtten;
 
 					waterColor += vec3(1.0, 0.98, 0.90) * specular;
 
-					// 10. Shoreline surf breaker foam along islands and sandbars (NO open-sea honeycomb patches)
+					// 10. Shoreline surf breaker foam along islands and sandbars (clean surf, no open-sea honeycomb)
 					if (minShoreDist < 30.0 && minShoreDist > -15.0) {
-						vec2 foamUv = vWorldPos.xz * 0.09 + vec2(uTime * 0.012, uTime * 0.018);
-						float foamTex = texture2D(uFoamMap, foamUv).a;
 						float shoreNoise = sin(dot(vWorldPos.xz, vec2(0.707, 0.707)) * 0.32 + uTime * 2.0) * 0.6
 						                 + sin(dot(vWorldPos.xz, vec2(-0.6, 0.8)) * 0.51 - uTime * 1.6) * 0.4;
 						float foamDist = abs(minShoreDist - (2.5 + shoreNoise * 3.5));
-						float shoreFoam = smoothstep(14.0, 0.0, foamDist) * foamTex;
-						waterColor = mix(waterColor, uFoamColor, shoreFoam * 0.88);
-						alpha = max(alpha, shoreFoam * 0.94);
+						float shoreFoam = smoothstep(14.0, 0.0, foamDist);
+						waterColor = mix(waterColor, uFoamColor, shoreFoam * 0.82);
+						alpha = max(alpha, shoreFoam * 0.92);
 					}
 
 					// 11. Horizon atmospheric fog
@@ -349,19 +332,12 @@ export class Ocean {
 
 	update(time: number, centerX = 0, centerZ = 0): void {
 		this.material.uniforms.uTime.value = time;
-
-		// Snap mesh position to vertex grid spacing to prevent vertex swimming
-		const gridStep = this.size / this.segments;
-		const snappedX = Math.floor(centerX / gridStep) * gridStep;
-		const snappedZ = Math.floor(centerZ / gridStep) * gridStep;
-		this.mesh.position.set(snappedX, 0, snappedZ);
+		// Follow camera/ship position so the highest-density mesh region remains directly beneath the vessel
+		this.mesh.position.set(centerX, 0, centerZ);
 	}
 
 	dispose(): void {
 		this.mesh.geometry.dispose();
 		this.material.dispose();
-		this.normalTexture?.dispose();
-		this.causticTexture?.dispose();
-		this.foamTexture?.dispose();
 	}
 }
