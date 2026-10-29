@@ -324,12 +324,12 @@ export class SceneManager {
 
 	triggerSalvageReel(crateX: number, crateZ: number): void {
 		const selfPos = this.getSelfPosition();
-		this.salvageHook.startReel(selfPos.x, selfPos.z, crateX, crateZ);
+		this.salvageHook.startReel(selfPos.x, selfPos.z, crateX, crateZ, 0.45);
 	}
 
 	triggerSalvageMiss(targetX: number, targetZ: number): void {
 		const selfPos = this.getSelfPosition();
-		this.salvageHook.startMissZip(selfPos.x, selfPos.z, targetX, targetZ, 0.25, () => {
+		this.salvageHook.startMissZip(selfPos.x, selfPos.z, targetX, targetZ, 0.65, () => {
 			this.plungePuffs.spawn(targetX, targetZ);
 		});
 	}

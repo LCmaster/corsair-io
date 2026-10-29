@@ -4,6 +4,7 @@ import { worldToScene } from './coords';
 export class SalvageHookMesh {
 	public readonly group: THREE.Group;
 	private readonly grapnelGroup: THREE.Group;
+	private readonly ropeMesh: THREE.Mesh;
 	private readonly ropeLine: THREE.Line;
 	private readonly ropeGeo: THREE.BufferGeometry;
 	private readonly ropePositions: Float32Array;
@@ -20,29 +21,41 @@ export class SalvageHookMesh {
 		this.group = new THREE.Group();
 		this.group.name = 'SalvageHook';
 
-		// 1. Three-Pronged Forged Iron Grapnel
+		// 1. Chunky Three-Pronged Forged Iron Grapnel
 		this.grapnelGroup = new THREE.Group();
+
+		// Materials: Dark Wrought Iron, Burnished Brass Eyelet, Steel Barbs
 		const ironMat = new THREE.MeshStandardMaterial({
-			color: 0x26272b, // Dark weathered wrought iron
-			roughness: 0.8,
-			metalness: 0.6
+			color: 0x3a3d45, // Weathered naval iron
+			roughness: 0.5,
+			metalness: 0.7
+		});
+		const brassMat = new THREE.MeshStandardMaterial({
+			color: 0xe5a93c, // Bright burnished nautical brass
+			roughness: 0.3,
+			metalness: 0.8
+		});
+		const steelMat = new THREE.MeshStandardMaterial({
+			color: 0xd8dde6, // Polished steel tips
+			roughness: 0.35,
+			metalness: 0.85
 		});
 
 		// Central Shank
-		const shankGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.85, 8);
+		const shankGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.95, 8);
 		const shank = new THREE.Mesh(shankGeo, ironMat);
 		shank.castShadow = true;
 		this.grapnelGroup.add(shank);
 
-		// Top Eyelet Ring (for hemp rope attachment)
-		const ringGeo = new THREE.TorusGeometry(0.18, 0.045, 8, 16);
-		const eyelet = new THREE.Mesh(ringGeo, ironMat);
-		eyelet.position.y = 0.45;
+		// Top Eyelet Ring (Large Brass Ring for hemp rope attachment)
+		const ringGeo = new THREE.TorusGeometry(0.24, 0.065, 8, 16);
+		const eyelet = new THREE.Mesh(ringGeo, brassMat);
+		eyelet.position.y = 0.52;
 		this.grapnelGroup.add(eyelet);
 
 		// 3 Curved Barbed Flukes at 120-degree intervals
-		const flukeArmGeo = new THREE.CylinderGeometry(0.06, 0.09, 0.45, 6);
-		const barbGeo = new THREE.ConeGeometry(0.09, 0.28, 6);
+		const flukeArmGeo = new THREE.CylinderGeometry(0.08, 0.12, 0.55, 6);
+		const barbGeo = new THREE.ConeGeometry(0.13, 0.38, 6);
 
 		for (let i = 0; i < 3; i++) {
 			const angle = (i * Math.PI * 2) / 3;
@@ -51,32 +64,43 @@ export class SalvageHookMesh {
 
 			// Outward arm
 			const arm = new THREE.Mesh(flukeArmGeo, ironMat);
-			arm.position.set(0.2, -0.35, 0);
-			arm.rotation.z = Math.PI / 3.5;
+			arm.position.set(0.26, -0.42, 0);
+			arm.rotation.z = Math.PI / 3.4;
 			flukeGroup.add(arm);
 
-			// Upward curved barb
-			const barb = new THREE.Mesh(barbGeo, ironMat);
-			barb.position.set(0.38, -0.18, 0);
-			barb.rotation.z = -Math.PI / 6;
+			// Upward curved steel barb
+			const barb = new THREE.Mesh(barbGeo, steelMat);
+			barb.position.set(0.48, -0.22, 0);
+			barb.rotation.z = -Math.PI / 5.5;
 			flukeGroup.add(barb);
 
 			this.grapnelGroup.add(flukeGroup);
 		}
 
-		this.grapnelGroup.scale.set(1.2, 1.2, 1.2);
+		// Chunky bold scale (spanning ~2.8m across for prominent visibility)
+		this.grapnelGroup.scale.set(2.6, 2.6, 2.6);
 		this.group.add(this.grapnelGroup);
 
-		// 2. Taut Braided Hemp Rope
+		// 2. Thick 3D Braided Golden Hemp Rope Cylinder (0.44m diameter)
+		const ropeCylGeo = new THREE.CylinderGeometry(0.22, 0.22, 1.0, 8);
+		const ropeMeshMat = new THREE.MeshStandardMaterial({
+			color: 0xdfb470, // Natural bright golden braided hemp
+			roughness: 0.8,
+			metalness: 0.1
+		});
+		this.ropeMesh = new THREE.Mesh(ropeCylGeo, ropeMeshMat);
+		this.ropeMesh.castShadow = true;
+		this.group.add(this.ropeMesh);
+
+		// 3. Fallback/Complementary Line
 		this.ropePositions = new Float32Array(6);
 		this.ropeGeo = new THREE.BufferGeometry();
 		this.ropeGeo.setAttribute('position', new THREE.BufferAttribute(this.ropePositions, 3));
-		const ropeMat = new THREE.LineBasicMaterial({
-			color: 0xc89d68, // Natural golden hemp fiber
-			linewidth: 2,
+		const ropeLineMat = new THREE.LineBasicMaterial({
+			color: 0xdfb470,
 			depthWrite: false
 		});
-		this.ropeLine = new THREE.Line(this.ropeGeo, ropeMat);
+		this.ropeLine = new THREE.Line(this.ropeGeo, ropeLineMat);
 		this.group.add(this.ropeLine);
 
 		this.group.visible = false;
@@ -144,6 +168,8 @@ export class SalvageHookMesh {
 			if (progress <= 0.5) {
 				const outP = progress * 2.0;
 				grapnelPos = new THREE.Vector3().lerpVectors(this.startPos, this.targetPos, outP);
+				// High loft throw arc
+				grapnelPos.y += 4.0 * outP * (1.0 - outP) * 4.5;
 			} else {
 				const backP = (progress - 0.5) * 2.0;
 				grapnelPos = new THREE.Vector3().lerpVectors(this.targetPos, this.startPos, backP);
@@ -154,7 +180,22 @@ export class SalvageHookMesh {
 		// Orient grapnel towards motion
 		this.grapnelGroup.lookAt(this.startPos);
 
-		// Update 3D hemp rope between ship origin and grapnel
+		// Update thick 3D solid hemp hawser cylinder between ship deck and grapnel
+		const delta = new THREE.Vector3().subVectors(grapnelPos, this.startPos);
+		const dist = delta.length();
+		if (dist > 0.1) {
+			this.ropeMesh.visible = true;
+			this.ropeMesh.position.copy(this.startPos).addScaledVector(delta, 0.5);
+			this.ropeMesh.scale.set(1.0, dist, 1.0);
+			this.ropeMesh.quaternion.setFromUnitVectors(
+				new THREE.Vector3(0, 1, 0),
+				delta.clone().normalize()
+			);
+		} else {
+			this.ropeMesh.visible = false;
+		}
+
+		// Also update fallback line buffer for test assertion compatibility
 		const posAttr = this.ropeGeo.getAttribute('position') as THREE.BufferAttribute;
 		posAttr.setXYZ(0, this.startPos.x, this.startPos.y, this.startPos.z);
 		posAttr.setXYZ(1, grapnelPos.x, grapnelPos.y, grapnelPos.z);
@@ -171,6 +212,8 @@ export class SalvageHookMesh {
 	}
 
 	dispose(): void {
+		this.ropeMesh.geometry.dispose();
+		(this.ropeMesh.material as THREE.Material).dispose();
 		this.ropeGeo.dispose();
 		(this.ropeLine.material as THREE.Material).dispose();
 		this.grapnelGroup.traverse((child) => {
