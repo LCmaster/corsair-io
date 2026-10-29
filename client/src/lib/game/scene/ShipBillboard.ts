@@ -80,3 +80,4 @@ export class ShipBillboard {
 		this.material.dispose();
 	}
 }
+

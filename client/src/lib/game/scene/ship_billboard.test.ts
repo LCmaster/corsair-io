@@ -12,3 +12,4 @@ describe('Floating 3D Ship Billboard System', () => {
 		expect(() => billboard.dispose()).not.toThrow();
 	});
 });
+

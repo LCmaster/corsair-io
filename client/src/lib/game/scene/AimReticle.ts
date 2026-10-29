@@ -66,3 +66,4 @@ export class AimReticle {
 		this.coreMat.dispose();
 	}
 }
+

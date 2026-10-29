@@ -19,3 +19,4 @@ describe('Water-Surface Aim Reticle System', () => {
 		expect(() => reticle.dispose()).not.toThrow();
 	});
 });
+

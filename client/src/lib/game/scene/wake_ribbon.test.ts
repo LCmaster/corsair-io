@@ -22,3 +22,4 @@ describe('Dynamic Ship Wake Ribbon System', () => {
 		expect(() => wake.dispose()).not.toThrow();
 	});
 });
+
