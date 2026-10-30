@@ -102,8 +102,20 @@ describe('Server to Client Message Decoders', () => {
 		// Projectiles count + 0
 		writer.writeU16(0);
 
-		// Crates count + 0
-		writer.writeU16(0);
+		// Crates count: 2 (1 normal, 1 golden)
+		writer.writeU16(2);
+		// Normal crate
+		writer.writeU32(101);
+		writer.writeF32(50.0);
+		writer.writeF32(75.0);
+		writer.writeU32(25);
+		writer.writeU8(0);
+		// Golden crate
+		writer.writeU32(102);
+		writer.writeF32(400.0);
+		writer.writeF32(600.0);
+		writer.writeU32(8500);
+		writer.writeU8(1);
 
 		const msg = decodeServerMessage(writer.toBuffer()) as MsgWorldSnapshot;
 		expect(msg.type).toBe('worldSnapshot');
@@ -113,6 +125,12 @@ describe('Server to Client Message Decoders', () => {
 		expect(msg.selfState.gold).toBe(150);
 		expect(msg.ships.length).toBe(1);
 		expect(msg.ships[0].health).toBe(200);
+		expect(msg.crates.length).toBe(2);
+		expect(msg.crates[0].id).toBe(101);
+		expect(msg.crates[0].isGolden).toBe(false);
+		expect(msg.crates[1].id).toBe(102);
+		expect(msg.crates[1].isGolden).toBe(true);
+		expect(msg.crates[1].value).toBe(8500);
 	});
 
 	it('returns null on unknown opcode without throwing', () => {

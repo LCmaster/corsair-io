@@ -137,6 +137,15 @@ export class EntityStore {
 		return this.crates;
 	}
 
+	getActiveGoldenCrate(): CrateSnapshot | null {
+		for (const crate of this.crates.values()) {
+			if (crate.isGolden) {
+				return crate;
+			}
+		}
+		return null;
+	}
+
 	getBuffer(): SnapshotBuffer {
 		return this.snapshotBuffer;
 	}

@@ -220,7 +220,29 @@
 			<!-- Floating Cargo / Treasure Crates -->
 			{#each crates as crate (crate.id)}
 				{@const pos = worldToRadar(crate.x, crate.z, selfPos, range, size)}
-				{#if pos.inBounds}
+				{#if crate.isGolden}
+					{#if pos.inBounds}
+						<!-- Golden Treasure in Range: Red "X" Marks the Spot -->
+						<g transform="translate({pos.rx}, {pos.rz})">
+							<circle r="7" fill="rgba(239, 68, 68, 0.3)" />
+							<line x1="-5" y1="-5" x2="5" y2="5" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" />
+							<line x1="-5" y1="5" x2="5" y2="-5" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" />
+						</g>
+					{:else}
+						<!-- Distant Golden Treasure: Perimeter Directional Indicator -->
+						{@const dx = crate.x - selfPos.x}
+						{@const dz = crate.z - selfPos.z}
+						{@const angle = Math.atan2(dz, dx)}
+						{@const rimRadius = (size / 2) - 8}
+						{@const rimX = (size / 2) + Math.cos(angle) * rimRadius}
+						{@const rimY = (size / 2) + Math.sin(angle) * rimRadius}
+						<g transform="translate({rimX}, {rimY})">
+							<circle r="6" fill="#b91c1c" stroke="#fef08a" stroke-width="1.2" />
+							<line x1="-3" y1="-3" x2="3" y2="3" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+							<line x1="-3" y1="3" x2="3" y2="-3" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+						</g>
+					{/if}
+				{:else if pos.inBounds}
 					<rect
 						x={pos.rx - 2.5}
 						y={pos.rz - 2.5}

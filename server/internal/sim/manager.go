@@ -18,6 +18,7 @@ type Manager struct {
 	builder        *SnapshotBuilder
 	loop           *Loop
 	sessionMgr     *SessionManager
+	crateSpawner   *CrateSpawner
 	mu             sync.RWMutex
 	clients        map[uint32]SnapshotSink
 	worldSize      float32
@@ -35,6 +36,7 @@ func NewManager(worldSize float32, clock Clock) *Manager {
 		world:         world,
 		grid:          grid,
 		builder:       builder,
+		crateSpawner:  NewCrateSpawner(TargetAmbientCrates, DefaultGoldenCrateIntervalSec),
 		clients:       make(map[uint32]SnapshotSink),
 		worldSize:     worldSize,
 		tickDurations: make([]time.Duration, 0, 1024),
@@ -48,6 +50,11 @@ func NewManager(worldSize float32, clock Clock) *Manager {
 // World returns the simulation world.
 func (m *Manager) World() *World {
 	return m.world
+}
+
+// CrateSpawner returns the ambient and golden crate spawner.
+func (m *Manager) CrateSpawner() *CrateSpawner {
+	return m.crateSpawner
 }
 
 // Grid returns the spatial hash grid.
@@ -152,8 +159,11 @@ func (m *Manager) step(tick uint64, dt float32) {
 		m.grid.Update(p.ID(), p.X(), p.Z())
 	}
 
-	// 4. Crates decay, boundary clamping, and hook reeling
+	// 4. Crates decay, ocean drift, spawning, and hook reeling
 	StepCrates(m.world, dt)
+	if m.crateSpawner != nil {
+		m.crateSpawner.Step(m.world, dt)
+	}
 	for _, c := range m.world.Crates() {
 		ClampCrateBounds(c, m.worldSize)
 		m.grid.Update(c.ID(), c.X(), c.Z())

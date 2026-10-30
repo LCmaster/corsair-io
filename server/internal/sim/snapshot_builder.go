@@ -102,14 +102,19 @@ func (b *SnapshotBuilder) BuildSnapshot(world *World, self *ShipEntity, tick uin
 		}
 	}
 
-	// Filter crates in AOI
+	// Filter crates in AOI (Golden crates are map-wide events so always included)
 	for _, c := range world.Crates() {
-		if _, inAOI := idSet[c.ID()]; inAOI {
+		var flags uint8
+		if c.IsGolden() {
+			flags |= 0x01
+		}
+		if _, inAOI := idSet[c.ID()]; inAOI || c.IsGolden() {
 			snap.Crates = append(snap.Crates, protocol.CrateSnapshot{
 				Id:    c.ID(),
 				X:     c.X(),
 				Z:     c.Z(),
 				Value: c.Gold(),
+				Flags: flags,
 			})
 		}
 	}

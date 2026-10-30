@@ -195,19 +195,31 @@
 						</g>
 					{/each}
 
-					<!-- Floating Cargo / Treasure Crates (within detection radius) -->
+					<!-- Floating Cargo / Treasure Crates -->
 					{#each crates as crate (crate.id)}
 						{@const pos = worldToChart(crate.x, crate.z, worldSize, chartSize)}
-						<rect
-							x={pos.x - 3}
-							y={pos.y - 3}
-							width="6"
-							height="6"
-							fill="#d97706"
-							stroke="#78350f"
-							stroke-width="1"
-							rx="1"
-						/>
+						{#if crate.isGolden}
+							<!-- Golden Royal Treasure: Red "X" Marks the Spot -->
+							<g transform="translate({pos.x}, {pos.y})">
+								<circle r="10" fill="rgba(220, 38, 38, 0.25)" />
+								<line x1="-7" y1="-7" x2="7" y2="7" stroke="#b91c1c" stroke-width="2.5" stroke-linecap="round" />
+								<line x1="-7" y1="7" x2="7" y2="-7" stroke="#b91c1c" stroke-width="2.5" stroke-linecap="round" />
+								<text y="-10" text-anchor="middle" font-size="9" fill="#7f1d1d" font-family="serif" font-weight="bold">
+									👑 Royal Treasure
+								</text>
+							</g>
+						{:else}
+							<rect
+								x={pos.x - 3}
+								y={pos.y - 3}
+								width="6"
+								height="6"
+								fill="#d97706"
+								stroke="#78350f"
+								stroke-width="1"
+								rx="1"
+							/>
+						{/if}
 					{/each}
 
 					<!-- Enemy Ships (within detection radius) -->

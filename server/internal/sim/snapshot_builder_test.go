@@ -82,6 +82,39 @@ func TestSnapshotBuilder_AOIFiltering(t *testing.T) {
 	}
 }
 
+func TestSnapshotBuilder_GoldenCrateAlwaysIncluded(t *testing.T) {
+	world := sim.NewWorld(6000)
+	grid := sim.NewSpatialGrid(100.0)
+	builder := sim.NewSnapshotBuilder(grid, 500)
+
+	playerShip := sim.NewShipEntity(world.AllocID(), "Player", 100, 100)
+	world.AddEntity(playerShip)
+	grid.Insert(playerShip.ID(), 100, 100)
+
+	// Far golden crate at (4000, 4000) - far outside 500m AOI
+	goldenCrate := sim.SpawnGoldenCrate(world, 4000, 4000, 7500)
+	grid.Insert(goldenCrate.ID(), 4000, 4000)
+
+	snap := builder.BuildSnapshot(world, playerShip, 1)
+
+	var foundGolden bool
+	for _, c := range snap.Crates {
+		if c.Id == goldenCrate.ID() {
+			foundGolden = true
+			if (c.Flags & 0x01) == 0 {
+				t.Fatalf("expected golden flag on crate snapshot, got %d", c.Flags)
+			}
+			if c.Value != 7500 {
+				t.Fatalf("expected golden crate value 7500, got %d", c.Value)
+			}
+		}
+	}
+
+	if !foundGolden {
+		t.Fatal("expected golden crate to be included in snapshot even when outside AOI")
+	}
+}
+
 func TestSnapshotBuilder_DetectionRadiusBoundary(t *testing.T) {
 	if sim.DetectionRadius != 500 {
 		t.Fatalf("DetectionRadius must stay 500 (docs/game_mechanics.md, client DETECTION_RADIUS), got %v", sim.DetectionRadius)

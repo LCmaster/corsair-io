@@ -332,6 +332,7 @@ type CrateSnapshot struct {
 	X     float32
 	Z     float32
 	Value uint32
+	Flags uint8 // bit 0: isGolden
 }
 
 // MsgWorldSnapshotPayload represents MsgWorldSnapshot (0x11).
@@ -391,6 +392,7 @@ func (p *MsgWorldSnapshotPayload) Encode() ([]byte, error) {
 		w.WriteFloat32(crate.X)
 		w.WriteFloat32(crate.Z)
 		w.WriteUint32(crate.Value)
+		w.WriteUint8(crate.Flags)
 	}
 
 	return w.Bytes(), nil
@@ -581,11 +583,16 @@ func DecodeMsgWorldSnapshot(packet []byte) (*MsgWorldSnapshotPayload, error) {
 		if err != nil {
 			return nil, err
 		}
+		cflags, err := r.ReadUint8()
+		if err != nil {
+			return nil, err
+		}
 		crates = append(crates, CrateSnapshot{
 			Id:    cid,
 			X:     cx,
 			Z:     cz,
 			Value: cval,
+			Flags: cflags,
 		})
 	}
 

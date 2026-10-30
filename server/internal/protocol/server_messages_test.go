@@ -144,6 +144,7 @@ func TestMsgWorldSnapshotCodec(t *testing.T) {
 				X:     50.0,
 				Z:     50.0,
 				Value: 120,
+				Flags: 1,
 			},
 		},
 	}
@@ -159,7 +160,8 @@ func TestMsgWorldSnapshotCodec(t *testing.T) {
 	}
 
 	if decoded.ServerTick != snap.ServerTick || decoded.Self.ShipId != snap.Self.ShipId ||
-		len(decoded.Ships) != 1 || len(decoded.Projectiles) != 1 || len(decoded.Crates) != 1 {
+		len(decoded.Ships) != 1 || len(decoded.Projectiles) != 1 || len(decoded.Crates) != 1 ||
+		decoded.Crates[0].Flags != 1 {
 		t.Fatalf("snapshot mismatch: got %+v", decoded)
 	}
 }

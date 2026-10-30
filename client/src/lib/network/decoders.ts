@@ -79,6 +79,8 @@ export interface CrateSnapshot {
 	x: number;
 	z: number;
 	value: number;
+	flags?: number;
+	isGolden?: boolean;
 	gold?: number;
 	wood?: number;
 }
@@ -226,11 +228,19 @@ function decodeMsgWorldSnapshot(reader: BinaryReader): MsgWorldSnapshot {
 	const crateCount = reader.readU16();
 	const crates: CrateSnapshot[] = [];
 	for (let i = 0; i < crateCount; i++) {
+		const id = reader.readU32();
+		const x = reader.readF32();
+		const z = reader.readF32();
+		const value = reader.readU32();
+		const flags = reader.remaining > 0 ? reader.readU8() : 0;
+		const isGolden = (flags & 0x01) !== 0 || value >= 5000;
 		crates.push({
-			id: reader.readU32(),
-			x: reader.readF32(),
-			z: reader.readF32(),
-			value: reader.readU32()
+			id,
+			x,
+			z,
+			value,
+			flags,
+			isGolden
 		});
 	}
 

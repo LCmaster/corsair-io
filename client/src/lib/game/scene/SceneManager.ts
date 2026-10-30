@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { Ocean } from './Ocean';
+import { Ocean, sampleWaveHeight } from './Ocean';
+import { createWoodenCrateMesh, createGoldenCrateMesh } from './CrateMesh';
 import { SloopMesh } from './SloopMesh';
 import { BuoyPerimeter } from './BuoyPerimeter';
 import { IslandMesh } from './IslandMesh';
@@ -44,7 +45,7 @@ export class SceneManager {
 	private readonly remoteShipMeshes = new Map<number, SloopMesh>();
 	private readonly islandMeshes = new Map<number, IslandMesh>();
 	private readonly sandbarMeshes = new Map<number, SandbarMesh>();
-	private readonly crateMeshes = new Map<number, THREE.Mesh>();
+	private readonly crateMeshes = new Map<number, THREE.Object3D>();
 	private readonly cannonballViews = new Map<number, CannonballView>();
 	private readonly localPredictedCannonballs: CannonballView[] = [];
 	private readonly plungePuffs: WaterPlungePuffManager;
@@ -512,24 +513,48 @@ export class SceneManager {
 			}
 		}
 
-		// 5. Update Crates
+		// 5. Update Crates with Gerstner wave riding and buoyancy
 		const activeCrates = this.entityStore.getCrates();
+		const upVec = new THREE.Vector3(0, 1, 0);
+
 		for (const crate of activeCrates.values()) {
 			let cMesh = this.crateMeshes.get(crate.id);
+			const isGolden = !!crate.isGolden;
+
 			if (!cMesh) {
-				const cGeo = new THREE.BoxGeometry(2.5, 2.5, 2.5);
-				const cMat = new THREE.MeshStandardMaterial({ color: 0x8d6e63 });
-				cMesh = new THREE.Mesh(cGeo, cMat);
+				cMesh = isGolden ? createGoldenCrateMesh() : createWoodenCrateMesh();
 				this.scene.add(cMesh);
 				this.crateMeshes.set(crate.id, cMesh);
 			}
+
 			const crateScene = worldToScene(crate.x, crate.z);
-			cMesh.position.set(crateScene.x, 0.5, crateScene.z);
+			const { y: waveY, normal } = sampleWaveHeight(crate.x, crate.z, elapsed);
+
+			// Rest naturally on ocean wave surface
+			const yOffset = isGolden ? 0.2 : 0.35;
+			cMesh.position.set(crateScene.x, waveY + yOffset, crateScene.z);
+
+			// Tilt realistically with the wave normal slope
+			cMesh.quaternion.setFromUnitVectors(upVec, normal);
+
+			// Gentle yaw rotation
+			const yawAngle = ((crate.id * 37) % 360) * (Math.PI / 180) + elapsed * 0.15;
+			cMesh.rotateY(yawAngle);
 		}
+
 		for (const [id, cMesh] of this.crateMeshes.entries()) {
 			if (!activeCrates.has(id)) {
 				this.scene.remove(cMesh);
-				cMesh.geometry.dispose();
+				cMesh.traverse((child) => {
+					if (child instanceof THREE.Mesh) {
+						child.geometry?.dispose();
+						if (Array.isArray(child.material)) {
+							child.material.forEach((m) => m.dispose());
+						} else if (child.material) {
+							child.material.dispose();
+						}
+					}
+				});
 				this.crateMeshes.delete(id);
 			}
 		}

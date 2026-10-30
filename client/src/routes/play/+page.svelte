@@ -65,6 +65,12 @@
 	let inCombat = $derived((selfFlags & ShipFlag.InCombat) !== 0);
 	let nearbyIsland = $derived(entityStore.getNearbyDockableIsland(selfPos.x, selfPos.z));
 
+	// Server-Wide Golden Crate Event State
+	let activeGoldenCrate = $derived.by(() => {
+		void selfPos;
+		return entityStore.getActiveGoldenCrate();
+	});
+
 	// Anchor Drop Channeling State (3.0s countdown)
 	let dockingChannelRemaining = $state(0);
 	let isChannelingDock = $derived(dockingChannelRemaining > 0);
@@ -662,6 +668,30 @@
 				<span>{currentCameraMode === 'tactical' ? 'Tactical View [C]' : 'Chase View [C]'}</span>
 			</button>
 		</div>
+
+		<!-- Server-Wide Golden Treasure Event Banner -->
+		{#if activeGoldenCrate}
+			<div
+				class="absolute top-14 left-1/2 -translate-x-1/2 z-35 pointer-events-none select-none flex flex-col items-center animate-bounce-subtle"
+			>
+				<div
+					class="bg-gradient-to-r from-[#2a170b] via-[#4a2612] to-[#2a170b] px-4 py-1.5 rounded-xl border-2 border-amber-400 shadow-2xl flex items-center space-x-3 text-amber-100 backdrop-blur-md"
+				>
+					<span class="text-xl animate-pulse">👑</span>
+					<div class="flex flex-col">
+						<span class="font-nautical font-black text-amber-300 text-xs tracking-wide uppercase">
+							A sunken treasure has surfaced!
+						</span>
+						<span class="text-amber-200/80 text-[10px] font-serif italic">
+							Seek the <strong class="text-red-400 font-bold">Red X</strong> on Radar & Carta Marina [M]
+						</span>
+					</div>
+					<span class="text-[11px] font-mono font-bold bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded border border-amber-500/40">
+						{activeGoldenCrate.value.toLocaleString()} Gold
+					</span>
+				</div>
+			</div>
+		{/if}
 
 		<!-- Top Left: Captain Badge -->
 		<div class="absolute top-4 left-4 z-40">
