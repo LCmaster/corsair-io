@@ -84,7 +84,7 @@
 					<thead>
 						<tr class="border-b border-amber-900/30 font-nautical text-amber-950 text-[11px] uppercase tracking-wider">
 							<th class="py-2 px-2">Good</th>
-							<th class="py-2 px-2 text-right">Unit Price</th>
+							<th class="py-2 px-3 text-right">Price</th>
 							<th class="py-2 px-2 text-center">In Hold</th>
 							<th class="py-2 px-2 text-right">Actions</th>
 						</tr>
@@ -102,8 +102,8 @@
 									<span>{meta.name}</span>
 								</td>
 
-								<!-- Unit Price (Single price for buy and sell) -->
-								<td class="py-2 px-2 text-right font-mono font-bold text-amber-950">
+								<!-- Single Price Column (for both buying and selling) -->
+								<td class="py-2 px-3 text-right font-mono font-bold text-amber-950">
 									{item.buyPrice}g
 								</td>
 
