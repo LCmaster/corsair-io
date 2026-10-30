@@ -227,6 +227,20 @@ export class SalvageHookMesh {
 		}
 	}
 
+	isReeling(): boolean {
+		return this.isAnimating && this.isReelingCrate;
+	}
+
+	getGrapnelPosition(): THREE.Vector3 {
+		return this.grapnelGroup.position.clone();
+	}
+
+	getReelProgress(): number {
+		if (!this.isAnimating) return 1.0;
+		const elapsed = performance.now() - this.animStartTime;
+		return Math.min(1.0, elapsed / this.animDurationMs);
+	}
+
 	getEyeletWorldPosition(): THREE.Vector3 {
 		this.grapnelGroup.updateMatrixWorld(true);
 		const pos = new THREE.Vector3();

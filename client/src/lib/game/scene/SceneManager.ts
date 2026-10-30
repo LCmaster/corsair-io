@@ -51,6 +51,8 @@ export class SceneManager {
 	private readonly plungePuffs: WaterPlungePuffManager;
 	private readonly flashPuffs: CannonFlashPuffManager;
 	private readonly salvageHook: SalvageHookMesh;
+	private activeReelCrateId: number | null = null;
+	private activeReelCrateMesh: THREE.Object3D | null = null;
 
 	private animFrameId: number | null = null;
 	private lastFrameTime = performance.now();
@@ -323,9 +325,31 @@ export class SceneManager {
 		this.localPredictedCannonballs.push(cView);
 	}
 
-	triggerSalvageReel(crateX: number, crateZ: number): void {
+	triggerSalvageReel(crateId: number, crateX: number, crateZ: number): void {
 		const selfPos = this.getSelfPosition();
-		this.salvageHook.startReel(selfPos.x, selfPos.z, crateX, crateZ, 0.45);
+		this.activeReelCrateId = crateId;
+		const existingMesh = this.crateMeshes.get(crateId);
+		if (existingMesh) {
+			this.activeReelCrateMesh = existingMesh;
+		}
+		this.salvageHook.startReel(selfPos.x, selfPos.z, crateX, crateZ, 0.45, () => {
+			this.activeReelCrateId = null;
+			if (this.activeReelCrateMesh) {
+				this.scene.remove(this.activeReelCrateMesh);
+				this.activeReelCrateMesh.traverse((child) => {
+					if (child instanceof THREE.Mesh) {
+						child.geometry?.dispose();
+						if (Array.isArray(child.material)) {
+							child.material.forEach((m) => m.dispose());
+						} else if (child.material) {
+							child.material.dispose();
+						}
+					}
+				});
+				this.crateMeshes.delete(crateId);
+				this.activeReelCrateMesh = null;
+			}
+		});
 	}
 
 	triggerSalvageMiss(targetX: number, targetZ: number): void {
@@ -516,6 +540,9 @@ export class SceneManager {
 		// 5. Update Crates with Gerstner wave riding and buoyancy
 		const activeCrates = this.entityStore.getCrates();
 		const upVec = new THREE.Vector3(0, 1, 0);
+		const selfPos = this.getSelfPosition();
+		const shipScene = worldToScene(selfPos.x, selfPos.z);
+		const isHookReeling = this.salvageHook.isReeling();
 
 		for (const crate of activeCrates.values()) {
 			let cMesh = this.crateMeshes.get(crate.id);
@@ -525,6 +552,14 @@ export class SceneManager {
 				cMesh = isGolden ? createGoldenCrateMesh() : createWoodenCrateMesh();
 				this.scene.add(cMesh);
 				this.crateMeshes.set(crate.id, cMesh);
+			}
+
+			// If this crate is being actively reeled by our salvage hook, lock it to the hook's motion!
+			if (isHookReeling && crate.id === this.activeReelCrateId) {
+				const hookPos = this.salvageHook.getGrapnelPosition();
+				cMesh.position.set(hookPos.x, Math.max(0.2, hookPos.y - 0.4), hookPos.z);
+				cMesh.lookAt(shipScene.x, hookPos.y, shipScene.z);
+				continue;
 			}
 
 			const crateScene = worldToScene(crate.x, crate.z);
@@ -541,8 +576,19 @@ export class SceneManager {
 			cMesh.quaternion.multiplyQuaternions(tiltQ, yawQ);
 		}
 
+		// Also handle the active reeling crate if the server snapshot already removed it from activeCrates!
+		if (isHookReeling && this.activeReelCrateId !== null && this.activeReelCrateMesh) {
+			const hookPos = this.salvageHook.getGrapnelPosition();
+			this.activeReelCrateMesh.position.set(hookPos.x, Math.max(0.2, hookPos.y - 0.4), hookPos.z);
+			this.activeReelCrateMesh.lookAt(shipScene.x, hookPos.y, shipScene.z);
+		}
+
 		for (const [id, cMesh] of this.crateMeshes.entries()) {
 			if (!activeCrates.has(id)) {
+				// Don't delete immediately if still being visibly reeled in
+				if (isHookReeling && id === this.activeReelCrateId) {
+					continue;
+				}
 				this.scene.remove(cMesh);
 				cMesh.traverse((child) => {
 					if (child instanceof THREE.Mesh) {

@@ -510,7 +510,7 @@
 				}
 			}
 			if (hitCrate) {
-				sceneManager.triggerSalvageReel(hitCrate.x, hitCrate.z);
+				sceneManager.triggerSalvageReel(hitCrate.id, hitCrate.x, hitCrate.z);
 			} else {
 				// Miss: fire-and-zip-back within 70m range
 				const adx = aim.waterHitPoint.x - currentPos.x;
