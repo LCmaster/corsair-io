@@ -124,6 +124,7 @@ func NewServer(cfg Config) *Server {
 		worldSize = cfg.SessionConfig.WorldSize
 	}
 	simMgr := sim.NewManager(worldSize, sim.NewRealClock())
+	simMgr.SetMaxPlayers(maxPlayers)
 	simMgr.Start()
 
 	wsMgr := wsapi.NewManager(wsapi.ManagerConfig{

@@ -8,27 +8,32 @@ import (
 	"github.com/LCmaster/corsair-io/server/internal/sim"
 )
 
-func TestCollision_ShipShipSeparation(t *testing.T) {
+func TestCollision_ShipShipPassThrough(t *testing.T) {
 	shipA := sim.NewShipEntity(1, "ShipA", 100, 100)
-	shipB := sim.NewShipEntity(2, "ShipB", 110, 100) // distance = 10 < 2 * 12 (radius 12 each)
+	shipB := sim.NewShipEntity(2, "ShipB", 110, 100) // distance = 10 < 2 * 12 (radius 12 each, overlapping)
 	shipA.SetSpeed(20.0)
 	shipB.SetSpeed(20.0)
+	initHpA := shipA.Health()
+	initHpB := shipB.Health()
 
 	sim.ResolveShipCollisions([]*sim.ShipEntity{shipA, shipB})
 
-	dx := shipB.X() - shipA.X()
-	dz := shipB.Z() - shipA.Z()
-	dist := float32(math.Sqrt(float64(dx*dx + dz*dz)))
-
-	minDist := shipA.Radius() + shipB.Radius()
-	if dist < minDist-0.01 {
-		t.Fatalf("expected ships to be separated by at least %f, got %f", minDist, dist)
+	// Verify ships maintain exact positions (no physical displacement or separation)
+	if shipA.X() != 100 || shipA.Z() != 100 {
+		t.Fatalf("expected shipA position unchanged at (100, 100), got (%f, %f)", shipA.X(), shipA.Z())
+	}
+	if shipB.X() != 110 || shipB.Z() != 100 {
+		t.Fatalf("expected shipB position unchanged at (110, 100), got (%f, %f)", shipB.X(), shipB.Z())
 	}
 
-	// Verify 40% velocity damping (speed drops to 60%)
-	expectedSpeed := float32(20.0 * 0.60)
-	if math.Abs(float64(shipA.Speed()-expectedSpeed)) > 0.01 {
-		t.Fatalf("expected shipA speed damped to %f, got %f", expectedSpeed, shipA.Speed())
+	// Verify no speed damping (speeds remain at full 20.0)
+	if shipA.Speed() != 20.0 || shipB.Speed() != 20.0 {
+		t.Fatalf("expected speeds unchanged at 20.0, got A=%f, B=%f", shipA.Speed(), shipB.Speed())
+	}
+
+	// Verify no ramming damage
+	if shipA.Health() != initHpA || shipB.Health() != initHpB {
+		t.Fatalf("expected health unchanged, got A=%d, B=%d", shipA.Health(), shipB.Health())
 	}
 }
 

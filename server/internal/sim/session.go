@@ -55,7 +55,12 @@ func (sm *SessionManager) HandlePlayerJoin(playerID, captainName string) (*ShipE
 		}
 	}
 
-	// 2. Spawn a new Sloop at safe open-sea coordinates:
+	// 2. Ensure slot for incoming human player by despawning an AI bot if at capacity
+	if sm.mgr.BotManager() != nil {
+		sm.mgr.BotManager().EnsureSlotForPlayer()
+	}
+
+	// 3. Spawn a new Sloop at safe open-sea coordinates:
 	// - Outside all island safe harbor perimeters (dockRadius + 150m)
 	// - Separated from existing player ships (>= 600m to prevent spawn camping)
 	// - Within ocean world bounds [margin, worldSize - margin]

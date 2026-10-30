@@ -6,42 +6,11 @@ import (
 	"github.com/LCmaster/corsair-io/server/internal/config"
 )
 
-// ResolveShipCollisions detects overlapping ships and applies separation and velocity damping.
+// ResolveShipCollisions detects overlapping ships.
+// Ship-to-ship ramming, physical separation, and speed damping have been removed:
+// players pass freely through each other's ships without slowing down or taking collision damage.
 func ResolveShipCollisions(ships []*ShipEntity) {
-	for i := 0; i < len(ships); i++ {
-		for j := i + 1; j < len(ships); j++ {
-			sA := ships[i]
-			sB := ships[j]
-
-			dx := sB.X() - sA.X()
-			dz := sB.Z() - sA.Z()
-			distSq := dx*dx + dz*dz
-			minDist := sA.Radius() + sB.Radius()
-
-			if distSq < minDist*minDist {
-				dist := float32(math.Sqrt(float64(distSq)))
-				var nx, nz float32
-				if dist > 0.0001 {
-					nx = dx / dist
-					nz = dz / dist
-				} else {
-					nx = 1.0
-					nz = 0.0
-					dist = 0.0001
-				}
-
-				overlap := minDist - dist
-				halfOverlap := overlap * 0.5
-
-				sA.SetPos(sA.X()-nx*halfOverlap, sA.Z()-nz*halfOverlap)
-				sB.SetPos(sB.X()+nx*halfOverlap, sB.Z()+nz*halfOverlap)
-
-				// Velocity damping on bump (40% speed reduction)
-				sA.SetSpeed(sA.Speed() * 0.60)
-				sB.SetSpeed(sB.Speed() * 0.60)
-			}
-		}
-	}
+	// No-op: ships pass through each other freely without slowing or taking damage.
 }
 
 // ResolveIslandCollisions checks all undocked ships against static island shorelines,

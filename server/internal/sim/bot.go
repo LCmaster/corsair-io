@@ -7,8 +7,11 @@ import (
 )
 
 const (
-	// DefaultTargetBots is the target AI population across the archipelago.
-	DefaultTargetBots = 50
+	// DefaultMaxPlayers is the standard player capacity per server.
+	DefaultMaxPlayers = 32
+
+	// DefaultTargetBots is an alias for DefaultMaxPlayers for backward compatibility.
+	DefaultTargetBots = DefaultMaxPlayers
 
 	// BotDecisionIntervalSec controls how frequently bot steering and combat targets are evaluated.
 	BotDecisionIntervalSec float32 = 0.25
@@ -50,21 +53,50 @@ type botShipRecord struct {
 type BotManager struct {
 	mgr         *Manager
 	mu          sync.Mutex
-	targetCount int
+	maxCapacity int
 	bots        map[uint32]*botShipRecord
 	enabled     bool
 }
 
-// NewBotManager creates a BotManager instance with the specified target population.
-func NewBotManager(mgr *Manager, targetCount int) *BotManager {
-	if targetCount <= 0 {
-		targetCount = DefaultTargetBots
+// NewBotManager creates a BotManager instance with the specified total player capacity.
+func NewBotManager(mgr *Manager, maxCapacity int) *BotManager {
+	if maxCapacity <= 0 {
+		maxCapacity = DefaultMaxPlayers
 	}
 	return &BotManager{
 		mgr:         mgr,
-		targetCount: targetCount,
+		maxCapacity: maxCapacity,
 		bots:        make(map[uint32]*botShipRecord),
 		enabled:     true,
+	}
+}
+
+// SetMaxCapacity updates the total server capacity (bots + human players).
+func (bm *BotManager) SetMaxCapacity(capacity int) {
+	bm.mu.Lock()
+	defer bm.mu.Unlock()
+	if capacity <= 0 {
+		capacity = DefaultMaxPlayers
+	}
+	bm.maxCapacity = capacity
+}
+
+// MaxCapacity returns the configured total player capacity.
+func (bm *BotManager) MaxCapacity() int {
+	bm.mu.Lock()
+	defer bm.mu.Unlock()
+	return bm.maxCapacity
+}
+
+// EnsureSlotForPlayer ensures there is an open slot for an incoming human player
+// by immediately despawning an AI bot if total players (humans + bots) reaches maxCapacity.
+func (bm *BotManager) EnsureSlotForPlayer() {
+	bm.mu.Lock()
+	defer bm.mu.Unlock()
+
+	humanCount := bm.mgr.HumanPlayerCount()
+	if len(bm.bots) > 0 && (humanCount+len(bm.bots)) >= bm.maxCapacity {
+		bm.despawnOneBot()
 	}
 }
 
@@ -99,8 +131,21 @@ func (bm *BotManager) Step(dt float32) {
 		}
 	}
 
-	// 2. Maintain target population of 50 bots
-	for len(bm.bots) < bm.targetCount {
+	// 2. Dynamically balance bot population against connected human players:
+	// Total players (humans + bots) = maxCapacity
+	humanCount := bm.mgr.HumanPlayerCount()
+	targetBots := bm.maxCapacity - humanCount
+	if targetBots < 0 {
+		targetBots = 0
+	}
+
+	// Despawn excess bots if human players connected
+	for len(bm.bots) > targetBots {
+		bm.despawnOneBot()
+	}
+
+	// Spawn bots if slots are open
+	for len(bm.bots) < targetBots {
 		bm.spawnBot()
 	}
 
@@ -273,6 +318,60 @@ func (bm *BotManager) spawnBot() {
 		decisionTimer: rand.Float32() * 0.2,
 		waypointTimer: 20.0 + rand.Float32()*30.0,
 		circlingDir:   circlingDir,
+	}
+}
+
+// despawnOneBot removes the most suitable bot to make room for human players.
+// It prioritizes bots that are furthest from human players and not currently engaged in combat.
+func (bm *BotManager) despawnOneBot() {
+	if len(bm.bots) == 0 {
+		return
+	}
+
+	humanPositions := bm.mgr.HumanPlayerPositions()
+	var bestBotID uint32
+	var maxScore float32 = -math.MaxFloat32
+
+	for id, bot := range bm.bots {
+		entity, exists := bm.mgr.world.GetEntity(id)
+		if !exists || entity.Type() != EntityShip {
+			bestBotID = id
+			break
+		}
+		ship := entity.(*ShipEntity)
+
+		if len(humanPositions) == 0 {
+			bestBotID = id
+			break
+		}
+
+		// Calculate minimum distance to any human player
+		var minDistToHuman float32 = math.MaxFloat32
+		for _, hp := range humanPositions {
+			dx := ship.X() - hp.X
+			dz := ship.Z() - hp.Z
+			dist := float32(math.Hypot(float64(dx), float64(dz)))
+			if dist < minDistToHuman {
+				minDistToHuman = dist
+			}
+		}
+
+		// Prefer bots far away from humans (in fog of war) and not in combat
+		score := minDistToHuman
+		if bot.combatTargetID != 0 {
+			score -= 500.0 // heavily penalize despawning bots in active combat
+		}
+
+		if score > maxScore {
+			maxScore = score
+			bestBotID = id
+		}
+	}
+
+	if bestBotID != 0 {
+		bm.mgr.world.RemoveEntity(bestBotID)
+		bm.mgr.grid.Remove(bestBotID)
+		delete(bm.bots, bestBotID)
 	}
 }
 

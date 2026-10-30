@@ -23,6 +23,7 @@ type Manager struct {
 	sessionMgr     *SessionManager
 	crateSpawner   *CrateSpawner
 	botMgr         *BotManager
+	maxPlayers     int
 	mu             sync.RWMutex
 	clients        map[uint32]SnapshotSink
 	eventSinks     map[uint32]EventSink
@@ -49,10 +50,11 @@ func NewManager(worldSize float32, clock Clock) *Manager {
 		eventSinks:    make(map[uint32]EventSink),
 		worldSize:     worldSize,
 		tickDurations: make([]time.Duration, 0, 1024),
+		maxPlayers:    DefaultMaxPlayers,
 	}
 
 	m.sessionMgr = NewSessionManager(m)
-	m.botMgr = NewBotManager(m, DefaultTargetBots)
+	m.botMgr = NewBotManager(m, DefaultMaxPlayers)
 	m.loop = NewLoop(clock, m.step)
 	return m
 }
@@ -80,6 +82,53 @@ func (m *Manager) SessionManager() *SessionManager {
 // BotManager returns the AI bot population manager.
 func (m *Manager) BotManager() *BotManager {
 	return m.botMgr
+}
+
+// SetMaxPlayers updates the maximum players capacity and syncs with BotManager.
+func (m *Manager) SetMaxPlayers(max int) {
+	if max <= 0 {
+		max = DefaultMaxPlayers
+	}
+	m.mu.Lock()
+	m.maxPlayers = max
+	m.mu.Unlock()
+	if m.botMgr != nil {
+		m.botMgr.SetMaxCapacity(max)
+	}
+}
+
+// MaxPlayers returns the maximum player capacity.
+func (m *Manager) MaxPlayers() int {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.maxPlayers
+}
+
+// HumanPlayerCount returns the number of active human player connections.
+func (m *Manager) HumanPlayerCount() int {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return len(m.clients)
+}
+
+// Vec2 represents a 2D coordinate in world space.
+type Vec2 struct {
+	X float32
+	Z float32
+}
+
+// HumanPlayerPositions returns coordinates of all active human player ships.
+func (m *Manager) HumanPlayerPositions() []Vec2 {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	positions := make([]Vec2, 0, len(m.clients))
+	for shipID := range m.clients {
+		if ent, ok := m.world.GetEntity(shipID); ok && ent.Type() == EntityShip {
+			positions = append(positions, Vec2{X: ent.X(), Z: ent.Z()})
+		}
+	}
+	return positions
 }
 
 // Start launches the simulation tick loop.
