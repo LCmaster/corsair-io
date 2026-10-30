@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -135,5 +136,130 @@ func TestBotManager_NavigatesAndMoves(t *testing.T) {
 	dist := dx*dx + dz*dz
 	if dist < 1.0 {
 		t.Fatalf("expected bot ship to have sailed, but remained at (%f, %f)", firstShip.X(), firstShip.Z())
+	}
+}
+
+func TestBotManager_ArchetypesAggro(t *testing.T) {
+	clock := sim.NewFakeClock(time.Now())
+	mgr := sim.NewManager(4000, clock)
+	mgr.SetMaxPlayers(1) // 1 bot slot
+	mgr.BotManager().Step(0.05)
+
+	ships := mgr.World().Ships()
+	botShip := ships[0]
+	botShip.SetPos(500, 500)
+	mgr.Grid().Update(botShip.ID(), 500, 500)
+
+	// Create a player ship 100m away at (500, 600)
+	playerShip := mgr.World().NewShip(999, "Human Player", 500, 600)
+	mgr.World().AddEntity(playerShip)
+	mgr.Grid().Insert(playerShip.ID(), 500, 600)
+
+	// 1. Trader Bot: Should NOT aggro at 100m
+	mgr.BotManager().SetBotArchetype(botShip.ID(), sim.BotArchetypeTrader)
+	// Run 10 ticks to let decision timer fire
+	for i := 0; i < 10; i++ {
+		mgr.BotManager().Step(0.05)
+	}
+	_, targetID, _ := mgr.BotManager().BotRecord(botShip.ID())
+	if targetID != 0 {
+		t.Fatalf("expected Trader not to aggro at 100m, got target %d", targetID)
+	}
+
+	// 2. Patrol Bot: Aggro range is 80m. At 100m, should NOT aggro.
+	mgr.BotManager().SetBotArchetype(botShip.ID(), sim.BotArchetypePatrol)
+	for i := 0; i < 10; i++ {
+		mgr.BotManager().Step(0.05)
+	}
+	_, targetID, _ = mgr.BotManager().BotRecord(botShip.ID())
+	if targetID != 0 {
+		t.Fatalf("expected Patrol not to aggro at 100m (aggro range is 80m), got target %d", targetID)
+	}
+
+	// 3. Corsair Bot: Aggro range is 120m. At 100m, SHOULD aggro!
+	mgr.BotManager().SetBotArchetype(botShip.ID(), sim.BotArchetypeCorsair)
+	for i := 0; i < 10; i++ {
+		mgr.BotManager().Step(0.05)
+	}
+	_, targetID, _ = mgr.BotManager().BotRecord(botShip.ID())
+	if targetID != playerShip.ID() {
+		t.Fatalf("expected Corsair to aggro player at 100m (aggro range is 120m), got target %d", targetID)
+	}
+}
+
+func TestBotManager_DeAggroLeash(t *testing.T) {
+	clock := sim.NewFakeClock(time.Now())
+	mgr := sim.NewManager(4000, clock)
+	mgr.SetMaxPlayers(1)
+	mgr.BotManager().Step(0.05)
+
+	ships := mgr.World().Ships()
+	botShip := ships[0]
+	botShip.SetPos(500, 500)
+	mgr.Grid().Update(botShip.ID(), 500, 500)
+
+	// Player is close at 80m (in aggro range for Corsair)
+	playerShip := mgr.World().NewShip(999, "Human Player", 500, 580)
+	mgr.World().AddEntity(playerShip)
+	mgr.Grid().Insert(playerShip.ID(), 500, 580)
+
+	mgr.BotManager().SetBotArchetype(botShip.ID(), sim.BotArchetypeCorsair)
+	for i := 0; i < 10; i++ {
+		mgr.BotManager().Step(0.05)
+	}
+	_, targetID, _ := mgr.BotManager().BotRecord(botShip.ID())
+	if targetID != playerShip.ID() {
+		t.Fatalf("expected Corsair to aggro at 80m, got %d", targetID)
+	}
+
+	// Player flees beyond leash range (175m) to (500, 750) -> distance is 250m
+	playerShip.SetPos(500, 750)
+	mgr.Grid().Update(playerShip.ID(), 500, 750)
+
+	// Step simulation: Corsair should de-aggro and clear combatTargetID
+	for i := 0; i < 10; i++ {
+		mgr.BotManager().Step(0.05)
+	}
+	_, targetID, _ = mgr.BotManager().BotRecord(botShip.ID())
+	if targetID != 0 {
+		t.Fatalf("expected Corsair to de-aggro when player opened distance to 250m (> 175m leash), got %d", targetID)
+	}
+}
+
+func TestBotManager_TraderFleesWhenAttacked(t *testing.T) {
+	clock := sim.NewFakeClock(time.Now())
+	mgr := sim.NewManager(4000, clock)
+	mgr.SetMaxPlayers(1)
+	mgr.BotManager().Step(0.05)
+
+	ships := mgr.World().Ships()
+	botShip := ships[0]
+	botShip.SetPos(500, 500)
+	mgr.Grid().Update(botShip.ID(), 500, 500)
+
+	mgr.BotManager().SetBotArchetype(botShip.ID(), sim.BotArchetypeTrader)
+
+	// Attacker ship at (500, 550) - 50m North (+Z)
+	attacker := mgr.World().NewShip(888, "Attacker", 500, 550)
+	mgr.World().AddEntity(attacker)
+	mgr.Grid().Insert(attacker.ID(), 500, 550)
+
+	// Simulate attacker hitting bot: set combat lockout & last attacker
+	botShip.SetCombatLockout(10.0)
+	botShip.SetLastAttackerID(attacker.ID())
+
+	for i := 0; i < 40; i++ {
+		mgr.BotManager().Step(0.05)
+		sim.StepShipKinematics(botShip, 0.05)
+	}
+
+	// Trader should have throttle set to 4 (Fast Sails fleeing)
+	if botShip.Throttle() != 4 {
+		t.Fatalf("expected fleeing trader to set throttle to 4, got %d", botShip.Throttle())
+	}
+
+	// Heading should have turned away from 0 (North) towards South (pi / -pi)
+	if math.Abs(float64(botShip.Heading())) < 0.5 {
+		t.Fatalf("expected fleeing trader to turn away from attacker, got heading %f", botShip.Heading())
 	}
 }

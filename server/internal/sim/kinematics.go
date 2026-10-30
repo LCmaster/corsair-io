@@ -6,11 +6,12 @@ import (
 
 const (
 	// SloopMaxSpeed is the top forward speed in knots/world units per second at Full Sails (notch 5).
-	SloopMaxSpeed float32 = 25.0
+	// Increased from 25.0 to 35.0 (+40%) for punchier sailing across the archipelago.
+	SloopMaxSpeed float32 = 35.0
 	// SloopBattleSpeed is the target forward speed in knots at Battle Sails (notch 3).
-	SloopBattleSpeed float32 = 15.0
-	// SloopAcceleration is forward acceleration rate.
-	SloopAcceleration float32 = 10.0
+	SloopBattleSpeed float32 = 21.0
+	// SloopAcceleration is forward acceleration rate (increased from 10.0 to 16.0 for responsive throttle).
+	SloopAcceleration float32 = 16.0
 	// SloopDragDecay is the deceleration rate when throttle is neutral.
 	SloopDragDecay float32 = 4.0
 	// SloopKeelDragDecay is the decay rate for lateral keel drift.

@@ -188,8 +188,8 @@ func TestKinematics_Determinism(t *testing.T) {
 func TestKinematics_SteppedSailNotches(t *testing.T) {
 	dt := float32(0.05)
 
-	// Test all 5 stepped forward notches: 5.0, 10.0, 15.0, 20.0, 25.0 knots
-	expectedSpeeds := []float32{0.0, 5.0, 10.0, 15.0, 20.0, 25.0}
+	// Test all 5 stepped forward notches: 0.0, 7.0, 14.0, 21.0, 28.0, 35.0 knots
+	expectedSpeeds := []float32{0.0, 7.0, 14.0, 21.0, 28.0, 35.0}
 
 	for notch := int8(0); notch <= 5; notch++ {
 		ship := sim.NewShipEntity(uint32(notch+1), "NotchShip", 0, 0)

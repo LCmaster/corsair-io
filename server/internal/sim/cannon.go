@@ -179,6 +179,7 @@ func StepProjectiles(world *World, dt float32) {
 				}
 
 				// Hit confirmed: apply base damage and record combat event
+				targetShip.SetLastAttackerID(p.SourceID())
 				sunk := targetShip.ApplyDamage(CannonBaseDamage)
 				world.RecordEvent(protocol.MsgCombatEventPayload{
 					EventType: protocol.CombatEventCannonHit,
