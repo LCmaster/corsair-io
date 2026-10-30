@@ -43,6 +43,25 @@
 	let lastPointerX = 0;
 	let selfRudder = $state(0);
 	let selfPos = $state({ x: 0, z: 0 });
+	let selfShipId = $state(0);
+	let selfGold = $state(0);
+	let selfWood = $state(0);
+	let selfHp = $state(200);
+	let selfMaxHp = $state(200);
+
+	// Floating loot notifications for collected crates
+	let lootNotifications = $state<Array<{ id: number; text: string }>>([]);
+	let nextLootId = 0;
+
+	function triggerLootPopup(gold: number, wood: number) {
+		const id = nextLootId++;
+		let text = `+${gold} Gold`;
+		if (wood > 0) text += ` • +${wood} Wood`;
+		lootNotifications = [...lootNotifications, { id, text }];
+		setTimeout(() => {
+			lootNotifications = lootNotifications.filter((n) => n.id !== id);
+		}, 2800);
+	}
 
 	// Mouse screen position for raycast aiming [-1, 1]
 	let mouseNormalized = { x: 0, y: 0 };
@@ -176,6 +195,7 @@
 				if (msg.type === 'welcome') {
 					embarked = true;
 					isConnecting = false;
+					selfShipId = msg.shipId;
 					entityStore.setWorldSize(msg.worldSize);
 					entityStore.setTerrain({ islands: msg.islands, sandbars: msg.sandbars });
 					if (!sceneManager) {
@@ -192,7 +212,16 @@
 						selfHeading = msg.selfState.yaw;
 						selfPos = { x: msg.selfState.x, z: msg.selfState.z };
 						selfFlags = msg.selfState.flags ?? 0;
+						selfGold = msg.selfState.gold ?? 0;
+						selfWood = msg.selfState.wood ?? 0;
+						selfHp = msg.selfState.health ?? 200;
+						selfMaxHp = msg.selfState.maxHealth ?? 200;
 						inputController.setMoored((selfFlags & ShipFlag.Docked) !== 0);
+					}
+				} else if (msg.type === 'combatEvent') {
+					// EventType 7 = CombatEventCrateCollected
+					if (msg.eventType === 7 && (msg.sourceId === selfShipId || msg.sourceId === 0)) {
+						triggerLootPopup(msg.gold, msg.wood);
 					}
 				}
 			};
@@ -697,12 +726,26 @@
 		<div class="absolute top-4 left-4 z-40">
 			<CaptainBadge
 				captainName={captainName || 'Captain'}
-				gold={entityStore.getSelfState()?.gold ?? 0}
-				wood={entityStore.getSelfState()?.wood ?? 0}
-				hp={entityStore.getSelfState()?.health ?? 200}
-				maxHp={entityStore.getSelfState()?.maxHealth ?? 200}
+				gold={selfGold}
+				wood={selfWood}
+				hp={selfHp}
+				maxHp={selfMaxHp}
 			/>
 		</div>
+
+		<!-- Floating Loot Notifications -->
+		{#if lootNotifications.length > 0}
+			<div class="fixed top-24 left-4 z-50 pointer-events-none flex flex-col space-y-1.5 animate-fade-in select-none">
+				{#each lootNotifications as notif (notif.id)}
+					<div
+						class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#2e190e] via-[#432317] to-[#1a0e07] border border-amber-400 text-amber-100 font-nautical font-black text-xs shadow-2xl flex items-center space-x-2 animate-bounce-subtle"
+					>
+						<span class="text-base">🪙</span>
+						<span class="text-amber-300 font-mono font-bold text-xs">{notif.text}</span>
+					</div>
+				{/each}
+			</div>
+		{/if}
 
 		<!-- Top Right: Minimap -->
 		<div class="absolute top-4 right-4 z-40">

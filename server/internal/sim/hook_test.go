@@ -40,6 +40,15 @@ func TestHook_RangeAndStateTransition(t *testing.T) {
 	if ship.HookState() != sim.HookStateCooldown {
 		t.Fatalf("expected hook state Cooldown after reel, got %d", ship.HookState())
 	}
+
+	// Step 2.1s -> cooldown expires, hook state returns to Idle
+	sim.StepHooks(world, 2.1)
+	if ship.HookState() != sim.HookStateIdle {
+		t.Fatalf("expected hook state Idle after cooldown elapsed, got %d", ship.HookState())
+	}
+	if ship.HookCooldownSec() != 0 {
+		t.Fatalf("expected hook cooldown 0 after expiration, got %f", ship.HookCooldownSec())
+	}
 	if _, ok := world.GetEntity(nearCrate.ID()); ok {
 		t.Fatal("expected crate to be removed from world after collection")
 	}

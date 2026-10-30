@@ -2,6 +2,7 @@ package wsapi
 
 import (
 	"log/slog"
+	"math"
 	"net"
 	"net/http"
 	"sync"
@@ -168,18 +169,48 @@ func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
 					_, _ = sim.FireBroadside(m.simManager.World(), ship, input.AimYaw, input.AimPitchDist)
 				}
 				if input.Flags&0x04 != 0 && !ship.IsDocked() {
-					hooked := false
+					aimYaw := input.AimYaw
+					aimDist := input.AimPitchDist
+					if aimDist <= 0 || aimDist > sim.HookMaxRange {
+						aimDist = sim.HookMaxRange
+					}
+					targetX := ship.X() + float32(math.Sin(float64(aimYaw)))*aimDist
+					targetZ := ship.Z() + float32(math.Cos(float64(aimYaw)))*aimDist
+
+					var bestCrate *sim.CrateEntity
+					var bestDistSq float32 = 25.0 * 25.0 // within 25m of cursor target point
+
 					for _, cr := range m.simManager.World().Crates() {
 						dx := cr.X() - ship.X()
 						dz := cr.Z() - ship.Z()
-						if dx*dx+dz*dz <= sim.HookMaxRange*sim.HookMaxRange {
-							_ = sim.LaunchHook(m.simManager.World(), ship, cr.ID())
-							hooked = true
-							break
+						if dx*dx+dz*dz <= (sim.HookMaxRange+10.0)*(sim.HookMaxRange+10.0) {
+							cdx := cr.X() - targetX
+							cdz := cr.Z() - targetZ
+							tDistSq := cdx*cdx + cdz*cdz
+							if tDistSq < bestDistSq {
+								bestDistSq = tDistSq
+								bestCrate = cr
+							}
 						}
 					}
-					// If no crate in range and hook is off cooldown, trigger miss zip-back cooldown
-					if !hooked && ship.HookState() == sim.HookStateIdle && ship.HookCooldownSec() <= 0 {
+
+					// Fallback: if no crate near cursor, find nearest crate within 70m of ship
+					if bestCrate == nil {
+						var closestShipDistSq float32 = sim.HookMaxRange * sim.HookMaxRange
+						for _, cr := range m.simManager.World().Crates() {
+							dx := cr.X() - ship.X()
+							dz := cr.Z() - ship.Z()
+							dSq := dx*dx + dz*dz
+							if dSq <= closestShipDistSq {
+								closestShipDistSq = dSq
+								bestCrate = cr
+							}
+						}
+					}
+
+					if bestCrate != nil {
+						_ = sim.LaunchHook(m.simManager.World(), ship, bestCrate.ID())
+					} else if ship.HookState() == sim.HookStateIdle && ship.HookCooldownSec() <= 0 {
 						ship.SetHookState(sim.HookStateCooldown)
 						ship.SetHookCooldownSec(sim.HookCooldownDurationSec)
 					}

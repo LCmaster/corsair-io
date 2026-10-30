@@ -137,8 +137,12 @@ func StepHooks(world *World, dt float32) {
 				ship.SetReelTimerSec(newTimer)
 			}
 		} else if ship.HookState() == HookStateCooldown {
-			if ship.HookCooldownSec() <= 0 {
+			newCool := ship.HookCooldownSec() - dt
+			if newCool <= 0 {
 				ship.SetHookState(HookStateIdle)
+				ship.SetHookCooldownSec(0)
+			} else {
+				ship.SetHookCooldownSec(newCool)
 			}
 		}
 	}
