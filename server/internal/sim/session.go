@@ -81,6 +81,7 @@ func (sm *SessionManager) RespawnPlayer(playerID, captainName string) (*ShipEnti
 	if oldShipID, exists := sm.playerToShip[playerID]; exists {
 		delete(sm.shipToPlayer, oldShipID)
 		delete(sm.hulks, oldShipID)
+		sm.mgr.World().RemoveDeadShip(oldShipID)
 	}
 
 	shipID := sm.mgr.World().AllocID()

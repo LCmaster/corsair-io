@@ -11,6 +11,9 @@ import (
 // SnapshotSink is a callback that delivers a built snapshot to a client connection.
 type SnapshotSink func(snap *protocol.MsgWorldSnapshotPayload)
 
+// EventSink is a callback that delivers combat events to a client connection.
+type EventSink func(ev *protocol.MsgCombatEventPayload)
+
 // Manager coordinates the world, spatial indexing, tick loop, and client snapshot streaming.
 type Manager struct {
 	world          *World
@@ -21,6 +24,7 @@ type Manager struct {
 	crateSpawner   *CrateSpawner
 	mu             sync.RWMutex
 	clients        map[uint32]SnapshotSink
+	eventSinks     map[uint32]EventSink
 	worldSize      float32
 	tickDurations  []time.Duration
 	tickDurationMu sync.RWMutex
@@ -41,6 +45,7 @@ func NewManager(worldSize float32, clock Clock) *Manager {
 		builder:       builder,
 		crateSpawner:  spawner,
 		clients:       make(map[uint32]SnapshotSink),
+		eventSinks:    make(map[uint32]EventSink),
 		worldSize:     worldSize,
 		tickDurations: make([]time.Duration, 0, 1024),
 	}
@@ -87,11 +92,19 @@ func (m *Manager) RegisterClient(shipID uint32, sink SnapshotSink) {
 	m.clients[shipID] = sink
 }
 
-// UnregisterClient removes a player's snapshot sink.
+// RegisterEventSink associates a player's ship ID with a combat event callback.
+func (m *Manager) RegisterEventSink(shipID uint32, sink EventSink) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.eventSinks[shipID] = sink
+}
+
+// UnregisterClient removes a player's snapshot and event sinks.
 func (m *Manager) UnregisterClient(shipID uint32) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	delete(m.clients, shipID)
+	delete(m.eventSinks, shipID)
 }
 
 // P99TickDuration computes the 99th percentile of recorded tick execution durations,
@@ -177,18 +190,45 @@ func (m *Manager) step(tick uint64, dt float32) {
 	// 5. Hulk timers and disconnect cleanup
 	m.sessionMgr.StepHulks(dt)
 
-	// 6. Broadcast snapshots to registered clients
+	// 6. Drain and broadcast combat events to participants and nearby observers
+	events := m.world.DrainEvents()
+	if len(events) > 0 {
+		m.mu.RLock()
+		for _, ev := range events {
+			evCopy := ev
+			for clientShipID, evSink := range m.eventSinks {
+				// Deliver immediately if client is target or source
+				if clientShipID == ev.TargetId || clientShipID == ev.SourceId {
+					evSink(&evCopy)
+					continue
+				}
+				// Deliver to observers in detection range
+				if entity, ok := m.world.GetEntity(clientShipID); ok {
+					dx := entity.X() - ev.X
+					dz := entity.Z() - ev.Z
+					if dx*dx+dz*dz <= DetectionRadius*DetectionRadius {
+						evSink(&evCopy)
+					}
+				}
+			}
+		}
+		m.mu.RUnlock()
+	}
+
+	// 7. Broadcast snapshots to registered clients
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
 	tick32 := uint32(tick)
 	for shipID, sink := range m.clients {
 		entity, ok := m.world.GetEntity(shipID)
-		if !ok || entity.Type() != EntityShip {
-			continue
+		if ok && entity.Type() == EntityShip {
+			ship := entity.(*ShipEntity)
+			snap := m.builder.BuildSnapshot(m.world, ship, tick32)
+			sink(snap)
+		} else if deadRec, isDead := m.world.GetDeadShip(shipID); isDead {
+			snap := m.builder.BuildDeadSnapshot(m.world, deadRec.ShipID, deadRec.X, deadRec.Z, deadRec.Heading, deadRec.MaxHealth, tick32)
+			sink(snap)
 		}
-		ship := entity.(*ShipEntity)
-		snap := m.builder.BuildSnapshot(m.world, ship, tick32)
-		sink(snap)
 	}
 }

@@ -127,3 +127,93 @@ func (b *SnapshotBuilder) BuildSnapshot(world *World, self *ShipEntity, tick uin
 
 	return snap
 }
+
+// BuildDeadSnapshot constructs a MsgWorldSnapshotPayload for a sunk ship,
+// centering AOI on the wreck coordinates with 0 health.
+func (b *SnapshotBuilder) BuildDeadSnapshot(world *World, shipID uint32, x, z, heading float32, maxHealth uint16, tick uint32) *protocol.MsgWorldSnapshotPayload {
+	nearbyIDs := b.grid.QueryRadius(x, z, b.aoiRadius)
+	idSet := make(map[uint32]struct{}, len(nearbyIDs))
+	for _, id := range nearbyIDs {
+		idSet[id] = struct{}{}
+	}
+
+	snap := &protocol.MsgWorldSnapshotPayload{
+		ServerTick: tick,
+		Self: protocol.SelfStateSnapshot{
+			ShipId:    shipID,
+			X:         x,
+			Z:         z,
+			Yaw:       heading,
+			Speed:     0,
+			Health:    0,
+			MaxHealth: maxHealth,
+			Wood:      0,
+			Gold:      0,
+			Flags:     0,
+		},
+	}
+
+	// Filter other ships in AOI
+	for _, s := range world.Ships() {
+		if s.ID() == shipID {
+			continue
+		}
+		if _, inAOI := idSet[s.ID()]; inAOI {
+			sFlags := uint8(0)
+			if s.IsDocked() {
+				sFlags |= protocol.ShipFlagDocked
+			}
+			if s.CombatLockoutSec() > 0 {
+				sFlags |= protocol.ShipFlagInCombat
+			}
+			if s.IsInvulnerable() {
+				sFlags |= protocol.ShipFlagInvulnerable
+			}
+			snap.Ships = append(snap.Ships, protocol.ShipSnapshot{
+				Id:        s.ID(),
+				X:         s.X(),
+				Z:         s.Z(),
+				Yaw:       s.Heading(),
+				Speed:     s.Speed(),
+				Health:    s.Health(),
+				MaxHealth: s.MaxHealth(),
+				Flags:     sFlags,
+			})
+		}
+	}
+
+	// Filter projectiles in AOI
+	for _, p := range world.Projectiles() {
+		dx := p.X() - x
+		dz := p.Z() - z
+		if dx*dx+dz*dz <= b.aoiRadius*b.aoiRadius {
+			snap.Projectiles = append(snap.Projectiles, protocol.ProjectileSnapshot{
+				Id:      p.ID(),
+				X:       p.X(),
+				Z:       p.Z(),
+				Vx:      p.Vx(),
+				Vz:      p.Vz(),
+				OwnerId: p.SourceID(),
+			})
+		}
+	}
+
+	// Filter crates in AOI (Golden crates are map-wide events so always included)
+	for _, c := range world.Crates() {
+		var flags uint8
+		if c.IsGolden() {
+			flags |= 0x01
+		}
+		if _, inAOI := idSet[c.ID()]; inAOI || c.IsGolden() {
+			snap.Crates = append(snap.Crates, protocol.CrateSnapshot{
+				Id:    c.ID(),
+				X:     c.X(),
+				Z:     c.Z(),
+				Value: c.Gold(),
+				Flags: flags,
+			})
+		}
+	}
+
+	return snap
+}

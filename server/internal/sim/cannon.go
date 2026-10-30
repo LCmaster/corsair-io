@@ -200,6 +200,7 @@ func StepProjectiles(world *World, dt float32) {
 						Gold:      targetShip.Gold(),
 						Wood:      targetShip.Wood(),
 					})
+					world.RecordDeadShip(targetShip.ID(), targetShip.X(), targetShip.Z(), targetShip.Heading(), targetShip.MaxHealth())
 					bounty := targetShip.Gold()
 					if bounty < 50 {
 						bounty = 50

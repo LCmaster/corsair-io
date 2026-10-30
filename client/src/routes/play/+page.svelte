@@ -230,6 +230,11 @@
 							isDead = false;
 							showDeathModal = false;
 							sceneManager?.restoreSelfShip();
+						} else if (!isDead && msg.selfState.health === 0) {
+							isDead = true;
+							sceneManager?.onShipSunk(selfShipId, msg.selfState.x, msg.selfState.z, true, () => {
+								showDeathModal = true;
+							});
 						}
 						selfSpeed = msg.selfState.speed;
 						selfHeading = msg.selfState.yaw;

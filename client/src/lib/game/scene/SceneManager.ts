@@ -57,6 +57,7 @@ export class SceneManager {
 	private readonly sinkingWreckManager: SinkingWreckManager;
 	private readonly crateEmergenceTimes = new Map<number, number>();
 	private onSelfSunkDone?: () => void;
+	private isSelfSinking = false;
 	private activeReelCrateId: number | null = null;
 	private activeReelCrateMesh: THREE.Object3D | null = null;
 
@@ -699,6 +700,8 @@ export class SceneManager {
 	public onShipSunk(shipId: number, x: number, z: number, isSelf: boolean, onSelfDone?: () => void): void {
 		const scenePos = worldToScene(x, z);
 		if (isSelf) {
+			if (this.isSelfSinking) return;
+			this.isSelfSinking = true;
 			if (onSelfDone) {
 				this.onSelfSunkDone = onSelfDone;
 			}
@@ -728,6 +731,7 @@ export class SceneManager {
 	}
 
 	public restoreSelfShip(): void {
+		this.isSelfSinking = false;
 		this.selfShipMesh.group.visible = true;
 		this.selfShipMesh.wake.mesh.visible = true;
 		this.onSelfSunkDone = undefined;

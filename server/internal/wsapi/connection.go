@@ -183,6 +183,9 @@ func (c *Connection) handleAuth(data []byte) error {
 			c.manager.simManager.RegisterClient(c.shipId, func(snap *protocol.MsgWorldSnapshotPayload) {
 				_ = c.SendMessage(snap)
 			})
+			c.manager.simManager.RegisterEventSink(c.shipId, func(ev *protocol.MsgCombatEventPayload) {
+				_ = c.SendMessage(ev)
+			})
 		}
 	}
 

@@ -172,6 +172,9 @@ func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
 						m.simManager.RegisterClient(c.shipId, func(snap *protocol.MsgWorldSnapshotPayload) {
 							_ = c.SendMessage(snap)
 						})
+						m.simManager.RegisterEventSink(c.shipId, func(ev *protocol.MsgCombatEventPayload) {
+							_ = c.SendMessage(ev)
+						})
 					}
 					return
 				}

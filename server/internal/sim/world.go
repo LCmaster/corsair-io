@@ -26,6 +26,14 @@ type Entity interface {
 	Z() float32
 }
 
+// DeadShipRecord holds the state of a sunk ship so snapshots can continue centering on the wreck.
+type DeadShipRecord struct {
+	ShipID    uint32
+	X, Z      float32
+	Heading   float32
+	MaxHealth uint16
+}
+
 // World holds all live simulation entities and handles ID allocation.
 type World struct {
 	size        float32
@@ -35,6 +43,7 @@ type World struct {
 	ships       map[uint32]*ShipEntity
 	projectiles map[uint32]*ProjectileEntity
 	crates      map[uint32]*CrateEntity
+	deadShips   map[uint32]*DeadShipRecord
 	events      []protocol.MsgCombatEventPayload
 	islands     []config.Island
 }
@@ -47,6 +56,7 @@ func NewWorld(size float32) *World {
 		ships:       make(map[uint32]*ShipEntity),
 		projectiles: make(map[uint32]*ProjectileEntity),
 		crates:      make(map[uint32]*CrateEntity),
+		deadShips:   make(map[uint32]*DeadShipRecord),
 	}
 	w.nextID.Store(1) // reserve 0 as invalid ID
 	return w
@@ -115,6 +125,34 @@ func (w *World) DrainEvents() []protocol.MsgCombatEventPayload {
 	evs := w.events
 	w.events = nil
 	return evs
+}
+
+// RecordDeadShip saves the final wreck location and stats of a sunk ship.
+func (w *World) RecordDeadShip(shipID uint32, x, z, heading float32, maxHealth uint16) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.deadShips[shipID] = &DeadShipRecord{
+		ShipID:    shipID,
+		X:         x,
+		Z:         z,
+		Heading:   heading,
+		MaxHealth: maxHealth,
+	}
+}
+
+// GetDeadShip returns a dead ship record if it was recently sunk and not yet respawned.
+func (w *World) GetDeadShip(shipID uint32) (*DeadShipRecord, bool) {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+	rec, ok := w.deadShips[shipID]
+	return rec, ok
+}
+
+// RemoveDeadShip removes the dead ship record upon respawn or disconnect.
+func (w *World) RemoveDeadShip(shipID uint32) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	delete(w.deadShips, shipID)
 }
 
 // NewShip constructs a new ShipEntity in the world context.
