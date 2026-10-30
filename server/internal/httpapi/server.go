@@ -27,6 +27,7 @@ type Config struct {
 	SessionConfig *config.Session
 	AllowedOrigin string
 	TokenSecret   []byte
+	MaxPlayers    int
 }
 
 // HealthResponse represents the payload returned by /api/health.
@@ -36,6 +37,8 @@ type HealthResponse struct {
 	Commit          string  `json:"commit"`
 	ProtocolVersion uint16  `json:"protocolVersion"`
 	UptimeSeconds   float64 `json:"uptimeSeconds"`
+	ActivePlayers   int     `json:"activePlayers"`
+	MaxPlayers      int     `json:"maxPlayers"`
 }
 
 type rateLimiter struct {
@@ -93,6 +96,7 @@ type Server struct {
 	sessionConfig *config.Session
 	allowedOrigin string
 	tokenSecret   []byte
+	maxPlayers    int
 	wsManager     *wsapi.Manager
 	simManager    *sim.Manager
 	limiter       *rateLimiter
@@ -110,6 +114,11 @@ func NewServer(cfg Config) *Server {
 		cfg.TokenSecret = []byte("corsair-dev-insecure-secret-key-32b")
 	}
 
+	maxPlayers := 32
+	if cfg.MaxPlayers > 0 {
+		maxPlayers = cfg.MaxPlayers
+	}
+
 	var worldSize float32 = 8000
 	if cfg.SessionConfig != nil && cfg.SessionConfig.WorldSize > 0 {
 		worldSize = cfg.SessionConfig.WorldSize
@@ -123,6 +132,7 @@ func NewServer(cfg Config) *Server {
 		SimManager:    simMgr,
 		Logger:        cfg.Logger,
 		AllowedOrigin: cfg.AllowedOrigin,
+		MaxConns:      maxPlayers,
 	})
 
 	s := &Server{
@@ -133,6 +143,7 @@ func NewServer(cfg Config) *Server {
 		sessionConfig: cfg.SessionConfig,
 		allowedOrigin: cfg.AllowedOrigin,
 		tokenSecret:   cfg.TokenSecret,
+		maxPlayers:    maxPlayers,
 		wsManager:     wsMgr,
 		simManager:    simMgr,
 		limiter:       newRateLimiter(5.0, 30.0), // 5 req/sec, burst 30
@@ -165,6 +176,11 @@ func (s *Server) handleAuthGuest(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if s.wsManager != nil && s.wsManager.ActiveConnections() >= s.maxPlayers {
+		http.Error(w, "server is full: maximum player limit reached", http.StatusServiceUnavailable)
 		return
 	}
 
@@ -208,12 +224,18 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	}
 
 	uptime := time.Since(s.startTime).Seconds()
+	activePlayers := 0
+	if s.wsManager != nil {
+		activePlayers = s.wsManager.ActiveConnections()
+	}
 	res := HealthResponse{
 		Status:          "ok",
 		Version:         version.Version,
 		Commit:          version.Commit,
 		ProtocolVersion: version.ProtocolVersion,
 		UptimeSeconds:   uptime,
+		ActivePlayers:   activePlayers,
+		MaxPlayers:      s.maxPlayers,
 	}
 
 	w.Header().Set("Content-Type", "application/json")

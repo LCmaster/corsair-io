@@ -47,7 +47,7 @@ func NewManager(cfg ManagerConfig) *Manager {
 		cfg.Logger = slog.Default()
 	}
 	if cfg.MaxConns <= 0 {
-		cfg.MaxConns = 1000
+		cfg.MaxConns = 32
 	}
 	if cfg.MaxPerIP <= 0 {
 		cfg.MaxPerIP = 10
@@ -335,4 +335,18 @@ func (m *Manager) CloseAll() {
 	for _, c := range conns {
 		c.Close(CloseServerShuttingDown, "server shutting down")
 	}
+}
+
+// ActiveConnections returns the number of currently open WebSocket connections.
+func (m *Manager) ActiveConnections() int {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return len(m.conns)
+}
+
+// MaxConns returns the configured maximum concurrent connection limit.
+func (m *Manager) MaxConns() int {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.maxConns
 }

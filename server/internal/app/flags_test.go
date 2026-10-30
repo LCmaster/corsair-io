@@ -20,6 +20,9 @@ func TestParseFlags_Defaults(t *testing.T) {
 	if opts.ConfigPath != "" {
 		t.Errorf("expected default ConfigPath empty, got %q", opts.ConfigPath)
 	}
+	if opts.MaxPlayers != 32 {
+		t.Errorf("expected default MaxPlayers 32, got %d", opts.MaxPlayers)
+	}
 }
 
 func TestParseFlags_ExplicitFlags(t *testing.T) {
@@ -82,5 +85,58 @@ func TestParseFlags_FlagOverridesEnv(t *testing.T) {
 
 	if opts.Addr != ":8888" {
 		t.Errorf("expected flag override :8888, got %q", opts.Addr)
+	}
+}
+
+func TestParseFlags_MaxPlayers(t *testing.T) {
+	// 1. Explicit flag -max-players
+	opts, err := ParseFlags([]string{"-max-players", "64"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if opts.MaxPlayers != 64 {
+		t.Errorf("expected MaxPlayers 64, got %d", opts.MaxPlayers)
+	}
+
+	// 2. Explicit flag -maxplayers alias
+	opts, err = ParseFlags([]string{"-maxplayers", "16"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if opts.MaxPlayers != 16 {
+		t.Errorf("expected MaxPlayers 16, got %d", opts.MaxPlayers)
+	}
+
+	// 3. Env variable CORSAIR_MAX_PLAYERS
+	os.Setenv("CORSAIR_MAX_PLAYERS", "48")
+	opts, err = ParseFlags([]string{})
+	os.Unsetenv("CORSAIR_MAX_PLAYERS")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if opts.MaxPlayers != 48 {
+		t.Errorf("expected MaxPlayers 48 from CORSAIR_MAX_PLAYERS, got %d", opts.MaxPlayers)
+	}
+
+	// 4. Env variable MAX_PLAYERS
+	os.Setenv("MAX_PLAYERS", "24")
+	opts, err = ParseFlags([]string{})
+	os.Unsetenv("MAX_PLAYERS")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if opts.MaxPlayers != 24 {
+		t.Errorf("expected MaxPlayers 24 from MAX_PLAYERS, got %d", opts.MaxPlayers)
+	}
+
+	// 5. Flag overrides Env variable
+	os.Setenv("CORSAIR_MAX_PLAYERS", "48")
+	defer os.Unsetenv("CORSAIR_MAX_PLAYERS")
+	opts, err = ParseFlags([]string{"-max-players", "128"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if opts.MaxPlayers != 128 {
+		t.Errorf("expected flag to override env with 128, got %d", opts.MaxPlayers)
 	}
 }

@@ -82,3 +82,4 @@ func TestBotManager_NavigatesAndMoves(t *testing.T) {
 		t.Fatalf("expected bot ship to have sailed, but remained at (%f, %f)", firstShip.X(), firstShip.Z())
 	}
 }
+

@@ -40,6 +40,7 @@ func main() {
 		"version", version.Version,
 		"protocol", version.ProtocolVersion,
 		"addr", opts.Addr,
+		"max_players", opts.MaxPlayers,
 		"log_level", opts.LogLevel,
 	)
 
@@ -82,6 +83,7 @@ func main() {
 		Logger:        logger,
 		SessionConfig: sessionConfig,
 		TokenSecret:   tokenSecret,
+		MaxPlayers:    opts.MaxPlayers,
 	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
