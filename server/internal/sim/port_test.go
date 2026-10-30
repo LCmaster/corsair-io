@@ -142,7 +142,7 @@ func TestPortHandler_CommodityTrading(t *testing.T) {
 		t.Fatalf("buy mismatch: gold=%d, cargoQty=%d", ship.Gold(), ship.CargoQty(1))
 	}
 
-	// Sell 2 units of commodity 1 (sell price = 40 * 0.85 = 34 -> 68 gold)
+	// Sell 2 units of commodity 1 (unit price = 40 -> 80 gold, zero penalty)
 	payload, err = handler.HandlePortAction(ship, &protocol.CmdPortActionPayload{
 		ActionType:       protocol.PortActionSellCommodity,
 		ItemIdOrTargetId: 1,
@@ -151,7 +151,7 @@ func TestPortHandler_CommodityTrading(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sell commodity failed: %v", err)
 	}
-	if ship.Gold() != 868 || ship.CargoQty(1) != 3 || payload.CargoSlotsUsed != 3 {
+	if ship.Gold() != 880 || ship.CargoQty(1) != 3 || payload.CargoSlotsUsed != 3 {
 		t.Fatalf("sell mismatch: gold=%d, cargoQty=%d", ship.Gold(), ship.CargoQty(1))
 	}
 
@@ -198,3 +198,4 @@ func TestPortHandler_ShipPurchasingAndUpgrades(t *testing.T) {
 		t.Fatalf("ship purchase mismatch: variant=%d, gold=%d, maxCargo=%d", ship.ShipVariant(), ship.Gold(), payload.MaxCargoSlots)
 	}
 }
+

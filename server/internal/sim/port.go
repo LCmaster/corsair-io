@@ -24,7 +24,7 @@ var (
 
 const (
 	WoodPlankBuyPrice  uint16 = 5
-	WoodPlankSellPrice uint16 = 3
+	WoodPlankSellPrice uint16 = 5
 	DefaultBankCap     uint32 = 10000
 
 	// Upgrade tier costs
@@ -282,16 +282,12 @@ func (h *PortHandler) sellCommodity(ship *ShipEntity, island config.Island, comm
 		qty = available
 	}
 
-	buyPrice := island.Prices[commodityId]
-	if buyPrice == 0 {
-		buyPrice = 40
-	}
-	sellPrice := uint16(float32(buyPrice) * 0.85)
-	if sellPrice < 1 {
-		sellPrice = 1
+	price := island.Prices[commodityId]
+	if price == 0 {
+		price = 40
 	}
 
-	revenue := uint32(qty) * uint32(sellPrice)
+	revenue := uint32(qty) * uint32(price)
 	ship.RemoveCargo(commodityId, qty)
 	ship.AddGold(revenue)
 	return nil
@@ -371,18 +367,14 @@ func (h *PortHandler) BuildPortMarketPayload(ship *ShipEntity) (*protocol.MsgPor
 
 	var catalogSnapshots []protocol.MarketItemSnapshot
 	for _, cid := range island.Catalog {
-		buyPrice := island.Prices[cid]
-		if buyPrice == 0 {
-			buyPrice = 50
-		}
-		sellPrice := uint16(float32(buyPrice) * 0.85)
-		if sellPrice < 1 {
-			sellPrice = 1
+		price := island.Prices[cid]
+		if price == 0 {
+			price = 50
 		}
 		catalogSnapshots = append(catalogSnapshots, protocol.MarketItemSnapshot{
 			CommodityId: cid,
-			BuyPrice:    buyPrice,
-			SellPrice:   sellPrice,
+			BuyPrice:    price,
+			SellPrice:   price,
 		})
 	}
 
@@ -404,3 +396,4 @@ func (h *PortHandler) BuildPortMarketPayload(ship *ShipEntity) (*protocol.MsgPor
 		WoodSellPrice:  WoodPlankSellPrice,
 	}, nil
 }
+

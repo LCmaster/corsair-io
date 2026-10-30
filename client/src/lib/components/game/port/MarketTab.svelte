@@ -64,9 +64,14 @@
 			<div class="flex items-center justify-between mb-3 border-b border-amber-900/20 pb-2">
 				<div class="flex items-center space-x-2">
 					<span class="text-xl">⚖️</span>
-					<h3 class="font-nautical font-black text-amber-950 text-base tracking-wide uppercase">
-						Island Merchant Catalog
-					</h3>
+					<div>
+						<h3 class="font-nautical font-black text-amber-950 text-base tracking-wide uppercase">
+							Island Merchant Catalog
+						</h3>
+						<span class="text-[10px] text-emerald-800 font-serif italic block">
+							0% Transaction Penalty • Full 100% refund if sold back at same port
+						</span>
+					</div>
 				</div>
 				<div class="text-xs font-mono font-bold text-amber-900">
 					Hold Free: <span class="text-emerald-800">{freeSlots}</span> / {market.maxCargoSlots} Slots
@@ -79,8 +84,7 @@
 					<thead>
 						<tr class="border-b border-amber-900/30 font-nautical text-amber-950 text-[11px] uppercase tracking-wider">
 							<th class="py-2 px-2">Good</th>
-							<th class="py-2 px-2 text-right">Buy Price</th>
-							<th class="py-2 px-2 text-right">Sell Price</th>
+							<th class="py-2 px-2 text-right">Unit Price</th>
 							<th class="py-2 px-2 text-center">In Hold</th>
 							<th class="py-2 px-2 text-right">Actions</th>
 						</tr>
@@ -98,14 +102,9 @@
 									<span>{meta.name}</span>
 								</td>
 
-								<!-- Buy Price -->
+								<!-- Unit Price (Single price for buy and sell) -->
 								<td class="py-2 px-2 text-right font-mono font-bold text-amber-950">
 									{item.buyPrice}g
-								</td>
-
-								<!-- Sell Price -->
-								<td class="py-2 px-2 text-right font-mono font-bold text-emerald-800">
-									{item.sellPrice}g
 								</td>
 
 								<!-- In Hold -->
@@ -232,3 +231,4 @@
 		</div>
 	</div>
 </div>
+

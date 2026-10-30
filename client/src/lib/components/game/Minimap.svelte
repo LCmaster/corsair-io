@@ -232,10 +232,10 @@
 						<!-- Distant Golden Treasure: Perimeter Directional Indicator -->
 						{@const dx = crate.x - selfPos.x}
 						{@const dz = crate.z - selfPos.z}
-						{@const angle = Math.atan2(dz, dx)}
-						{@const rimRadius = (size / 2) - 8}
-						{@const rimX = (size / 2) + Math.cos(angle) * rimRadius}
-						{@const rimY = (size / 2) + Math.sin(angle) * rimRadius}
+						{@const dist = Math.hypot(dx, dz) || 1}
+						{@const rimRadius = half - 8}
+						{@const rimX = half + (dx / dist) * rimRadius}
+						{@const rimY = half - (dz / dist) * rimRadius}
 						<g transform="translate({rimX}, {rimY})">
 							<circle r="6" fill="#b91c1c" stroke="#fef08a" stroke-width="1.2" />
 							<line x1="-3" y1="-3" x2="3" y2="3" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
