@@ -14,3 +14,4 @@ describe('CrateMesh Visual Generators', () => {
 		expect(mesh.children.length).toBeGreaterThanOrEqual(4); // base, arched lid, gold straps, lock, ring
 	});
 });
+

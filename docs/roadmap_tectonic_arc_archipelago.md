@@ -88,3 +88,4 @@ Sample a candidate position $\mathbf{p}_{\text{outpost}}$ in the open oceanic gu
 - [x] Update `docs/game_mechanics.md` §4.2 (Tectonic Arc Archipelago & Ridge Saddles).
 - [x] Save permanent copy of roadmap to `docs/roadmap_tectonic_arc_archipelago.md`.
 - [x] Commit under Conventional Commits.
+

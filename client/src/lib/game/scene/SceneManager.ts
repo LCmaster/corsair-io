@@ -651,7 +651,6 @@ export class SceneManager {
 		// 7. Update Water Plunge Puffs, Muzzle Flashes & Salvage Hook Animation
 		this.plungePuffs.update(now);
 		this.flashPuffs.update(now);
-		const selfPos = this.getSelfPosition();
 		this.salvageHook.update(selfPos.x, selfPos.z, now);
 
 		this.renderer.render(this.scene, this.camera);

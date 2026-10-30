@@ -525,7 +525,7 @@
 		const currentPos = sceneManager?.getSelfPosition() ?? { x: 0, z: 0 };
 		if (ray && sceneManager) {
 			const aim = calculateAimFromRay(currentPos, ray, HOOK_MAX_RANGE);
-			let hitCrate: { x: number; z: number } | null = null;
+			let hitCrate: { id: number; x: number; z: number } | null = null;
 			for (const cr of entityStore.getCrates().values()) {
 				const cdx = cr.x - currentPos.x;
 				const cdz = cr.z - currentPos.z;
