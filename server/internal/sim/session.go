@@ -60,7 +60,7 @@ func (sm *SessionManager) HandlePlayerJoin(playerID, captainName string) (*ShipE
 	// - Separated from existing player ships (>= 600m to prevent spawn camping)
 	// - Within ocean world bounds [margin, worldSize - margin]
 	shipID := sm.mgr.World().AllocID()
-	spawnX, spawnZ := sm.findSafeSpawnCoordinates()
+	spawnX, spawnZ := sm.FindSafeSpawnCoordinates()
 
 	ship := sm.mgr.World().NewShip(shipID, captainName, spawnX, spawnZ)
 	sm.mgr.World().AddEntity(ship)
@@ -85,7 +85,7 @@ func (sm *SessionManager) RespawnPlayer(playerID, captainName string) (*ShipEnti
 	}
 
 	shipID := sm.mgr.World().AllocID()
-	spawnX, spawnZ := sm.findSafeSpawnCoordinates()
+	spawnX, spawnZ := sm.FindSafeSpawnCoordinates()
 
 	ship := sm.mgr.World().NewShip(shipID, captainName, spawnX, spawnZ)
 	ship.SetInvulnerableSec(5.0)
@@ -150,9 +150,9 @@ func (sm *SessionManager) StepHulks(dt float32) {
 	}
 }
 
-// findSafeSpawnCoordinates samples candidate coordinates across the world ocean,
+// FindSafeSpawnCoordinates samples candidate coordinates across the world ocean,
 // ensuring the player does not spawn inside island dock rings or within 600m of other players.
-func (sm *SessionManager) findSafeSpawnCoordinates() (float32, float32) {
+func (sm *SessionManager) FindSafeSpawnCoordinates() (float32, float32) {
 	world := sm.mgr.World()
 	worldSize := world.Size()
 	margin := float32(600.0)

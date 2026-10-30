@@ -537,7 +537,12 @@ export class SceneManager {
 				mesh.setDocked(isRemoteDocked);
 				mesh.setInvulnerable(isRemoteInvulnerable);
 				mesh.updateDockedOpacity(dt);
-				mesh.billboard.update(`Ship #${shipPose.id}`, 200, 200, 1);
+				mesh.billboard.update(
+					`Ship #${shipPose.id}`,
+					remoteShipData?.health ?? 200,
+					remoteShipData?.maxHealth ?? 200,
+					1
+				);
 			}
 		}
 

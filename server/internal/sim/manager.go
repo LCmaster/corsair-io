@@ -22,6 +22,7 @@ type Manager struct {
 	loop           *Loop
 	sessionMgr     *SessionManager
 	crateSpawner   *CrateSpawner
+	botMgr         *BotManager
 	mu             sync.RWMutex
 	clients        map[uint32]SnapshotSink
 	eventSinks     map[uint32]EventSink
@@ -51,6 +52,7 @@ func NewManager(worldSize float32, clock Clock) *Manager {
 	}
 
 	m.sessionMgr = NewSessionManager(m)
+	m.botMgr = NewBotManager(m, DefaultTargetBots)
 	m.loop = NewLoop(clock, m.step)
 	return m
 }
@@ -73,6 +75,11 @@ func (m *Manager) Grid() *SpatialGrid {
 // SessionManager returns the session manager.
 func (m *Manager) SessionManager() *SessionManager {
 	return m.sessionMgr
+}
+
+// BotManager returns the AI bot population manager.
+func (m *Manager) BotManager() *BotManager {
+	return m.botMgr
 }
 
 // Start launches the simulation tick loop.
@@ -152,6 +159,11 @@ func (m *Manager) step(tick uint64, dt float32) {
 		m.tickDurations = append(m.tickDurations, dur)
 		m.tickDurationMu.Unlock()
 	}()
+
+	// 0. Autonomous AI bots update & population maintenance
+	if m.botMgr != nil {
+		m.botMgr.Step(dt)
+	}
 
 	ships := m.world.Ships()
 
