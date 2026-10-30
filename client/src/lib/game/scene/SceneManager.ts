@@ -534,12 +534,11 @@ export class SceneManager {
 			const yOffset = isGolden ? 0.2 : 0.35;
 			cMesh.position.set(crateScene.x, waveY + yOffset, crateScene.z);
 
-			// Tilt realistically with the wave normal slope
-			cMesh.quaternion.setFromUnitVectors(upVec, normal);
-
-			// Gentle yaw rotation
+			// Tilt realistically with wave slope and gentle yaw rotation
+			const tiltQ = new THREE.Quaternion().setFromUnitVectors(upVec, normal);
 			const yawAngle = ((crate.id * 37) % 360) * (Math.PI / 180) + elapsed * 0.15;
-			cMesh.rotateY(yawAngle);
+			const yawQ = new THREE.Quaternion().setFromAxisAngle(upVec, yawAngle);
+			cMesh.quaternion.multiplyQuaternions(tiltQ, yawQ);
 		}
 
 		for (const [id, cMesh] of this.crateMeshes.entries()) {

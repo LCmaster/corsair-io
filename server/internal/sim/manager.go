@@ -32,11 +32,14 @@ func NewManager(worldSize float32, clock Clock) *Manager {
 	builder := NewSnapshotBuilder(grid, DetectionRadius)
 	world := NewWorld(worldSize)
 
+	spawner := NewCrateSpawner(TargetAmbientCrates, DefaultGoldenCrateIntervalSec)
+	spawner.SetTimer(DefaultGoldenCrateIntervalSec - 5.0)
+
 	m := &Manager{
 		world:         world,
 		grid:          grid,
 		builder:       builder,
-		crateSpawner:  NewCrateSpawner(TargetAmbientCrates, DefaultGoldenCrateIntervalSec),
+		crateSpawner:  spawner,
 		clients:       make(map[uint32]SnapshotSink),
 		worldSize:     worldSize,
 		tickDurations: make([]time.Duration, 0, 1024),

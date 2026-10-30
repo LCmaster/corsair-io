@@ -69,6 +69,13 @@ func (cs *CrateSpawner) ActiveGoldenCrateID() uint32 {
 	return cs.activeGoldenCrateID
 }
 
+// SetTimer sets the elapsed timer for golden crate spawning.
+func (cs *CrateSpawner) SetTimer(sec float32) {
+	cs.mu.Lock()
+	defer cs.mu.Unlock()
+	cs.goldenTimerSec = sec
+}
+
 // TriggerGoldenCollect is invoked when a golden crate is collected by a ship.
 func (cs *CrateSpawner) TriggerGoldenCollect(crate *CrateEntity, ship *ShipEntity) {
 	cs.mu.Lock()
