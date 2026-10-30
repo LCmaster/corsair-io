@@ -133,6 +133,59 @@ describe('Server to Client Message Decoders', () => {
 		expect(msg.crates[1].value).toBe(8500);
 	});
 
+	it('decodes MsgPortMarket (0x14)', () => {
+		const writer = new BinaryWriter();
+		writer.writeU8(Opcode.MsgPortMarket);
+		writer.writeU8(2); // islandId
+		writer.writeU32(2500); // bankGold
+		writer.writeU32(10000); // bankCap
+		writer.writeU8(1); // variantId (Sloop War)
+		writer.writeU8(1); // hullTier
+		writer.writeU8(0); // riggingTier
+		writer.writeU8(2); // cannonTier
+		writer.writeU16(12); // cargoSlotsUsed
+		writer.writeU16(20); // maxCargoSlots
+
+		// Cargo count + items
+		writer.writeU16(1);
+		writer.writeU8(4); // commodityId
+		writer.writeU16(12); // quantity
+
+		// Catalog count + items
+		writer.writeU16(2);
+		writer.writeU8(1); // commodity 1
+		writer.writeU16(40); // buyPrice
+		writer.writeU16(34); // sellPrice
+		writer.writeU8(4); // commodity 4
+		writer.writeU16(70); // buyPrice
+		writer.writeU16(59); // sellPrice
+
+		writer.writeU16(5); // woodBuyPrice
+		writer.writeU16(3); // woodSellPrice
+
+		const msg = decodeServerMessage(writer.toBuffer());
+		expect(msg).not.toBeNull();
+		if (msg && msg.type === 'portMarket') {
+			expect(msg.islandId).toBe(2);
+			expect(msg.bankGold).toBe(2500);
+			expect(msg.bankCap).toBe(10000);
+			expect(msg.variantId).toBe(1);
+			expect(msg.hullTier).toBe(1);
+			expect(msg.riggingTier).toBe(0);
+			expect(msg.cannonTier).toBe(2);
+			expect(msg.cargoSlotsUsed).toBe(12);
+			expect(msg.maxCargoSlots).toBe(20);
+			expect(msg.cargo.length).toBe(1);
+			expect(msg.cargo[0].commodityId).toBe(4);
+			expect(msg.cargo[0].quantity).toBe(12);
+			expect(msg.catalog.length).toBe(2);
+			expect(msg.catalog[0].buyPrice).toBe(40);
+			expect(msg.catalog[0].sellPrice).toBe(34);
+			expect(msg.woodBuyPrice).toBe(5);
+			expect(msg.woodSellPrice).toBe(3);
+		}
+	});
+
 	it('returns null on unknown opcode without throwing', () => {
 		const buffer = new Uint8Array([0xfe, 0x00, 0x00]).buffer;
 		expect(decodeServerMessage(buffer)).toBeNull();

@@ -199,6 +199,10 @@ func StepProjectiles(world *World, dt float32) {
 						bounty = 50
 					}
 					SpawnCrate(world, targetShip.X(), targetShip.Z(), bounty, targetShip.Wood())
+					targetShip.ClearCargo()
+					targetShip.SubGold(targetShip.Gold())
+					targetShip.SubWood(targetShip.Wood())
+					// Note: targetShip.BankGold() is strictly preserved in vault
 					world.RemoveEntity(targetShip.ID())
 				}
 

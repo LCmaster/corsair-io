@@ -46,8 +46,36 @@ func FindNearestIslandForDocking(islands []config.Island, ship *ShipEntity) (con
 // ToggleDock switches a ship's state between moored in safe harbor and active sailing.
 func ToggleDock(world *World, ship *ShipEntity) (bool, error) {
 	if ship.IsDocked() {
-		// Undock / Cast off
+		// Undock / Cast off: apply gentle outward unmooring impulse away from island center
+		dockedIslandId := ship.DockedIslandID()
+		var isleCenter config.Island
+		found := false
+		for _, isle := range world.Islands() {
+			if uint8(isle.Id) == dockedIslandId {
+				isleCenter = isle
+				found = true
+				break
+			}
+		}
+		if !found {
+			isleCenter, found = FindNearestIslandForDocking(world.Islands(), ship)
+		}
+
 		ship.SetDocked(false, 0)
+
+		if found {
+			dx := ship.X() - isleCenter.X
+			dz := ship.Z() - isleCenter.Z
+			dist := float32(math.Sqrt(float64(dx*dx + dz*dz)))
+			if dist > 0.001 {
+				dirX := dx / dist
+				dirZ := dz / dist
+				outwardHeading := float32(math.Atan2(float64(dirX), float64(dirZ)))
+				ship.SetHeading(outwardHeading)
+				ship.SetSpeed(3.0)
+				ship.SetThrottle(1)
+			}
+		}
 		return false, nil
 	}
 

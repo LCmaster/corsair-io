@@ -2,6 +2,7 @@ import type {
 	IslandData,
 	SandbarData,
 	MsgWorldSnapshot,
+	MsgPortMarket,
 	SelfState,
 	ShipSnapshot,
 	ProjectileSnapshot,
@@ -18,6 +19,8 @@ export class EntityStore {
 	// Static terrain from MsgWelcome. Not subject to the server detection radius.
 	private islands: IslandData[] = [];
 	private sandbars: SandbarData[] = [];
+
+	private portMarket: MsgPortMarket | null = null;
 
 	private readonly ships = new Map<number, ShipSnapshot>();
 	private readonly projectiles = new Map<number, ProjectileSnapshot>();
@@ -169,5 +172,17 @@ export class EntityStore {
 
 	getSandbars(): SandbarData[] {
 		return this.sandbars;
+	}
+
+	applyPortMarket(market: MsgPortMarket): void {
+		this.portMarket = market;
+	}
+
+	getPortMarket(): MsgPortMarket | null {
+		return this.portMarket;
+	}
+
+	clearPortMarket(): void {
+		this.portMarket = null;
 	}
 }

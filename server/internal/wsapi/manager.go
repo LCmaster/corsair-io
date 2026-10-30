@@ -156,7 +156,17 @@ func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
 				ship := entity.(*sim.ShipEntity)
 				input := msg.(*protocol.CmdInputPayload)
 				if input.Flags&protocol.InputFlagToggleDock != 0 {
-					_, _ = sim.ToggleDock(m.simManager.World(), ship)
+					docked, _ := sim.ToggleDock(m.simManager.World(), ship)
+					if docked {
+						bankCap := uint32(10000)
+						if m.sessionConfig != nil && m.sessionConfig.BankCap > 0 {
+							bankCap = m.sessionConfig.BankCap
+						}
+						portHandler := sim.NewPortHandler(m.simManager.World(), bankCap)
+						if marketPayload, err := portHandler.BuildPortMarketPayload(ship); err == nil && marketPayload != nil {
+							_ = c.SendMessage(marketPayload)
+						}
+					}
 				}
 				if ship.IsDocked() {
 					ship.SetThrottle(0)
@@ -220,7 +230,23 @@ func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
 	case protocol.CmdChat:
 		// Echo/relay in future milestone
 	case protocol.CmdPortAction:
-		// Route to port market in M3
+		if m.simManager != nil && c.shipId != 0 {
+			if entity, ok := m.simManager.World().GetEntity(c.shipId); ok && entity.Type() == sim.EntityShip {
+				ship := entity.(*sim.ShipEntity)
+				action := msg.(*protocol.CmdPortActionPayload)
+				bankCap := uint32(10000)
+				if m.sessionConfig != nil && m.sessionConfig.BankCap > 0 {
+					bankCap = m.sessionConfig.BankCap
+				}
+				portHandler := sim.NewPortHandler(m.simManager.World(), bankCap)
+				reply, err := portHandler.HandlePortAction(ship, action)
+				if err != nil {
+					c.logger.Debug("port action rejected", "action", action.ActionType, "error", err)
+				} else if reply != nil {
+					_ = c.SendMessage(reply)
+				}
+			}
+		}
 	default:
 		c.logger.Debug("received message", "opcode", msg.Opcode())
 	}

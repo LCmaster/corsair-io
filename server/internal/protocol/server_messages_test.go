@@ -165,3 +165,85 @@ func TestMsgWorldSnapshotCodec(t *testing.T) {
 		t.Fatalf("snapshot mismatch: got %+v", decoded)
 	}
 }
+
+func TestMsgPortMarketCodec(t *testing.T) {
+	msg := &protocol.MsgPortMarketPayload{
+		IslandId:       2,
+		BankGold:       2500,
+		BankCap:        10000,
+		VariantId:      0,
+		HullTier:       1,
+		RiggingTier:    0,
+		CannonTier:     2,
+		CargoSlotsUsed: 12,
+		MaxCargoSlots:  16,
+		Cargo: []protocol.CargoItemSnapshot{
+			{CommodityId: 1, Quantity: 8},
+			{CommodityId: 3, Quantity: 4},
+		},
+		Catalog: []protocol.MarketItemSnapshot{
+			{CommodityId: 1, BuyPrice: 40, SellPrice: 34},
+			{CommodityId: 2, BuyPrice: 55, SellPrice: 46},
+			{CommodityId: 3, BuyPrice: 70, SellPrice: 59},
+		},
+		WoodBuyPrice:  5,
+		WoodSellPrice: 3,
+	}
+
+	packet, err := msg.Encode()
+	if err != nil {
+		t.Fatalf("encode error: %v", err)
+	}
+
+	decoded, err := protocol.DecodeMsgPortMarket(packet)
+	if err != nil {
+		t.Fatalf("decode error: %v", err)
+	}
+
+	if decoded.IslandId != msg.IslandId || decoded.BankGold != msg.BankGold || decoded.BankCap != msg.BankCap ||
+		decoded.VariantId != msg.VariantId || decoded.HullTier != msg.HullTier || decoded.RiggingTier != msg.RiggingTier ||
+		decoded.CannonTier != msg.CannonTier || decoded.CargoSlotsUsed != msg.CargoSlotsUsed || decoded.MaxCargoSlots != msg.MaxCargoSlots ||
+		decoded.WoodBuyPrice != msg.WoodBuyPrice || decoded.WoodSellPrice != msg.WoodSellPrice {
+		t.Fatalf("field mismatch: got %+v, want %+v", decoded, msg)
+	}
+
+	if len(decoded.Cargo) != len(msg.Cargo) {
+		t.Fatalf("cargo length mismatch: got %d, want %d", len(decoded.Cargo), len(msg.Cargo))
+	}
+	for i := range decoded.Cargo {
+		if decoded.Cargo[i] != msg.Cargo[i] {
+			t.Fatalf("cargo[%d] mismatch: got %+v, want %+v", i, decoded.Cargo[i], msg.Cargo[i])
+		}
+	}
+
+	if len(decoded.Catalog) != len(msg.Catalog) {
+		t.Fatalf("catalog length mismatch: got %d, want %d", len(decoded.Catalog), len(msg.Catalog))
+	}
+	for i := range decoded.Catalog {
+		if decoded.Catalog[i] != msg.Catalog[i] {
+			t.Fatalf("catalog[%d] mismatch: got %+v, want %+v", i, decoded.Catalog[i], msg.Catalog[i])
+		}
+	}
+
+	// Test via generic Decode() dispatcher
+	dispMsg, err := protocol.Decode(packet)
+	if err != nil {
+		t.Fatalf("dispatch decode error: %v", err)
+	}
+	if dispMsg.Opcode() != protocol.MsgPortMarket {
+		t.Fatalf("opcode mismatch: got %v, want %v", dispMsg.Opcode(), protocol.MsgPortMarket)
+	}
+
+	// Malformed: truncated packet
+	_, err = protocol.DecodeMsgPortMarket(packet[:10])
+	if !errors.Is(err, protocol.ErrTruncated) {
+		t.Fatalf("expected ErrTruncated, got %v", err)
+	}
+
+	// Malformed: trailing bytes
+	badPacket := append(packet, 0xFF)
+	_, err = protocol.DecodeMsgPortMarket(badPacket)
+	if !errors.Is(err, protocol.ErrInvalidValue) {
+		t.Fatalf("expected ErrInvalidValue for trailing bytes, got %v", err)
+	}
+}

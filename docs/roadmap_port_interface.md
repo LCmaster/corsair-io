@@ -76,7 +76,7 @@ flowchart TD
 ## 3. Phase-by-Phase Implementation Plan
 
 ### Phase 1: Protocol Alignment & Server Port State
-- [ ] **S1.1: Unify Protocol Constants**
+- [x] **S1.1: Unify Protocol Constants**
   - Update `server/internal/protocol/messages.go` and `client/src/lib/network/messages.ts` to share identical `PortAction` constants:
     ```go
     const (
@@ -91,7 +91,7 @@ flowchart TD
     )
     ```
   - Verify codec tests in `server/internal/protocol/messages_test.go` and `client/src/lib/network/messages.test.ts`.
-- [ ] **S1.2: Implement `MsgPortMarket` (Opcode 0x14) Codec**
+- [x] **S1.2: Implement `MsgPortMarket` (Opcode 0x14) Codec**
   - Define binary serialization in `server/internal/protocol/server_messages.go`:
     - Header: Opcode (`0x14`), IslandId (`uint8`).
     - Bank: BankGold (`uint32`), BankCap (`uint32`).
@@ -100,7 +100,7 @@ flowchart TD
     - Market Catalog: Count $M$, followed by $M \times [\text{CommodityId} (\text{uint8}), \text{BuyPrice} (\text{uint16}), \text{SellPrice} (\text{uint16})]$.
     - Bulk Wood: WoodBuyPrice (`uint16`), WoodSellPrice (`uint16`).
   - Add test coverage in `server/internal/protocol/server_messages_test.go`.
-- [ ] **S1.3: Extend `ShipEntity` Data Model**
+- [x] **S1.3: Extend `ShipEntity` Data Model**
   - In `server/internal/sim/world.go`, add fields and thread-safe accessors:
     - `bankGold uint32`
     - `cargo map[uint8]uint16`
@@ -111,7 +111,7 @@ flowchart TD
 ---
 
 ### Phase 2: Authoritative Server Port Logic & Simulation
-- [ ] **S2.1: Implement `sim.PortHandler` (`server/internal/sim/port.go`)**
+- [x] **S2.1: Implement `sim.PortHandler` (`server/internal/sim/port.go`)**
   - **Proximity Validation:** Reject actions if the ship is not docked at the island's safe harbor perimeter.
   - **Bank Operations:**
     - `Deposit`: Validates `ship.Gold() >= amount` and `bankGold + amount <= bankCap`. Deducts onboard gold, increments vault gold.
@@ -126,21 +126,21 @@ flowchart TD
   - **Shipyard Purchasing & Upgrades:**
     - `BuyShip`: Calculates 60% trade-in rebate on current vessel + installed upgrades. Ensures existing cargo fits in target ship hold. Upgrades base HP, top speed, and slot limits.
     - `UpgradeShip`: Enforces linear tier progression (I $\to$ II $\to$ III) and gold cost. Updates ship max HP, speed, or cannon cooldowns.
-- [ ] **S2.2: Outward Unmooring Impulse (`server/internal/sim/dock.go`)**
+- [x] **S2.2: Outward Unmooring Impulse (`server/internal/sim/dock.go`)**
   - When undocking (`requestToggleDock`), calculate radial unit vector from island center toward ship:
     $$\mathbf{d} = \text{normalize}(\mathbf{p}_{\text{ship}} - \mathbf{p}_{\text{island}})$$
   - Apply gentle outward impulse ($3.0\,\text{m/s}$) along $\mathbf{d}$ and set ship heading outward toward open sea, preventing shoreline re-collision.
-- [ ] **S2.3: Wire WS Manager & Write Sim Tests**
+- [x] **S2.3: Wire WS Manager & Write Sim Tests**
   - In `server/internal/wsapi/manager.go`, route `CmdPortAction` to `sim.PortHandler` and reply with `MsgPortMarket`.
   - Create `server/internal/sim/port_test.go` covering edge cases: overdrawn bank, overfull cargo, insufficient wood/gold for repairs, invalid trade-in when over capacity.
 
 ---
 
 ### Phase 3: Client Protocol Decoders & Reactive Store
-- [ ] **C3.1: Client Decoders (`client/src/lib/network/decoders.ts`)**
+- [x] **C3.1: Client Decoders (`client/src/lib/network/decoders.ts`)**
   - Implement binary decoder for `MsgPortMarket` (0x14) into TypeScript interface `PortMarketData`.
   - Add unit tests in `client/src/lib/network/decoders.test.ts`.
-- [ ] **C3.2: Store Integration (`client/src/lib/game/entity_store.ts`)**
+- [x] **C3.2: Store Integration (`client/src/lib/game/entity_store.ts`)**
   - Add reactive `$state` / observable fields for `portMarket`:
     - `islandId`, `bankGold`, `bankCap`, `cargoSlotsUsed`, `maxCargoSlots`, `cargoItems`, `marketCatalog`, `woodPrices`.
   - Add action helper methods to encode and dispatch `CmdPortAction` packets via the active WebSocket.
@@ -148,7 +148,7 @@ flowchart TD
 ---
 
 ### Phase 4: Svelte UI Implementation (`IslandPortModal.svelte`)
-- [ ] **C4.1: Modal Shell & Global Header (`client/src/lib/components/game/IslandPortModal.svelte`)**
+- [x] **C4.1: Modal Shell & Global Header (`client/src/lib/components/game/IslandPortModal.svelte`)**
   - Aged parchment background (`#faedd2`) with dark wood frame, brass corner rivets, and backdrop blur.
   - Fixed status header:
     - Island name, port crest, and `🛡️ Safe Harbor Protected` badge.
@@ -156,7 +156,7 @@ flowchart TD
     - Hull HP integrity bar, Wood plank counter, and Cargo slot gauge.
     - Top-right burnished brass `Cast Off [E]` departure button.
   - Tab switcher strip with nautical icons: `🔨 Shipyard`, `⚖️ Market`, `🏦 Bank`.
-- [ ] **C4.2: 🔨 Shipyard Tab (`client/src/lib/components/game/port/ShipyardTab.svelte`)**
+- [x] **C4.2: 🔨 Shipyard Tab (`client/src/lib/components/game/port/ShipyardTab.svelte`)**
   - **Repair Station:**
     - Current hull integrity with damage percentage.
     - Button 1: "Repair with Wood" (shows wood cost & stock).
@@ -170,7 +170,7 @@ flowchart TD
   - **Vessel Upgrades Station:**
     - 3 upgrade tracks: Reinforced Hull (I-III), Bespoke Rigging (I-III), Master Cannons (I-III).
     - Displays current tier, next tier bonuses, and upgrade cost.
-- [ ] **C4.3: ⚖️ Market Tab (`client/src/lib/components/game/port/MarketTab.svelte`)**
+- [x] **C4.3: ⚖️ Market Tab (`client/src/lib/components/game/port/MarketTab.svelte`)**
   - **Market Catalog Table:**
     - Displays goods traded at this port (Rum, Spices, Tobacco, Silk, etc.) plus Wood planks.
     - Columns: Commodity Name & Icon, Local Buy Price, Local Sell Price, You Own.
@@ -178,7 +178,7 @@ flowchart TD
   - **Cargo Hold Side Panel:**
     - Visual inventory grid representing ship's cargo slots (16 slots on Sloop, 200 on Galleon).
     - Total cargo market value indicator.
-- [ ] **C4.4: 🏦 Bank Tab (`client/src/lib/components/game/port/BankTab.svelte`)**
+- [x] **C4.4: 🏦 Bank Tab (`client/src/lib/components/game/port/BankTab.svelte`)**
   - Pirate Vault safe visual representation.
   - Comparison cards: "Onboard Ship (Vulnerable to sinking)" vs "Iron Vault (100% Insured)".
   - Quick action percentage buttons: `25%`, `50%`, `All`, and numeric amount slider/input.
@@ -187,14 +187,14 @@ flowchart TD
 ---
 
 ### Phase 5: Integration, UX Polish & Verification
-- [ ] **C5.1: Replace Legacy Moored Banner**
+- [x] **C5.1: Replace Legacy Moored Banner**
   - In `client/src/lib/components/game/DockPrompt.svelte`, remove the old `top-16` banner.
   - Mount `IslandPortModal` when docked (`isDocked === true`).
   - Keep the centered dropping anchor channeling countdown gauge.
-- [ ] **C5.2: Keyboard & Interaction Controls**
+- [x] **C5.2: Keyboard & Interaction Controls**
   - Pressing `KeyE` or `Escape` while in the port window immediately triggers Cast Off, closes the window, and sets sail.
   - Typing in numeric inputs (e.g. custom gold amount) cleanly prevents ship hotkey triggers (`W/A/S/D`).
-- [ ] **V5.3: Automated Test Verification**
+- [x] **V5.3: Automated Test Verification**
   - Server tests: `cd server && go test -v ./...` (all passing).
   - Client tests: `cd client && npm test` (all passing).
   - Manual verification: Embark, sail to port island, drop anchor (5s channel), verify automatic port modal launch, test repair, commodity trading, bank transactions, ship purchases, and unmooring outward nudge.

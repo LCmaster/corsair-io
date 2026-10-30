@@ -28,21 +28,14 @@ export const ShipFlag = {
 export type ShipFlag = (typeof ShipFlag)[keyof typeof ShipFlag];
 
 export const PortActionType = {
-	BuyGood: 1,
-	SellGood: 2,
-	DepositChest: 3,
-	InstantRepair: 4,
-	UpgradeStat: 5,
-	CustomizeShip: 6,
-	BuyVessel: 7,
-	BankDeposit: 8,
-	BankWithdraw: 9,
-	PlaceBounty: 10,
-	LeaveCrew: 11,
-	Unanchor: 12,
-	BuyWood: 13,
-	SellWood: 14,
-	JettisonCargo: 15
+	DepositGold: 1,
+	WithdrawGold: 2,
+	RepairWood: 3,
+	RepairGold: 4,
+	BuyCommodity: 5,
+	SellCommodity: 6,
+	BuyShip: 7,
+	UpgradeShip: 8
 } as const;
 
 export type PortActionType = (typeof PortActionType)[keyof typeof PortActionType];

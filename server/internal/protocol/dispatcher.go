@@ -18,6 +18,7 @@ func (p *CmdSocialPayload) Opcode() Opcode        { return CmdSocial }
 func (p *MsgWelcomePayload) Opcode() Opcode       { return MsgWelcome }
 func (p *MsgCombatEventPayload) Opcode() Opcode   { return MsgCombatEvent }
 func (p *MsgWorldSnapshotPayload) Opcode() Opcode { return MsgWorldSnapshot }
+func (p *MsgPortMarketPayload) Opcode() Opcode    { return MsgPortMarket }
 
 // Decode parses an arbitrary binary protocol packet into a typed Message.
 func Decode(data []byte) (Message, error) {
@@ -54,6 +55,8 @@ func Decode(data []byte) (Message, error) {
 		return DecodeMsgCombatEvent(data)
 	case MsgWorldSnapshot:
 		return DecodeMsgWorldSnapshot(data)
+	case MsgPortMarket:
+		return DecodeMsgPortMarket(data)
 	default:
 		return nil, fmt.Errorf("%w: opcode %s not yet supported by dispatcher", ErrNotImplemented, opcode)
 	}

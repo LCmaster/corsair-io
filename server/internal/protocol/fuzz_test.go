@@ -29,7 +29,7 @@ func FuzzDecode(f *testing.F) {
 
 	// Seed 3: valid CmdPortAction
 	action := &protocol.CmdPortActionPayload{
-		ActionType:       protocol.PortActionBuyCargo,
+		ActionType:       protocol.PortActionBuyCommodity,
 		ItemIdOrTargetId: 1,
 		QuantityOrAmount: 5,
 	}

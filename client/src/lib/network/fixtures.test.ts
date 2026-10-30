@@ -14,7 +14,7 @@ describe('Cross-language protocol fixtures', () => {
 		);
 
 		const buffer = encodeCmdPortAction({
-			actionType: PortActionType.BuyGood,
+			actionType: PortActionType.DepositGold,
 			itemIdOrTargetId: 3,
 			quantityOrAmount: 20
 		});
@@ -26,7 +26,7 @@ describe('Cross-language protocol fixtures', () => {
 		// Test roundtrip decoding
 		const reader = new BinaryReader(buffer);
 		expect(reader.readU8()).toBe(Opcode.CmdPortAction);
-		expect(reader.readU8()).toBe(PortActionType.BuyGood);
+		expect(reader.readU8()).toBe(PortActionType.DepositGold);
 		expect(reader.readU32()).toBe(3);
 		expect(reader.readU32()).toBe(20);
 		expect(reader.isEOF()).toBe(true);

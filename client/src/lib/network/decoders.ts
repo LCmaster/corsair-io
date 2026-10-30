@@ -95,7 +95,35 @@ export interface MsgWorldSnapshot {
 	ackInputSeq?: number;
 }
 
-export type ServerMessage = MsgWelcome | MsgCombatEvent | MsgWorldSnapshot;
+export interface CargoItemData {
+	commodityId: number;
+	quantity: number;
+}
+
+export interface MarketCatalogItem {
+	commodityId: number;
+	buyPrice: number;
+	sellPrice: number;
+}
+
+export interface MsgPortMarket {
+	type: 'portMarket';
+	islandId: number;
+	bankGold: number;
+	bankCap: number;
+	variantId: number;
+	hullTier: number;
+	riggingTier: number;
+	cannonTier: number;
+	cargoSlotsUsed: number;
+	maxCargoSlots: number;
+	cargo: CargoItemData[];
+	catalog: MarketCatalogItem[];
+	woodBuyPrice: number;
+	woodSellPrice: number;
+}
+
+export type ServerMessage = MsgWelcome | MsgCombatEvent | MsgWorldSnapshot | MsgPortMarket;
 
 export function decodeServerMessage(buffer: ArrayBuffer | Uint8Array): ServerMessage | null {
 	const reader = new BinaryReader(buffer);
@@ -108,6 +136,8 @@ export function decodeServerMessage(buffer: ArrayBuffer | Uint8Array): ServerMes
 			return decodeMsgCombatEvent(reader);
 		case Opcode.MsgWorldSnapshot:
 			return decodeMsgWorldSnapshot(reader);
+		case Opcode.MsgPortMarket:
+			return decodeMsgPortMarket(reader);
 		default:
 			return null;
 	}
@@ -251,5 +281,56 @@ function decodeMsgWorldSnapshot(reader: BinaryReader): MsgWorldSnapshot {
 		ships,
 		projectiles,
 		crates
+	};
+}
+
+function decodeMsgPortMarket(reader: BinaryReader): MsgPortMarket {
+	const islandId = reader.readU8();
+	const bankGold = reader.readU32();
+	const bankCap = reader.readU32();
+	const variantId = reader.readU8();
+	const hullTier = reader.readU8();
+	const riggingTier = reader.readU8();
+	const cannonTier = reader.readU8();
+	const cargoSlotsUsed = reader.readU16();
+	const maxCargoSlots = reader.readU16();
+
+	const cargoCount = reader.readU16();
+	const cargo: CargoItemData[] = [];
+	for (let i = 0; i < cargoCount; i++) {
+		cargo.push({
+			commodityId: reader.readU8(),
+			quantity: reader.readU16()
+		});
+	}
+
+	const catalogCount = reader.readU16();
+	const catalog: MarketCatalogItem[] = [];
+	for (let i = 0; i < catalogCount; i++) {
+		catalog.push({
+			commodityId: reader.readU8(),
+			buyPrice: reader.readU16(),
+			sellPrice: reader.readU16()
+		});
+	}
+
+	const woodBuyPrice = reader.readU16();
+	const woodSellPrice = reader.readU16();
+
+	return {
+		type: 'portMarket',
+		islandId,
+		bankGold,
+		bankCap,
+		variantId,
+		hullTier,
+		riggingTier,
+		cannonTier,
+		cargoSlotsUsed,
+		maxCargoSlots,
+		cargo,
+		catalog,
+		woodBuyPrice,
+		woodSellPrice
 	};
 }

@@ -604,3 +604,197 @@ func DecodeMsgWorldSnapshot(packet []byte) (*MsgWorldSnapshotPayload, error) {
 		Crates:      crates,
 	}, nil
 }
+
+// CargoItemSnapshot represents an item in the ship's hold.
+type CargoItemSnapshot struct {
+	CommodityId uint8
+	Quantity    uint16
+}
+
+// MarketItemSnapshot represents a trade good listed in the island's market catalog.
+type MarketItemSnapshot struct {
+	CommodityId uint8
+	BuyPrice    uint16
+	SellPrice   uint16
+}
+
+// MsgPortMarketPayload represents MsgPortMarket (0x14).
+type MsgPortMarketPayload struct {
+	IslandId       uint8
+	BankGold       uint32
+	BankCap        uint32
+	VariantId      uint8
+	HullTier       uint8
+	RiggingTier    uint8
+	CannonTier     uint8
+	CargoSlotsUsed uint16
+	MaxCargoSlots  uint16
+	Cargo          []CargoItemSnapshot
+	Catalog        []MarketItemSnapshot
+	WoodBuyPrice   uint16
+	WoodSellPrice  uint16
+}
+
+func (p *MsgPortMarketPayload) Encode() ([]byte, error) {
+	size := 1 + 1 + 4 + 4 + 1 + 1 + 1 + 1 + 2 + 2 + 2 + len(p.Cargo)*3 + 2 + len(p.Catalog)*5 + 2 + 2
+	w := NewWriter(size)
+	w.WriteUint8(byte(MsgPortMarket))
+	w.WriteUint8(p.IslandId)
+	w.WriteUint32(p.BankGold)
+	w.WriteUint32(p.BankCap)
+	w.WriteUint8(p.VariantId)
+	w.WriteUint8(p.HullTier)
+	w.WriteUint8(p.RiggingTier)
+	w.WriteUint8(p.CannonTier)
+	w.WriteUint16(p.CargoSlotsUsed)
+	w.WriteUint16(p.MaxCargoSlots)
+
+	w.WriteUint16(uint16(len(p.Cargo)))
+	for _, c := range p.Cargo {
+		w.WriteUint8(c.CommodityId)
+		w.WriteUint16(c.Quantity)
+	}
+
+	w.WriteUint16(uint16(len(p.Catalog)))
+	for _, m := range p.Catalog {
+		w.WriteUint8(m.CommodityId)
+		w.WriteUint16(m.BuyPrice)
+		w.WriteUint16(m.SellPrice)
+	}
+
+	w.WriteUint16(p.WoodBuyPrice)
+	w.WriteUint16(p.WoodSellPrice)
+
+	return w.Bytes(), nil
+}
+
+func DecodeMsgPortMarket(packet []byte) (*MsgPortMarketPayload, error) {
+	r := NewReader(packet)
+	op, err := r.ReadUint8()
+	if err != nil {
+		return nil, err
+	}
+	if Opcode(op) != MsgPortMarket {
+		return nil, fmt.Errorf("%w: expected MsgPortMarket (0x14), got 0x%02x", ErrUnknownOpcode, op)
+	}
+
+	islandId, err := r.ReadUint8()
+	if err != nil {
+		return nil, err
+	}
+
+	bankGold, err := r.ReadUint32()
+	if err != nil {
+		return nil, err
+	}
+
+	bankCap, err := r.ReadUint32()
+	if err != nil {
+		return nil, err
+	}
+
+	variantId, err := r.ReadUint8()
+	if err != nil {
+		return nil, err
+	}
+
+	hullTier, err := r.ReadUint8()
+	if err != nil {
+		return nil, err
+	}
+
+	riggingTier, err := r.ReadUint8()
+	if err != nil {
+		return nil, err
+	}
+
+	cannonTier, err := r.ReadUint8()
+	if err != nil {
+		return nil, err
+	}
+
+	cargoSlotsUsed, err := r.ReadUint16()
+	if err != nil {
+		return nil, err
+	}
+
+	maxCargoSlots, err := r.ReadUint16()
+	if err != nil {
+		return nil, err
+	}
+
+	cargoCount, err := r.ReadUint16()
+	if err != nil {
+		return nil, err
+	}
+	cargo := make([]CargoItemSnapshot, 0, cargoCount)
+	for i := 0; i < int(cargoCount); i++ {
+		cid, err := r.ReadUint8()
+		if err != nil {
+			return nil, err
+		}
+		qty, err := r.ReadUint16()
+		if err != nil {
+			return nil, err
+		}
+		cargo = append(cargo, CargoItemSnapshot{
+			CommodityId: cid,
+			Quantity:    qty,
+		})
+	}
+
+	catalogCount, err := r.ReadUint16()
+	if err != nil {
+		return nil, err
+	}
+	catalog := make([]MarketItemSnapshot, 0, catalogCount)
+	for i := 0; i < int(catalogCount); i++ {
+		cid, err := r.ReadUint8()
+		if err != nil {
+			return nil, err
+		}
+		buyPrice, err := r.ReadUint16()
+		if err != nil {
+			return nil, err
+		}
+		sellPrice, err := r.ReadUint16()
+		if err != nil {
+			return nil, err
+		}
+		catalog = append(catalog, MarketItemSnapshot{
+			CommodityId: cid,
+			BuyPrice:    buyPrice,
+			SellPrice:   sellPrice,
+		})
+	}
+
+	woodBuyPrice, err := r.ReadUint16()
+	if err != nil {
+		return nil, err
+	}
+
+	woodSellPrice, err := r.ReadUint16()
+	if err != nil {
+		return nil, err
+	}
+
+	if r.Remaining() != 0 {
+		return nil, fmt.Errorf("%w: trailing %d bytes", ErrInvalidValue, r.Remaining())
+	}
+
+	return &MsgPortMarketPayload{
+		IslandId:       islandId,
+		BankGold:       bankGold,
+		BankCap:        bankCap,
+		VariantId:      variantId,
+		HullTier:       hullTier,
+		RiggingTier:    riggingTier,
+		CannonTier:     cannonTier,
+		CargoSlotsUsed: cargoSlotsUsed,
+		MaxCargoSlots:  maxCargoSlots,
+		Cargo:          cargo,
+		Catalog:        catalog,
+		WoodBuyPrice:   woodBuyPrice,
+		WoodSellPrice:  woodSellPrice,
+	}, nil
+}

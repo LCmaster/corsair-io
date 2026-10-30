@@ -144,7 +144,7 @@ func TestCmdInputCodec(t *testing.T) {
 
 func TestCmdPortActionCodec(t *testing.T) {
 	action := &protocol.CmdPortActionPayload{
-		ActionType:       protocol.PortActionBuyCargo,
+		ActionType:       protocol.PortActionBuyCommodity,
 		ItemIdOrTargetId: 2,
 		QuantityOrAmount: 10,
 	}

@@ -1,0 +1,200 @@
+package sim_test
+
+import (
+	"testing"
+
+	"github.com/LCmaster/corsair-io/server/internal/config"
+	"github.com/LCmaster/corsair-io/server/internal/protocol"
+	"github.com/LCmaster/corsair-io/server/internal/sim"
+)
+
+func setupPortTestWorld() (*sim.World, *sim.ShipEntity, *sim.PortHandler) {
+	world := sim.NewWorld(8000)
+	island := config.Island{
+		Id:         1,
+		Name:       "Tortuga",
+		X:          100,
+		Z:          100,
+		Radius:     200,
+		DockRadius: 300,
+		Catalog:    []uint8{1, 2, 3},
+		Prices: map[uint8]uint16{
+			1: 40,
+			2: 60,
+			3: 100,
+		},
+	}
+	world.SetIslands([]config.Island{island})
+
+	ship := world.NewShip(10, "TestCaptain", 150, 150)
+	world.AddEntity(ship)
+
+	handler := sim.NewPortHandler(world, 10000)
+	return world, ship, handler
+}
+
+func TestPortHandler_UndockedRejection(t *testing.T) {
+	_, ship, handler := setupPortTestWorld()
+
+	// Ship is not docked yet
+	_, err := handler.HandlePortAction(ship, &protocol.CmdPortActionPayload{
+		ActionType:       protocol.PortActionDepositGold,
+		QuantityOrAmount: 100,
+	})
+	if err != sim.ErrNotDocked {
+		t.Fatalf("expected ErrNotDocked, got %v", err)
+	}
+}
+
+func TestPortHandler_BankOperations(t *testing.T) {
+	_, ship, handler := setupPortTestWorld()
+	ship.SetDocked(true, 1)
+	ship.AddGold(1500)
+
+	// Deposit 500 gold
+	payload, err := handler.HandlePortAction(ship, &protocol.CmdPortActionPayload{
+		ActionType:       protocol.PortActionDepositGold,
+		QuantityOrAmount: 500,
+	})
+	if err != nil {
+		t.Fatalf("deposit failed: %v", err)
+	}
+	if ship.Gold() != 1000 || ship.BankGold() != 500 || payload.BankGold != 500 {
+		t.Fatalf("deposit mismatch: gold=%d, bank=%d, payloadBank=%d", ship.Gold(), ship.BankGold(), payload.BankGold)
+	}
+
+	// Withdraw 200 gold
+	payload, err = handler.HandlePortAction(ship, &protocol.CmdPortActionPayload{
+		ActionType:       protocol.PortActionWithdrawGold,
+		QuantityOrAmount: 200,
+	})
+	if err != nil {
+		t.Fatalf("withdraw failed: %v", err)
+	}
+	if ship.Gold() != 1200 || ship.BankGold() != 300 || payload.BankGold != 300 {
+		t.Fatalf("withdraw mismatch: gold=%d, bank=%d", ship.Gold(), ship.BankGold())
+	}
+
+	// Over-deposit beyond bank cap (cap is 10,000)
+	ship.AddGold(15000)
+	_, err = handler.HandlePortAction(ship, &protocol.CmdPortActionPayload{
+		ActionType:       protocol.PortActionDepositGold,
+		QuantityOrAmount: 15000,
+	})
+	if err != nil {
+		t.Fatalf("large deposit failed: %v", err)
+	}
+	if ship.BankGold() != 10000 {
+		t.Fatalf("bank gold exceeded cap: got %d, want 10000", ship.BankGold())
+	}
+}
+
+func TestPortHandler_Repairs(t *testing.T) {
+	_, ship, handler := setupPortTestWorld()
+	ship.SetDocked(true, 1)
+
+	// Damage ship to 50 HP (max 100)
+	ship.SetHealth(50)
+	ship.AddWood(10)
+	ship.AddGold(200)
+
+	// Repair 2 planks of wood (20 HP)
+	payload, err := handler.HandlePortAction(ship, &protocol.CmdPortActionPayload{
+		ActionType:       protocol.PortActionRepairWood,
+		QuantityOrAmount: 2,
+	})
+	if err != nil {
+		t.Fatalf("repair wood failed: %v", err)
+	}
+	if ship.Health() != 70 || ship.Wood() != 8 {
+		t.Fatalf("repair wood mismatch: health=%d, wood=%d", ship.Health(), ship.Wood())
+	}
+
+	// Repair remaining with gold: missing 30 HP -> 3 units * 5 gold = 15 gold
+	payload, err = handler.HandlePortAction(ship, &protocol.CmdPortActionPayload{
+		ActionType:       protocol.PortActionRepairGold,
+		QuantityOrAmount: 50,
+	})
+	if err != nil {
+		t.Fatalf("repair gold failed: %v", err)
+	}
+	if ship.Health() != 100 || ship.Gold() != 185 {
+		t.Fatalf("repair gold mismatch: health=%d, gold=%d", ship.Health(), ship.Gold())
+	}
+	_ = payload
+}
+
+func TestPortHandler_CommodityTrading(t *testing.T) {
+	_, ship, handler := setupPortTestWorld()
+	ship.SetDocked(true, 1)
+	ship.AddGold(1000)
+
+	// Buy 5 units of commodity 1 (price 40 -> 200 gold)
+	payload, err := handler.HandlePortAction(ship, &protocol.CmdPortActionPayload{
+		ActionType:       protocol.PortActionBuyCommodity,
+		ItemIdOrTargetId: 1,
+		QuantityOrAmount: 5,
+	})
+	if err != nil {
+		t.Fatalf("buy commodity failed: %v", err)
+	}
+	if ship.Gold() != 800 || ship.CargoQty(1) != 5 || payload.CargoSlotsUsed != 5 {
+		t.Fatalf("buy mismatch: gold=%d, cargoQty=%d", ship.Gold(), ship.CargoQty(1))
+	}
+
+	// Sell 2 units of commodity 1 (sell price = 40 * 0.85 = 34 -> 68 gold)
+	payload, err = handler.HandlePortAction(ship, &protocol.CmdPortActionPayload{
+		ActionType:       protocol.PortActionSellCommodity,
+		ItemIdOrTargetId: 1,
+		QuantityOrAmount: 2,
+	})
+	if err != nil {
+		t.Fatalf("sell commodity failed: %v", err)
+	}
+	if ship.Gold() != 868 || ship.CargoQty(1) != 3 || payload.CargoSlotsUsed != 3 {
+		t.Fatalf("sell mismatch: gold=%d, cargoQty=%d", ship.Gold(), ship.CargoQty(1))
+	}
+
+	// Buying beyond cargo hold capacity (Sloop hold is 16 slots, 3 used -> 13 max)
+	_, err = handler.HandlePortAction(ship, &protocol.CmdPortActionPayload{
+		ActionType:       protocol.PortActionBuyCommodity,
+		ItemIdOrTargetId: 1,
+		QuantityOrAmount: 20,
+	})
+	if err != sim.ErrCargoHoldFull {
+		t.Fatalf("expected ErrCargoHoldFull, got %v", err)
+	}
+}
+
+func TestPortHandler_ShipPurchasingAndUpgrades(t *testing.T) {
+	_, ship, handler := setupPortTestWorld()
+	ship.SetDocked(true, 1)
+	ship.AddGold(5000)
+
+	// Upgrade Hull: Tier 1 costs 150 gold -> max health goes from 100 to 120
+	payload, err := handler.HandlePortAction(ship, &protocol.CmdPortActionPayload{
+		ActionType:       protocol.PortActionUpgradeShip,
+		ItemIdOrTargetId: 0, // Hull track
+	})
+	if err != nil {
+		t.Fatalf("upgrade hull failed: %v", err)
+	}
+	if ship.Gold() != 4850 || ship.UpgradeTier(0) != 1 || ship.MaxHealth() != 120 || payload.HullTier != 1 {
+		t.Fatalf("upgrade mismatch: gold=%d, hullTier=%d, maxHealth=%d", ship.Gold(), ship.UpgradeTier(0), ship.MaxHealth())
+	}
+
+	// Buy Ship Variant 3 (Raider Brig, base cost 1200 gold)
+	// Current ship is Sloop Scout (base 0) + Tier 1 Hull (cost 150) -> Total value 150 -> 60% trade-in credit = 90 gold
+	// Net cost = 1200 - 90 = 1110 gold.
+	// Remaining gold should be 4850 - 1110 = 3740 gold.
+	payload, err = handler.HandlePortAction(ship, &protocol.CmdPortActionPayload{
+		ActionType:       protocol.PortActionBuyShip,
+		ItemIdOrTargetId: 3,
+	})
+	if err != nil {
+		t.Fatalf("buy ship failed: %v", err)
+	}
+	if ship.ShipVariant() != 3 || ship.Gold() != 3740 || payload.VariantId != 3 || payload.MaxCargoSlots != 60 {
+		t.Fatalf("ship purchase mismatch: variant=%d, gold=%d, maxCargo=%d", ship.ShipVariant(), ship.Gold(), payload.MaxCargoSlots)
+	}
+}

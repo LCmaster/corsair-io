@@ -184,29 +184,61 @@ const (
 
 // ShipEntity represents a sailing vessel.
 type ShipEntity struct {
-	id                uint32
-	captainName       string
-	x                 float32
-	z                 float32
-	heading           float32
-	speed             float32
-	lateralSpeed      float32
-	throttle          int8
-	rudder            int8
-	radius            float32
-	health            uint16
-	maxHealth         uint16
-	reloadCooldownSec float32
-	hookCooldownSec   float32
-	hookState         uint8
-	reelingCrateID    uint32
-	reelTimerSec      float32
-	gold              uint32
-	wood              uint16
+	id                   uint32
+	captainName          string
+	x                    float32
+	z                    float32
+	heading              float32
+	speed                float32
+	lateralSpeed         float32
+	throttle             int8
+	rudder               int8
+	radius               float32
+	health               uint16
+	maxHealth            uint16
+	reloadCooldownSec    float32
+	hookCooldownSec      float32
+	hookState            uint8
+	reelingCrateID       uint32
+	reelTimerSec         float32
+	gold                 uint32
+	wood                 uint16
+	bankGold             uint32
+	cargo                map[uint8]uint16
+	shipVariant          uint8
+	upgrades             [3]uint8
 	isDocked             bool
 	dockedIslandId       uint8
 	combatLockoutSec     float32
 	collisionEscapeTimer float32
+}
+
+// ShipVariant defines specifications for ship hull variants.
+type ShipVariant struct {
+	ID        uint8
+	Name      string
+	BaseHP    uint16
+	MaxSpeed  float32
+	CargoHold uint16
+	Cannons   uint8
+	BaseCost  uint32
+}
+
+var ShipVariants = []ShipVariant{
+	{ID: 0, Name: "Sloop Scout", BaseHP: 100, MaxSpeed: 20.0, CargoHold: 16, Cannons: 2, BaseCost: 0},
+	{ID: 1, Name: "Sloop War", BaseHP: 140, MaxSpeed: 18.0, CargoHold: 20, Cannons: 4, BaseCost: 400},
+	{ID: 2, Name: "Sloop Trader", BaseHP: 120, MaxSpeed: 16.0, CargoHold: 40, Cannons: 2, BaseCost: 500},
+	{ID: 3, Name: "Raider Brig", BaseHP: 220, MaxSpeed: 17.0, CargoHold: 60, Cannons: 4, BaseCost: 1200},
+	{ID: 4, Name: "Heavy Brig", BaseHP: 300, MaxSpeed: 15.0, CargoHold: 80, Cannons: 6, BaseCost: 2000},
+	{ID: 5, Name: "War Galleon", BaseHP: 450, MaxSpeed: 13.0, CargoHold: 120, Cannons: 8, BaseCost: 4000},
+	{ID: 6, Name: "Trade Galleon", BaseHP: 400, MaxSpeed: 12.0, CargoHold: 200, Cannons: 6, BaseCost: 5000},
+}
+
+func GetShipVariant(id uint8) ShipVariant {
+	if int(id) < len(ShipVariants) {
+		return ShipVariants[id]
+	}
+	return ShipVariants[0]
 }
 
 func NewShipEntity(id uint32, captain string, x, z float32) *ShipEntity {
@@ -218,6 +250,7 @@ func NewShipEntity(id uint32, captain string, x, z float32) *ShipEntity {
 		radius:      12.0, // standard Sloop collision radius
 		health:      100,
 		maxHealth:   100,
+		cargo:       make(map[uint8]uint16),
 	}
 }
 
@@ -275,8 +308,123 @@ func (s *ShipEntity) ReelTimerSec() float32           { return s.reelTimerSec }
 func (s *ShipEntity) SetReelTimerSec(t float32)       { s.reelTimerSec = t }
 func (s *ShipEntity) Gold() uint32                    { return s.gold }
 func (s *ShipEntity) AddGold(amt uint32)              { s.gold += amt }
+func (s *ShipEntity) SubGold(amt uint32) bool {
+	if s.gold >= amt {
+		s.gold -= amt
+		return true
+	}
+	return false
+}
 func (s *ShipEntity) Wood() uint16                    { return s.wood }
 func (s *ShipEntity) AddWood(amt uint16)              { s.wood += amt }
+func (s *ShipEntity) SubWood(amt uint16) bool {
+	if s.wood >= amt {
+		s.wood -= amt
+		return true
+	}
+	return false
+}
+func (s *ShipEntity) BankGold() uint32                { return s.bankGold }
+func (s *ShipEntity) SetBankGold(amt uint32)          { s.bankGold = amt }
+func (s *ShipEntity) AddBankGold(amt uint32)          { s.bankGold += amt }
+func (s *ShipEntity) SubBankGold(amt uint32) bool {
+	if s.bankGold >= amt {
+		s.bankGold -= amt
+		return true
+	}
+	return false
+}
+func (s *ShipEntity) ShipVariant() uint8              { return s.shipVariant }
+func (s *ShipEntity) SetShipVariant(v uint8) {
+	s.shipVariant = v
+	variant := GetShipVariant(v)
+	// Update base dimensions/stats
+	switch {
+	case v >= 5: // Galleons
+		s.radius = 20.0
+	case v >= 3: // Brigs
+		s.radius = 16.0
+	default: // Sloops
+		s.radius = 12.0
+	}
+	s.maxHealth = variant.BaseHP + s.hullBonusHP()
+	if s.health > s.maxHealth {
+		s.health = s.maxHealth
+	}
+}
+func (s *ShipEntity) Upgrades() [3]uint8              { return s.upgrades }
+func (s *ShipEntity) UpgradeTier(track uint8) uint8 {
+	if track < 3 {
+		return s.upgrades[track]
+	}
+	return 0
+}
+func (s *ShipEntity) SetUpgradeTier(track, tier uint8) {
+	if track < 3 && tier <= 3 {
+		s.upgrades[track] = tier
+		if track == 0 { // Hull upgrade updates max HP
+			variant := GetShipVariant(s.shipVariant)
+			s.maxHealth = variant.BaseHP + s.hullBonusHP()
+		}
+	}
+}
+func (s *ShipEntity) hullBonusHP() uint16 {
+	switch s.upgrades[0] {
+	case 1:
+		return 20
+	case 2:
+		return 50
+	case 3:
+		return 100
+	default:
+		return 0
+	}
+}
+func (s *ShipEntity) MaxCargoSlots() uint16 {
+	return GetShipVariant(s.shipVariant).CargoHold
+}
+func (s *ShipEntity) CargoSlotsUsed() uint16 {
+	var total uint16
+	for _, q := range s.cargo {
+		total += q
+	}
+	return total
+}
+func (s *ShipEntity) Cargo() map[uint8]uint16 {
+	res := make(map[uint8]uint16, len(s.cargo))
+	for k, v := range s.cargo {
+		res[k] = v
+	}
+	return res
+}
+func (s *ShipEntity) CargoQty(id uint8) uint16 {
+	return s.cargo[id]
+}
+func (s *ShipEntity) AddCargo(id uint8, qty uint16) bool {
+	if s.CargoSlotsUsed()+qty > s.MaxCargoSlots() {
+		return false
+	}
+	if s.cargo == nil {
+		s.cargo = make(map[uint8]uint16)
+	}
+	s.cargo[id] += qty
+	return true
+}
+func (s *ShipEntity) RemoveCargo(id uint8, qty uint16) bool {
+	cur := s.cargo[id]
+	if cur < qty {
+		return false
+	}
+	if cur == qty {
+		delete(s.cargo, id)
+	} else {
+		s.cargo[id] = cur - qty
+	}
+	return true
+}
+func (s *ShipEntity) ClearCargo() {
+	s.cargo = make(map[uint8]uint16)
+}
 func (s *ShipEntity) IsDocked() bool                  { return s.isDocked }
 func (s *ShipEntity) DockedIslandID() uint8           { return s.dockedIslandId }
 func (s *ShipEntity) SetDocked(docked bool, islandID uint8) {

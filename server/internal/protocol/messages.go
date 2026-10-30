@@ -23,13 +23,14 @@ const (
 
 // Port action type constants for CmdPortAction
 const (
-	PortActionBuyCargo     uint8 = 1
-	PortActionSellCargo    uint8 = 2
-	PortActionDepositGold  uint8 = 3
-	PortActionWithdrawGold uint8 = 4
-	PortActionBuyWood      uint8 = 5
-	PortActionRepairHull   uint8 = 6
-	PortActionUpgradeShip  uint8 = 7
+	PortActionDepositGold   uint8 = 1
+	PortActionWithdrawGold  uint8 = 2
+	PortActionRepairWood    uint8 = 3
+	PortActionRepairGold    uint8 = 4
+	PortActionBuyCommodity  uint8 = 5
+	PortActionSellCommodity uint8 = 6
+	PortActionBuyShip       uint8 = 7
+	PortActionUpgradeShip   uint8 = 8
 )
 
 // Chat channel constants for CmdChat
@@ -210,7 +211,7 @@ type CmdPortActionPayload struct {
 }
 
 func (p *CmdPortActionPayload) Encode() ([]byte, error) {
-	if p.ActionType < PortActionBuyCargo || p.ActionType > PortActionUpgradeShip {
+	if p.ActionType < PortActionDepositGold || p.ActionType > PortActionUpgradeShip {
 		return nil, fmt.Errorf("%w: invalid port action type %d", ErrInvalidEnum, p.ActionType)
 	}
 
@@ -236,7 +237,7 @@ func DecodeCmdPortAction(packet []byte) (*CmdPortActionPayload, error) {
 	if err != nil {
 		return nil, err
 	}
-	if actionType < PortActionBuyCargo || actionType > PortActionUpgradeShip {
+	if actionType < PortActionDepositGold || actionType > PortActionUpgradeShip {
 		return nil, fmt.Errorf("%w: invalid port action type %d", ErrInvalidEnum, actionType)
 	}
 

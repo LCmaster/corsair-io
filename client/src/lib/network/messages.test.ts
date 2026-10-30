@@ -52,8 +52,8 @@ describe('Client to Server Message Encoders', () => {
 	it('encodes CmdPortAction (0x02) with exact 9 bytes payload (10 bytes frame)', () => {
 		// opcode (1) + actionType (1) + itemIdOrTargetId (4) + quantityOrAmount (4) = 10 bytes frame
 		const buffer = encodeCmdPortAction({
-			actionType: PortActionType.BuyGood,
-			itemIdOrTargetId: 3, // Rum
+			actionType: PortActionType.DepositGold,
+			itemIdOrTargetId: 3,
 			quantityOrAmount: 20
 		});
 
@@ -61,7 +61,7 @@ describe('Client to Server Message Encoders', () => {
 
 		const reader = new BinaryReader(buffer);
 		expect(reader.readU8()).toBe(Opcode.CmdPortAction);
-		expect(reader.readU8()).toBe(PortActionType.BuyGood);
+		expect(reader.readU8()).toBe(PortActionType.DepositGold);
 		expect(reader.readU32()).toBe(3);
 		expect(reader.readU32()).toBe(20);
 		expect(reader.isEOF()).toBe(true);

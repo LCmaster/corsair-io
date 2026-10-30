@@ -6,8 +6,8 @@
 	import { calculateAimFromRay } from '$lib/game/aim';
 	import { checkBroadsideArc } from '$lib/game/aim_arc';
 	import { CANNON_MAX_RANGE, HOOK_MAX_RANGE } from '$lib/game/constants';
-	import { encodeCmdAuth, encodeCmdInput, ShipFlag } from '$lib/network/messages';
-	import { decodeServerMessage } from '$lib/network/decoders';
+	import { encodeCmdAuth, encodeCmdInput, encodeCmdPortAction, ShipFlag } from '$lib/network/messages';
+	import { decodeServerMessage, type MsgPortMarket } from '$lib/network/decoders';
 
 	import Speedometer from '$lib/components/game/Speedometer.svelte';
 	import Compass from '$lib/components/game/Compass.svelte';
@@ -16,6 +16,7 @@
 	import Minimap from '$lib/components/game/Minimap.svelte';
 	import WorldChart from '$lib/components/game/WorldChart.svelte';
 	import DockPrompt from '$lib/components/game/DockPrompt.svelte';
+	import IslandPortModal from '$lib/components/game/IslandPortModal.svelte';
 	import { ChartToggle } from '$lib/game/chart_toggle';
 
 	let canvas: HTMLCanvasElement | null = $state(null);
@@ -96,6 +97,17 @@
 
 	// Combat Lockout Countdown (10.0s to 0.0s)
 	let combatLockoutRemaining = $state(0);
+	let portMarketState = $state<MsgPortMarket | null>(null);
+
+	function handlePortAction(actionType: number, itemId: number, qty: number) {
+		if (!socket || socket.readyState !== WebSocket.OPEN) return;
+		const packet = encodeCmdPortAction({
+			actionType,
+			itemIdOrTargetId: itemId,
+			quantityOrAmount: qty
+		});
+		socket.send(packet);
+	}
 
 	function handleToggleDock() {
 		if (isDocked) {
@@ -223,6 +235,9 @@
 					if (msg.eventType === 7 && (msg.sourceId === selfShipId || msg.sourceId === 0)) {
 						triggerLootPopup(msg.gold, msg.wood);
 					}
+				} else if (msg.type === 'portMarket') {
+					entityStore.applyPortMarket(msg);
+					portMarketState = msg;
 				}
 			};
 
@@ -781,6 +796,20 @@
 			channelRemaining={dockingChannelRemaining}
 			onToggleDock={handleToggleDock}
 		/>
+
+		<!-- Island Port Ledger Window (Replaces legacy moored banner) -->
+		{#if isDocked}
+			<IslandPortModal
+				island={nearbyIsland}
+				market={portMarketState}
+				gold={selfGold}
+				wood={selfWood}
+				hp={selfHp}
+				maxHp={selfMaxHp}
+				onCastOff={handleToggleDock}
+				onAction={handlePortAction}
+			/>
+		{/if}
 
 		<!-- Controls Hint Wooden Placard -->
 		<div

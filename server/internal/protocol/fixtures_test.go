@@ -33,8 +33,8 @@ func TestFixturesCompatibility(t *testing.T) {
 		t.Fatalf("expected *CmdPortActionPayload, got %T", msg)
 	}
 
-	if action.ActionType != protocol.PortActionBuyCargo {
-		t.Fatalf("expected PortActionBuyCargo, got %d", action.ActionType)
+	if action.ActionType != protocol.PortActionDepositGold {
+		t.Fatalf("expected PortActionDepositGold, got %d", action.ActionType)
 	}
 	if action.ItemIdOrTargetId != 3 {
 		t.Fatalf("expected itemId 3, got %d", action.ItemIdOrTargetId)
