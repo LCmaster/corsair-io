@@ -43,6 +43,9 @@ func (b *SnapshotBuilder) BuildSnapshot(world *World, self *ShipEntity, tick uin
 	if self.CombatLockoutSec() > 0 {
 		selfFlags |= protocol.ShipFlagInCombat
 	}
+	if self.IsInvulnerable() {
+		selfFlags |= protocol.ShipFlagInvulnerable
+	}
 
 	snap := &protocol.MsgWorldSnapshotPayload{
 		ServerTick: tick,
@@ -72,6 +75,9 @@ func (b *SnapshotBuilder) BuildSnapshot(world *World, self *ShipEntity, tick uin
 			}
 			if s.CombatLockoutSec() > 0 {
 				sFlags |= protocol.ShipFlagInCombat
+			}
+			if s.IsInvulnerable() {
+				sFlags |= protocol.ShipFlagInvulnerable
 			}
 			snap.Ships = append(snap.Ships, protocol.ShipSnapshot{
 				Id:        s.ID(),

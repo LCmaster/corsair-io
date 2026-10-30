@@ -13,6 +13,8 @@ import { CannonballView } from './CannonballView';
 import { WaterPlungePuffManager } from './WaterPlungePuff';
 import { CannonFlashPuffManager } from './CannonFlashPuff';
 import { SalvageHookMesh } from './SalvageHookMesh';
+import { DamageBillboardManager } from './DamageBillboard';
+import { SinkingWreckManager } from './SinkingWreck';
 import { CameraController, type CameraMode } from './CameraController';
 import { worldToScene, sceneToWorld } from './coords';
 import { normalizeAngle } from '../math';
@@ -51,6 +53,10 @@ export class SceneManager {
 	private readonly plungePuffs: WaterPlungePuffManager;
 	private readonly flashPuffs: CannonFlashPuffManager;
 	private readonly salvageHook: SalvageHookMesh;
+	private readonly damageBillboardManager: DamageBillboardManager;
+	private readonly sinkingWreckManager: SinkingWreckManager;
+	private readonly crateEmergenceTimes = new Map<number, number>();
+	private onSelfSunkDone?: () => void;
 	private activeReelCrateId: number | null = null;
 	private activeReelCrateMesh: THREE.Object3D | null = null;
 
@@ -153,6 +159,8 @@ export class SceneManager {
 		this.flashPuffs = new CannonFlashPuffManager(this.scene);
 		this.salvageHook = new SalvageHookMesh();
 		this.scene.add(this.salvageHook.group);
+		this.damageBillboardManager = new DamageBillboardManager(this.scene);
+		this.sinkingWreckManager = new SinkingWreckManager(this.scene);
 
 		// 10. Static Terrain (Islands & Sandbars)
 		this.initTerrain();
@@ -471,10 +479,13 @@ export class SceneManager {
 			this.camera.updateProjectionMatrix();
 		}
 
-		// Update self ship safe harbor docked opacity
+		// Update self ship safe harbor docked opacity & invulnerability shield
 		const isSelfDocked = this.entityStore.isSelfDocked();
 		this.selfShipMesh.setDocked(isSelfDocked);
 		this.selfShipMesh.updateDockedOpacity(dt);
+		const selfShipData = this.entityStore.getSelfState();
+		const isSelfInvulnerable = ((selfShipData?.flags ?? 0) & 0x04) !== 0;
+		this.selfShipMesh.setInvulnerable(isSelfInvulnerable);
 
 		// Update sky dome, infinite ocean and seabed around camera position
 		this.skyDome.update(camX, camY, camZ, elapsed);
@@ -521,7 +532,9 @@ export class SceneManager {
 				mesh.updatePose(shipPose.x, shipPose.z, shipPose.heading, elapsed);
 				const remoteShipData = this.entityStore.getShips().get(shipPose.id);
 				const isRemoteDocked = ((remoteShipData?.flags ?? 0) & 0x01) !== 0;
+				const isRemoteInvulnerable = ((remoteShipData?.flags ?? 0) & 0x04) !== 0;
 				mesh.setDocked(isRemoteDocked);
+				mesh.setInvulnerable(isRemoteInvulnerable);
 				mesh.updateDockedOpacity(dt);
 				mesh.billboard.update(`Ship #${shipPose.id}`, 200, 200, 1);
 			}
@@ -552,6 +565,7 @@ export class SceneManager {
 				cMesh = isGolden ? createGoldenCrateMesh() : createWoodenCrateMesh();
 				this.scene.add(cMesh);
 				this.crateMeshes.set(crate.id, cMesh);
+				this.crateEmergenceTimes.set(crate.id, elapsed);
 			}
 
 			// If this crate is being actively reeled by our salvage hook, lock it to the hook's motion!
@@ -565,9 +579,20 @@ export class SceneManager {
 			const crateScene = worldToScene(crate.x, crate.z);
 			const { y: waveY, normal } = sampleWaveHeight(crate.x, crate.z, elapsed);
 
-			// Rest naturally on ocean wave surface
+			// Rest naturally on ocean wave surface with smooth subsurface emergence
+			let emergenceOffsetY = 0;
+			const spawnTime = this.crateEmergenceTimes.get(crate.id);
+			if (spawnTime !== undefined) {
+				const age = elapsed - spawnTime;
+				if (age < 1.0) {
+					emergenceOffsetY = -5.0 * (1.0 - age / 1.0);
+				} else {
+					this.crateEmergenceTimes.delete(crate.id);
+				}
+			}
+
 			const yOffset = isGolden ? 0.2 : 0.35;
-			cMesh.position.set(crateScene.x, waveY + yOffset, crateScene.z);
+			cMesh.position.set(crateScene.x, waveY + yOffset + emergenceOffsetY, crateScene.z);
 
 			// Tilt realistically with wave slope and gentle yaw rotation
 			const tiltQ = new THREE.Quaternion().setFromUnitVectors(upVec, normal);
@@ -653,7 +678,59 @@ export class SceneManager {
 		this.flashPuffs.update(now);
 		this.salvageHook.update(selfPos.x, selfPos.z, now);
 
+		// 8. Update Damage Billboards & Dramatic Sinking Wrecks
+		this.damageBillboardManager.update(dt);
+		this.sinkingWreckManager.update(dt, () => {
+			if (this.onSelfSunkDone) {
+				this.onSelfSunkDone();
+				this.onSelfSunkDone = undefined;
+			}
+		});
+
 		this.renderer.render(this.scene, this.camera);
+	}
+
+	public onCannonHit(x: number, z: number, damage = 25): void {
+		const scenePos = worldToScene(x, z);
+		const { y: waveY } = sampleWaveHeight(x, z, (performance.now() - this.startTime) / 1000);
+		this.damageBillboardManager.spawn(scenePos.x, waveY, scenePos.z, damage);
+	}
+
+	public onShipSunk(shipId: number, x: number, z: number, isSelf: boolean, onSelfDone?: () => void): void {
+		const scenePos = worldToScene(x, z);
+		if (isSelf) {
+			if (onSelfDone) {
+				this.onSelfSunkDone = onSelfDone;
+			}
+			this.sinkingWreckManager.spawnWreck(
+				this.selfShipMesh.group,
+				scenePos.x,
+				scenePos.z,
+				this.selfShipMesh.group.rotation.y,
+				true
+			);
+			this.selfShipMesh.group.visible = false;
+			this.selfShipMesh.wake.mesh.visible = false;
+		} else {
+			const remote = this.remoteShipMeshes.get(shipId);
+			if (remote) {
+				this.sinkingWreckManager.spawnWreck(
+					remote.group,
+					scenePos.x,
+					scenePos.z,
+					remote.group.rotation.y,
+					false
+				);
+				remote.group.visible = false;
+				remote.wake.mesh.visible = false;
+			}
+		}
+	}
+
+	public restoreSelfShip(): void {
+		this.selfShipMesh.group.visible = true;
+		this.selfShipMesh.wake.mesh.visible = true;
+		this.onSelfSunkDone = undefined;
 	}
 
 	dispose(): void {
@@ -661,6 +738,8 @@ export class SceneManager {
 		if (this.animFrameId !== null) {
 			cancelAnimationFrame(this.animFrameId);
 		}
+		this.damageBillboardManager.dispose();
+		this.sinkingWreckManager.dispose();
 		this.skyDome.dispose();
 		this.seabed.dispose();
 		this.coralReefs.dispose();

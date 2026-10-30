@@ -199,12 +199,19 @@ func TestCannon_TenHitsSinkShipAndSpawnCrate(t *testing.T) {
 		t.Fatal("expected target ship to be removed from world after 10 hits")
 	}
 
-	// Floating loot crate should be spawned at target position containing at least 150 gold
+	// Floating loot crates should be spawned in cluster containing 150 total gold (max 100g per crate)
 	crates := world.Crates()
-	if len(crates) != 1 {
-		t.Fatalf("expected 1 salvage crate to spawn upon sinking, got %d", len(crates))
+	if len(crates) != 2 {
+		t.Fatalf("expected 2 salvage crates to spawn upon sinking, got %d", len(crates))
 	}
-	if crates[0].Gold() != 150 {
-		t.Fatalf("expected crate gold to be 150, got %d", crates[0].Gold())
+	var totalCrateGold uint32
+	for _, c := range crates {
+		if c.Gold() > 100 {
+			t.Fatalf("crate gold exceeds 100g limit: got %d", c.Gold())
+		}
+		totalCrateGold += c.Gold()
+	}
+	if totalCrateGold != 150 {
+		t.Fatalf("expected total crate gold to be 150, got %d", totalCrateGold)
 	}
 }

@@ -45,6 +45,9 @@ export function createWoodenCrateMesh(): THREE.Group {
 	ring.rotation.x = Math.PI / 2;
 	group.add(ring);
 
+	// Scale up by 1.8x for distinct visibility from ship deck
+	group.scale.set(1.8, 1.8, 1.8);
+
 	return group;
 }
 
@@ -108,6 +111,9 @@ export function createGoldenCrateMesh(): THREE.Group {
 	ring.position.set(0, 2.65, 0);
 	ring.rotation.x = Math.PI / 2;
 	group.add(ring);
+
+	// Scale up by 1.8x for distinct visibility from ship deck
+	group.scale.set(1.8, 1.8, 1.8);
 
 	return group;
 }

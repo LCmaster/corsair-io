@@ -72,6 +72,32 @@ func (sm *SessionManager) HandlePlayerJoin(playerID, captainName string) (*ShipE
 	return ship, nil
 }
 
+// RespawnPlayer spawns a fresh Sloop for an active player after their ship has been sunk,
+// granting 5.0s of spawn invulnerability.
+func (sm *SessionManager) RespawnPlayer(playerID, captainName string) (*ShipEntity, error) {
+	sm.mu.Lock()
+	defer sm.mu.Unlock()
+
+	if oldShipID, exists := sm.playerToShip[playerID]; exists {
+		delete(sm.shipToPlayer, oldShipID)
+		delete(sm.hulks, oldShipID)
+	}
+
+	shipID := sm.mgr.World().AllocID()
+	spawnX, spawnZ := sm.findSafeSpawnCoordinates()
+
+	ship := sm.mgr.World().NewShip(shipID, captainName, spawnX, spawnZ)
+	ship.SetInvulnerableSec(5.0)
+
+	sm.mgr.World().AddEntity(ship)
+	sm.mgr.Grid().Insert(ship.ID(), ship.X(), ship.Z())
+
+	sm.playerToShip[playerID] = shipID
+	sm.shipToPlayer[shipID] = playerID
+
+	return ship, nil
+}
+
 // HandlePlayerDisconnect marks the player's vessel as Hulk and starts the disconnect despawn timer.
 func (sm *SessionManager) HandlePlayerDisconnect(playerID string) {
 	sm.mu.Lock()

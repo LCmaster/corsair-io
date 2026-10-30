@@ -17,6 +17,7 @@
 	import WorldChart from '$lib/components/game/WorldChart.svelte';
 	import DockPrompt from '$lib/components/game/DockPrompt.svelte';
 	import IslandPortModal from '$lib/components/game/IslandPortModal.svelte';
+	import DeathScreenModal from '$lib/components/game/DeathScreenModal.svelte';
 	import { ChartToggle } from '$lib/game/chart_toggle';
 
 	let canvas: HTMLCanvasElement | null = $state(null);
@@ -98,6 +99,10 @@
 	// Combat Lockout Countdown (10.0s to 0.0s)
 	let combatLockoutRemaining = $state(0);
 	let portMarketState = $state<MsgPortMarket | null>(null);
+
+	// Death & Sinking State
+	let isDead = $state(false);
+	let showDeathModal = $state(false);
 
 	function handlePortAction(actionType: number, itemId: number, qty: number) {
 		if (!socket || socket.readyState !== WebSocket.OPEN) return;
@@ -220,6 +225,12 @@
 
 					// Update HUD reactive variables
 					if (msg.selfState) {
+						if (isDead && msg.selfState.health > 0 && (!selfShipId || msg.selfState.shipId !== selfShipId)) {
+							selfShipId = msg.selfState.shipId;
+							isDead = false;
+							showDeathModal = false;
+							sceneManager?.restoreSelfShip();
+						}
 						selfSpeed = msg.selfState.speed;
 						selfHeading = msg.selfState.yaw;
 						selfPos = { x: msg.selfState.x, z: msg.selfState.z };
@@ -231,8 +242,22 @@
 						inputController.setMoored((selfFlags & ShipFlag.Docked) !== 0);
 					}
 				} else if (msg.type === 'combatEvent') {
-					// EventType 7 = CombatEventCrateCollected
-					if (msg.eventType === 7 && (msg.sourceId === selfShipId || msg.sourceId === 0)) {
+					if (msg.eventType === 3) {
+						// CombatEventCannonHit (0x03)
+						sceneManager?.onCannonHit(msg.x, msg.z, 25);
+					} else if (msg.eventType === 2) {
+						// CombatEventShipSunk (0x02)
+						const isSelf = msg.targetId === selfShipId;
+						if (isSelf) {
+							isDead = true;
+						}
+						sceneManager?.onShipSunk(msg.targetId, msg.x, msg.z, isSelf, () => {
+							if (isSelf) {
+								showDeathModal = true;
+							}
+						});
+					} else if (msg.eventType === 7 && (msg.sourceId === selfShipId || msg.sourceId === 0)) {
+						// CombatEventCrateCollected (0x07)
 						triggerLootPopup(msg.gold, msg.wood);
 					}
 				} else if (msg.type === 'portMarket') {
@@ -278,6 +303,15 @@
 		// Sample inputs at 20 Hz and transmit to server
 		inputInterval = window.setInterval(() => {
 			if (!socket || socket.readyState !== WebSocket.OPEN) return;
+
+			if (isDead) {
+				const cmd = inputController.sampleCommand({ aimYaw: selfHeading, aimPitchDist: 50 });
+				if ((cmd.flags & InputFlag.Respawn) !== 0) {
+					const packet = encodeCmdInput(cmd);
+					socket.send(packet);
+				}
+				return;
+			}
 
 			inputController.setCurrentSpeed(selfSpeed);
 
@@ -499,12 +533,37 @@
 	}
 
 	function triggerPrimaryAction() {
-		if (isDocked) return;
+		if (isDocked || isDead) return;
 		if (activeTool === 'cannon') {
 			triggerFire();
 		} else {
 			triggerHook();
 		}
+	}
+
+	function handleRespawn() {
+		inputController.requestRespawn();
+		showDeathModal = false;
+		if (socket && socket.readyState === WebSocket.OPEN) {
+			const cmd = inputController.sampleCommand({ aimYaw: selfHeading, aimPitchDist: 50 });
+			const packet = encodeCmdInput(cmd);
+			socket.send(packet);
+		}
+	}
+
+	function handleReturnToLobby() {
+		if (socket) {
+			socket.close();
+			socket = null;
+		}
+		if (inputInterval !== null) {
+			clearInterval(inputInterval);
+			inputInterval = null;
+		}
+		embarked = false;
+		showDeathModal = false;
+		isDead = false;
+		sceneManager?.restoreSelfShip();
 	}
 
 	function triggerFire() {
@@ -808,6 +867,15 @@
 				maxHp={selfMaxHp}
 				onCastOff={handleToggleDock}
 				onAction={handlePortAction}
+			/>
+		{/if}
+
+		<!-- Death & Sinking Screen Modal with 10s Live Countdown -->
+		{#if showDeathModal}
+			<DeathScreenModal
+				countdownSeconds={10}
+				onRespawn={handleRespawn}
+				onReturnToLobby={handleReturnToLobby}
 			/>
 		{/if}
 

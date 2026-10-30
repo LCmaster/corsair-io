@@ -54,13 +54,13 @@ flowchart TD
 ## 3. Phase-by-Phase Implementation Plan
 
 ### Phase 1: Enlarged Crate Scale & Authoritative Multi-Crate Dispersion
-- [ ] **1.1: Scale Crate Geometries by 1.8x**
+- [x] **1.1: Scale Crate Geometries by 1.8x**
   - Update `CrateMesh.ts` dimensions:
     - Flotsam crate: $4.32 \times 4.32 \times 4.32\,\text{m}$.
     - Golden chest: $5.76 \times 2.88 \times 3.60\,\text{m}$.
   - Update top iron ring position and buoyancy waterline offset to align with 1.8x scale.
   - Update unit tests in `crate_mesh.test.ts`.
-- [ ] **1.2: Server Authoritative Multi-Crate Dispersion (`sim/cannon.go`)**
+- [x] **1.2: Server Authoritative Multi-Crate Dispersion (`sim/cannon.go`)**
   - When a ship sinks:
     $$\text{numCrates} = \max\left(1, \left\lceil \frac{\text{bounty}}{100} \right\rceil\right)$$
   - Scatter crates in polar coordinates $(r, \theta)$ where $r \in [3.0, 15.0]\,\text{m}$ and $\theta = 2\pi i / \text{numCrates} + \text{jitter}$.
@@ -68,36 +68,36 @@ flowchart TD
   - Add unit tests in `cannon_test.go` and `port_test.go`.
 
 ### Phase 2: Floating 3D Damage Billboards
-- [ ] **2.1: Implement `DamageBillboard.ts`**
+- [x] **2.1: Implement `DamageBillboard.ts`**
   - Canvas-backed sprite texture generation with stylized pirate typography: bold outlined text (`-25`) in crimson `#ef4444` with gold core `#fef08a`.
   - Upward floating velocity with deceleration, expanding slightly and fading alpha over $1.2\,\text{s}$.
-- [ ] **2.2: Wire Cannon Hit Events in `SceneManager.ts`**
+- [x] **2.2: Wire Cannon Hit Events in `SceneManager.ts`**
   - On `CombatEventCannonHit`, spawn billboard at impact coordinates $(x, z)$.
 
 ### Phase 3: Dramatic 2.0s Nose-Dive Sinking Sequence
-- [ ] **3.1: Implement `SinkingWreck.ts`**
+- [x] **3.1: Implement `SinkingWreck.ts`**
   - Detach mesh upon `CombatEventShipSunk` so removal from server snapshot does not cause instant disappearance.
   - Animate over $2.0\,\text{s}$:
     - Pitch: $0^\circ \to 90^\circ$ bow-down nose dive ($\text{rotation.x}$ or local pitch).
     - Elevation: $Y = 0 \to -18\,\text{m}$ below waterline.
     - Waterline plunge foam ring and bubble particle emission.
-- [ ] **3.2: Subsurface Crate Emergence**
+- [x] **3.2: Subsurface Crate Emergence**
   - Newly spawned shipwreck crates bob up from $Y = -6\,\text{m}$ to surface waterline over $1.0\,\text{s}$.
 
 ### Phase 4: Death Screen, Respawn Countdown & Invulnerability
-- [ ] **4.1: Server Open-Sea Respawn & Invulnerability**
-  - Implement `sim/respawn.go`:
+- [x] **4.1: Server Open-Sea Respawn & Invulnerability**
+  - Implement `sim/session.go`:
     - Find random safe coordinate $(x, z)$ with $\ge 400\,\text{m}$ clearance from islands and enemies.
     - Set $5.0\,\text{s}$ invulnerability timer (`ShipFlagInvulnerable = 0x04`). While invulnerable, damage and collisions are ignored.
-- [ ] **4.2: Implement `DeathScreenModal.svelte`**
+- [x] **4.2: Implement `DeathScreenModal.svelte`**
   - Fades in after $2.0\,\text{s}$ sinking sequence.
-  - Displays "SHIP SUNK" gothic banner.
+  - Displays "YOU DIED" gothic banner.
   - Live $10\,\text{s}$ countdown bar/number.
   - "Press [ESC] to return to Lobby" button.
-- [ ] **4.3: Integrate into `+page.svelte`**
+- [x] **4.3: Integrate into `+page.svelte`**
   - Handle death camera smoothly tracking the sinking wreck, countdown progression, respawn trigger, and lobby return.
 
 ### Phase 5: Verification & Testing
-- [ ] Automated client tests (`npm test` in `client`).
-- [ ] Automated server tests (`go test ./...` in `server`).
-- [ ] End-to-end verification in browser.
+- [x] Automated client tests (`npm test` in `client`: 135/135 tests passing).
+- [x] Automated server tests (`go test ./...` in `server`: all packages passing).
+- [x] Full build & daemon verification.

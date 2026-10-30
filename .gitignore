@@ -1,6 +1,7 @@
 # Server
 server/bin/
 server/tmp/
+server/session.json
 tmp/
 *.exe
 *.test

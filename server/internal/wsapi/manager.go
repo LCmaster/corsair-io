@@ -5,6 +5,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"strconv"
 	"sync"
 
 	"github.com/LCmaster/corsair-io/server/internal/config"
@@ -151,11 +152,35 @@ func (m *Manager) removeConnection(c *Connection) {
 func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
 	switch msg.Opcode() {
 	case protocol.CmdInput:
-		if m.simManager != nil && c.shipId != 0 {
-			if entity, ok := m.simManager.World().GetEntity(c.shipId); ok && entity.Type() == sim.EntityShip {
-				ship := entity.(*sim.ShipEntity)
-				input := msg.(*protocol.CmdInputPayload)
-				if input.Flags&protocol.InputFlagToggleDock != 0 {
+		if m.simManager != nil {
+			input := msg.(*protocol.CmdInputPayload)
+			if input.Flags&protocol.InputFlagRespawn != 0 {
+				_, shipExists := m.simManager.World().GetEntity(c.shipId)
+				if !shipExists {
+					captainName := c.playerName
+					if captainName == "" {
+						captainName = "Captain"
+					}
+					sub := c.playerSub
+					if sub == "" {
+						sub = strconv.FormatUint(uint64(c.playerId), 10)
+					}
+					newShip, err := m.simManager.SessionManager().RespawnPlayer(sub, captainName)
+					if err == nil && newShip != nil {
+						m.simManager.UnregisterClient(c.shipId)
+						c.shipId = newShip.ID()
+						m.simManager.RegisterClient(c.shipId, func(snap *protocol.MsgWorldSnapshotPayload) {
+							_ = c.SendMessage(snap)
+						})
+					}
+					return
+				}
+			}
+
+			if c.shipId != 0 {
+				if entity, ok := m.simManager.World().GetEntity(c.shipId); ok && entity.Type() == sim.EntityShip {
+					ship := entity.(*sim.ShipEntity)
+					if input.Flags&protocol.InputFlagToggleDock != 0 {
 					docked, _ := sim.ToggleDock(m.simManager.World(), ship)
 					if docked {
 						bankCap := uint32(10000)
@@ -227,6 +252,7 @@ func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
 				}
 			}
 		}
+	}
 	case protocol.CmdChat:
 		// Echo/relay in future milestone
 	case protocol.CmdPortAction:

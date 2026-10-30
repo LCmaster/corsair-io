@@ -74,7 +74,9 @@ export class SloopMesh {
 	public readonly billboard: ShipBillboard;
 	private readonly hull: THREE.Group;
 	private readonly sailMaterial: THREE.MeshStandardMaterial;
+	private readonly shieldMesh: THREE.Mesh;
 	private isDocked = false;
+	private isInvulnerable = false;
 	private currentShipOpacity = 1.0;
 	private chaseSailOpacity = 1.0;
 	private readonly shipMaterials: (THREE.Material & { opacity: number; transparent: boolean })[] = [];
@@ -87,6 +89,21 @@ export class SloopMesh {
 
 		this.group.add(this.bowSpray.group);
 		this.group.add(this.billboard.sprite);
+
+		// Shimmering Golden Invulnerability Shield
+		const shieldGeo = new THREE.SphereGeometry(6.5, 24, 16);
+		shieldGeo.scale(0.8, 0.7, 1.8);
+		const shieldMat = new THREE.MeshBasicMaterial({
+			color: 0xffd700,
+			transparent: true,
+			opacity: 0.35,
+			wireframe: true,
+			depthWrite: false
+		});
+		this.shieldMesh = new THREE.Mesh(shieldGeo, shieldMat);
+		this.shieldMesh.position.set(0, 3.5, -1.0);
+		this.shieldMesh.visible = false;
+		this.group.add(this.shieldMesh);
 
 		// Common Materials with Dynamic Transparency for Safe Harbor Protection
 		const oakWoodMat = new THREE.MeshStandardMaterial({
@@ -316,6 +333,15 @@ export class SloopMesh {
 		return this.isDocked;
 	}
 
+	setInvulnerable(invulnerable: boolean): void {
+		this.isInvulnerable = invulnerable;
+		this.shieldMesh.visible = invulnerable;
+	}
+
+	isShipInvulnerable(): boolean {
+		return this.isInvulnerable;
+	}
+
 	getShipOpacity(): number {
 		return this.currentShipOpacity;
 	}
@@ -377,6 +403,13 @@ export class SloopMesh {
 		// Update dynamic foaming wake ribbon and bow spray
 		this.wake.update(worldX, worldZ, heading, speed, waveTime);
 		this.bowSpray.update(speed, waveTime);
+
+		// Animate shimmering golden shield when invulnerable
+		if (this.isInvulnerable) {
+			const pulse = 0.25 + 0.15 * Math.sin(waveTime * 8.0);
+			(this.shieldMesh.material as THREE.MeshBasicMaterial).opacity = pulse;
+			this.shieldMesh.rotation.y = waveTime * 1.5;
+		}
 	}
 
 	setSailOpacity(opacity: number): void {

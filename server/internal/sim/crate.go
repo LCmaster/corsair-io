@@ -270,6 +270,50 @@ func SpawnCrate(world *World, x, z float32, gold uint32, wood uint16) *CrateEnti
 	return crate
 }
 
+// SpawnShipwreckCrates scatters shipwreck loot across multiple crates in a 15m radius,
+// ensuring each crate contains at most 100 gold.
+func SpawnShipwreckCrates(world *World, x, z float32, totalGold uint32, totalWood uint16) []*CrateEntity {
+	if totalGold < 50 {
+		totalGold = 50
+	}
+
+	numCrates := int((totalGold + 99) / 100) // ceil(totalGold / 100)
+	if numCrates < 1 {
+		numCrates = 1
+	} else if numCrates > 15 {
+		numCrates = 15 // clamp to reasonable cluster size
+	}
+
+	goldPerCrate := totalGold / uint32(numCrates)
+	goldRemainder := totalGold % uint32(numCrates)
+
+	woodPerCrate := totalWood / uint16(numCrates)
+	woodRemainder := totalWood % uint16(numCrates)
+
+	crates := make([]*CrateEntity, 0, numCrates)
+
+	for i := 0; i < numCrates; i++ {
+		cGold := goldPerCrate
+		if uint32(i) < goldRemainder {
+			cGold++
+		}
+		cWood := woodPerCrate
+		if uint16(i) < woodRemainder {
+			cWood++
+		}
+
+		// Scatter within [3.0, 15.0] meters radius
+		angle := float64(i)*(2.0*math.Pi/float64(numCrates)) + (rand.Float64()*0.4 - 0.2)
+		dist := 3.0 + rand.Float64()*12.0
+		cx := x + float32(math.Cos(angle)*dist)
+		cz := z + float32(math.Sin(angle)*dist)
+
+		crates = append(crates, SpawnCrate(world, cx, cz, cGold, cWood))
+	}
+
+	return crates
+}
+
 // SpawnGoldenCrate places a golden treasure crate directly into the world.
 func SpawnGoldenCrate(world *World, x, z float32, gold uint32) *CrateEntity {
 	crate := NewGoldenCrateEntity(world.AllocID(), x, z, gold)

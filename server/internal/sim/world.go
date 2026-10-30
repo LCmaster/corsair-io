@@ -211,6 +211,7 @@ type ShipEntity struct {
 	dockedIslandId       uint8
 	combatLockoutSec     float32
 	collisionEscapeTimer float32
+	invulnerableSec      float32
 }
 
 // ShipVariant defines specifications for ship hull variants.
@@ -447,6 +448,9 @@ func (s *ShipEntity) SetCollisionEscapeTimer(sec float32) {
 	}
 	s.collisionEscapeTimer = sec
 }
+func (s *ShipEntity) InvulnerableSec() float32        { return s.invulnerableSec }
+func (s *ShipEntity) SetInvulnerableSec(sec float32)  { s.invulnerableSec = sec }
+func (s *ShipEntity) IsInvulnerable() bool            { return s.invulnerableSec > 0 }
 
 // ProjectileEntity represents an in-flight cannonball.
 type ProjectileEntity struct {

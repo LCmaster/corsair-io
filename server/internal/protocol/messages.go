@@ -12,13 +12,15 @@ const (
 	InputFlagReelHook     uint8 = 1 << 3
 	InputFlagToggleDock   uint8 = 1 << 4
 	InputFlagToggleRepair uint8 = 1 << 5
-	inputFlagMaxMask      uint8 = 0x3F
+	InputFlagRespawn      uint8 = 1 << 6
+	inputFlagMaxMask      uint8 = 0x7F
 )
 
 // Ship state flag constants for MsgWorldSnapshot
 const (
-	ShipFlagDocked   uint8 = 1 << 0 // 0x01: Moored in safe harbor, immune to cannon damage
-	ShipFlagInCombat uint8 = 1 << 1 // 0x02: In combat lockout (within 10s of combat action)
+	ShipFlagDocked       uint8 = 1 << 0 // 0x01: Moored in safe harbor, immune to cannon damage
+	ShipFlagInCombat     uint8 = 1 << 1 // 0x02: In combat lockout (within 10s of combat action)
+	ShipFlagInvulnerable uint8 = 1 << 2 // 0x04: 5s spawn invulnerability
 )
 
 // Port action type constants for CmdPortAction

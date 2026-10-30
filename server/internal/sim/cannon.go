@@ -119,6 +119,12 @@ func StepShipCooldowns(ship *ShipEntity, dt float32) {
 			ship.collisionEscapeTimer = 0
 		}
 	}
+	if ship.invulnerableSec > 0 {
+		ship.invulnerableSec -= dt
+		if ship.invulnerableSec < 0 {
+			ship.invulnerableSec = 0
+		}
+	}
 }
 
 // StepProjectiles advances active cannonballs along their trajectories and despawns them upon landing.
@@ -157,8 +163,8 @@ func StepProjectiles(world *World, dt float32) {
 			tsdz := targetShip.Z() - p.Z()
 			hitRadius := targetShip.Radius()
 			if tsdx*tsdx+tsdz*tsdz <= hitRadius*hitRadius {
-				// Safe Harbor Protection: Moored ships in safe harbor cannot take damage
-				if targetShip.IsDocked() {
+				// Safe Harbor & Spawn Protection: Moored ships or invulnerable ships cannot take damage
+				if targetShip.IsDocked() || targetShip.IsInvulnerable() {
 					world.RemoveEntity(p.ID())
 					hit = true
 					break
@@ -198,7 +204,7 @@ func StepProjectiles(world *World, dt float32) {
 					if bounty < 50 {
 						bounty = 50
 					}
-					SpawnCrate(world, targetShip.X(), targetShip.Z(), bounty, targetShip.Wood())
+					SpawnShipwreckCrates(world, targetShip.X(), targetShip.Z(), bounty, targetShip.Wood())
 					targetShip.ClearCargo()
 					targetShip.SubGold(targetShip.Gold())
 					targetShip.SubWood(targetShip.Wood())

@@ -22,7 +22,8 @@ export type Opcode = (typeof Opcode)[keyof typeof Opcode];
 
 export const ShipFlag = {
 	Docked: 1 << 0, // 0x01: Moored in safe harbor, immune to cannon damage
-	InCombat: 1 << 1 // 0x02: In combat lockout (within 10s of combat action)
+	InCombat: 1 << 1, // 0x02: In combat lockout (within 10s of combat action)
+	Invulnerable: 1 << 2 // 0x04: 5s spawn invulnerability
 } as const;
 
 export type ShipFlag = (typeof ShipFlag)[keyof typeof ShipFlag];

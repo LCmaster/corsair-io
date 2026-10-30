@@ -4,7 +4,8 @@ export const InputFlag = {
 	ThrowHook: 0x04,
 	ReelHook: 0x08,
 	ToggleDock: 0x10,
-	ToggleRepair: 0x20
+	ToggleRepair: 0x20,
+	Respawn: 0x40
 } as const;
 
 export type InputFlagKey = keyof typeof InputFlag;
@@ -198,6 +199,11 @@ export class InputController {
 		}
 	}
 
+	requestRespawn(): void {
+		this.reset();
+		this.flags |= InputFlag.Respawn;
+	}
+
 	sampleCommand(aim: AimState): SampledCommand {
 		this.seq++;
 
@@ -220,12 +226,13 @@ export class InputController {
 			flags: this.flags
 		};
 
-		// One-shot flags (fire, hook throw, toggle dock) are cleared after sampling
+		// One-shot flags (fire, hook throw, toggle dock, respawn) are cleared after sampling
 		this.flags &= ~(
 			InputFlag.FirePort |
 			InputFlag.FireStbd |
 			InputFlag.ThrowHook |
-			InputFlag.ToggleDock
+			InputFlag.ToggleDock |
+			InputFlag.Respawn
 		);
 
 		return cmd;
