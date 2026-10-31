@@ -107,44 +107,69 @@ flowchart TD
   - Deterministically shuffle archetypes $1\text{-to-}1$ to the 8 selected island names per seed.
   - Allocate exactly 10 distinct commodities per island (3–4 Signature Exports + 6–7 Imports/Supporting).
   - Guarantee rarity quotas: Common (4–5 ports), Regional (3 ports), Rare (2 ports).
-- [ ] **2.3 Pricing Engine with Strict Floor:**
+- [x] **2.3 Pricing Engine with Strict Floor:**
   - Apply $+5\% - 15\%$ for exports, $+25\% - 40\%$ for supporting, $+50\% - 85\%$ for imports.
   - Set non-catalog dumping price strictly to $1.0\times basePrice$.
-- [ ] **2.4 Tests & Validation:**
+- [x] **2.4 Tests & Validation:**
   - File: `server/internal/config/economy_test.go`
   - Validate: 80 total slots, all 25 commodities traded, every commodity has a profitable destination, all catalog prices $> basePrice$.
 
 ### Phase 3: Internal Navigation Graph & Trade Horizon Validation
-- [ ] **3.1 Graph Construction:**
+- [x] **3.1 Graph Construction:**
   - File: `server/internal/config/navgraph.go`
   - Build Relative Neighborhood Graph (RNG) / Delaunay graph between island centers.
   - Compute edge weights as estimated travel times based on $35\,\text{knot}$ cruising speed.
-- [ ] **3.2 Distance Premium Integration:**
+- [x] **3.2 Distance Premium Integration:**
   - Modulate import price premiums with up to $+15\%$ distance markup from nearest producer.
-- [ ] **3.3 Trade Horizon Validator:**
-  - File: `server/internal/config/trade_validator.go`
+- [x] **3.3 Trade Horizon Validator:**
+  - File: `server/internal/config/trade_validator.go` / `server/internal/config/economy.go`
   - Verify that each generated world contains an active mix of Short-haul, Regional, and Long-haul routes.
   - Verify no single island monopolizes trade.
 
 ### Phase 4: Port Dumping & UI Integration
-- [ ] **4.1 Server Authoritative Dumping Handler:**
-  - Files: `server/internal/sim/market.go` & `server/internal/httpapi/port.go`
+- [x] **4.1 Server Authoritative Dumping Handler:**
+  - Files: `server/internal/sim/port.go`
   - Permit selling non-catalog commodities at exactly $1.0\times basePrice$. Disallow purchases of non-catalog goods.
-- [ ] **4.2 Client Port Dock Interface Update:**
-  - File: `client/src/lib/components/PortDockModal.svelte`
+- [x] **4.2 Client Port Dock Interface Update:**
+  - Files: `client/src/lib/components/game/port/MarketTab.svelte` & `port_constants.ts`
   - Display the 10 catalog goods cleanly with single price and Buy/Sell controls.
   - If ship cargo contains unlisted commodities, display a "Dump for $X" button with base-price payout.
-- [ ] **4.3 Integration Tests:**
-  - File: `server/internal/sim/market_test.go` and client Vitest tests.
+- [x] **4.3 Integration Tests:**
+  - File: `server/internal/sim/port_test.go` and client Vitest tests.
 
 ### Phase 5: Sloop Variants & Equipment Upgrades (Phase 1)
-- [ ] **5.1 Variant Model & Stats:**
-  - Files: `server/internal/sim/ship.go` & `client/src/lib/game/constants.ts`
-  - Implement Standard (100 HP, 35 kt, 6 cargo), Reinforced (130 HP, 30 kt, 8 cargo), and Raider (90 HP, 40 kt, 4 cargo).
-- [ ] **5.2 Upgrade Trees (Hull, Sails, Cannons):**
-  - Implement Hull (durability vs weight/speed), Sails (speed/accel vs handling), and Cannons (Long-range, Standard, Heavy configuration separated from Basic/Improved/Advanced/Masterwork quality).
+- [x] **5.1 Variant Model & Stats:**
+  - Files: `server/internal/sim/world.go`, `kinematics.go` & `client/src/lib/game/constants.ts`
+  - Implement Standard (100 HP, 35 kt, 6 cargo), Reinforced (130 HP, 30 kt, 8 cargo), and Raider (85 HP, 40 kt, 4 cargo).
+- [x] **5.2 Dynamic Kinematics & Upgrade Scaling:**
+  - `ShipEntity.MaxSpeed()` dynamically integrates base variant max speed and sail rigging upgrades (+1.5 kt, +3.5 kt, +6.0 kt).
+  - Wired into `StepShipKinematics` and verified with unit tests.
 - [ ] **5.3 Visual Representation:**
   - In `SloopMesh.ts`, reflect variant hulls/trim on the GLTF ship model.
 - [ ] **5.4 Full Suite Verification:**
   - End-to-end tests for combat, kinematics, trading, and progression.
+
+---
+
+### Phase 6: Organic Procedural Island Generation & Shape-Aware Territory
+*Full technical architecture specification: [`docs/organic_island_generation_spec.md`](file:///d:/Workspace/corsair-io/docs/organic_island_generation_spec.md)*
+
+- [ ] **6.1 Parametric Spine Profiles & Heightmap Generator (Server):**
+  - Implement 5 structural spine archetypes (Crescent, Elongated, Twin-Peak, Deep Bay, Multi-Peninsula) in `server/internal/config/spine.go`.
+  - Domain-warped Simplex noise elevation grid synthesis ($128 \times 128$) in `server/internal/config/heightmap.go`.
+- [ ] **6.2 Contour Extraction & Territory Polygon Buffering (Server):**
+  - Extract $h=0$ coastline contour and compute outward-buffered ($+150\text{--}250\,\text{m}$) territory polygon in `server/internal/config/contour.go`.
+  - Non-breaking extension to `Island` struct with `Coastline` and `Boundary` polygon coordinate arrays.
+- [ ] **6.3 HTTP Heightmap Endpoints & Session Integration:**
+  - Expose `/api/islands/:id/heightmap` and `/api/islands/:id/geometry` in `server/internal/httpapi/server.go`.
+  - Enforce polygon-to-polygon navigable water clearance ($\ge 500\text{--}600\,\text{m}$) in `server/internal/config/poisson.go`.
+- [ ] **6.4 Server Point-in-Polygon Docking & Hull Sliding Collision:**
+  - Ray-casting point-in-polygon docking validation in `server/internal/sim/dock.go`.
+  - 2D coastline edge collision sliding with $12\,\text{m}$ ship radius in `server/internal/sim/collision.go`.
+- [ ] **6.5 Client 3D Heightmap Mesh & Vector Territory Ribbon:**
+  - `PlaneGeometry` vertex displacement with multi-tier shading in `client/src/lib/game/scene/IslandMesh.ts`.
+  - 3D territory floating ribbon spline replacing `RingGeometry`.
+  - SVG `<polygon>` rendering on `WorldChart.svelte`, `Minimap`, and `MapCanvas.svelte`.
+- [ ] **6.6 Full Suite Verification & Regression Testing:**
+  - Unit tests for determinism, closed polygon validity, collision avoidance, and docking boundaries.
 
