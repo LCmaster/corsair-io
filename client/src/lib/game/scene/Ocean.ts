@@ -377,7 +377,7 @@ export class Ocean {
 			arr[i].set(scenePos.x, scenePos.z, item.isSandbar ? 1.0 : 0.0, item.radius);
 
 			const rowOffset = i * 32 * 4;
-			if (!item.isSandbar && item.coastline && item.coastline.length > 0) {
+			if (item.coastline && item.coastline.length > 0) {
 				const polyLen = item.coastline.length;
 				for (let j = 0; j < 32; j++) {
 					const polyIdx = Math.floor((j / 32) * polyLen);

@@ -215,7 +215,10 @@
 					selfShipId = msg.shipId;
 					entityStore.setWorldSize(msg.worldSize);
 					entityStore.setTerrain({ islands: msg.islands, sandbars: msg.sandbars });
-					void entityStore.loadIslandGeometries(() => {
+					void Promise.all([
+						entityStore.loadIslandGeometries(),
+						entityStore.loadSandbarGeometries()
+					]).then(() => {
 						if (sceneManager) {
 							sceneManager.initTerrain();
 						}

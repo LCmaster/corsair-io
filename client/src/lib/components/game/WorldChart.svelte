@@ -122,32 +122,38 @@
 						stroke-dasharray="6 3"
 					/>
 
-					<!-- Sandbars (Shallow Water Hazards) -->
+					<!-- Sandbars (Organic Submerged Tidal Shoals - Anonymous Navigational Hazard) -->
 					{#each sandbars as sb (sb.id)}
 						{@const pos = worldToChart(sb.x, sb.z, worldSize, chartSize)}
 						{@const r = scaleLength(sb.radius)}
 						<g>
-							<circle
-								cx={pos.x}
-								cy={pos.y}
-								{r}
-								fill="#e8cf8a"
-								fill-opacity="0.65"
-								stroke="#b8923f"
-								stroke-width="1"
-								stroke-dasharray="3 2"
-							/>
-							<text
-								x={pos.x}
-								y={pos.y + r + 9}
-								text-anchor="middle"
-								font-family="'IM Fell English', Georgia, serif"
-								font-style="italic"
-								font-size="8"
-								fill="#8c6d23"
-							>
-								Shallows #{sb.id}
-							</text>
+							{#if sb.polygon && sb.polygon.length >= 3}
+								{@const polyPoints = sb.polygon
+									.map(([lx, lz]) => {
+										const pt = worldToChart(sb.x + lx, sb.z + lz, worldSize, chartSize);
+										return `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`;
+									})
+									.join(' ')}
+								<polygon
+									points={polyPoints}
+									fill="#80cbc4"
+									fill-opacity="0.28"
+									stroke="#4db6ac"
+									stroke-width="1.2"
+									stroke-dasharray="4,3"
+								/>
+							{:else}
+								<circle
+									cx={pos.x}
+									cy={pos.y}
+									{r}
+									fill="#80cbc4"
+									fill-opacity="0.28"
+									stroke="#4db6ac"
+									stroke-width="1.2"
+									stroke-dasharray="4,3"
+								/>
+							{/if}
 						</g>
 					{/each}
 

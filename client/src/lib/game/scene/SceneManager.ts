@@ -210,6 +210,19 @@ export class SceneManager {
 			const mesh = new SandbarMesh(sandbar);
 			this.scene.add(mesh.group);
 			this.sandbarMeshes.set(sandbar.id, mesh);
+
+			// Asynchronously stream authoritative organic polygon if not already cached
+			if (!sandbar.polygon && typeof window !== 'undefined' && typeof fetch !== 'undefined') {
+				fetch(`/api/sandbars/${sandbar.id}/geometry`)
+					.then((res) => (res.ok ? res.json() : null))
+					.then((geo) => {
+						if (geo?.polygon) {
+							sandbar.polygon = geo.polygon;
+							mesh.applyPolygon(geo.polygon);
+						}
+					})
+					.catch(() => {});
+			}
 		}
 
 		// Pass terrain to ocean shader for tropical shallows and caustics
@@ -224,7 +237,13 @@ export class SceneManager {
 			});
 		}
 		for (const sandbar of this.entityStore.getSandbars().values()) {
-			terrainList.push({ x: sandbar.x, z: sandbar.z, radius: sandbar.radius, isSandbar: true });
+			terrainList.push({
+				x: sandbar.x,
+				z: sandbar.z,
+				radius: sandbar.radius,
+				isSandbar: true,
+				coastline: sandbar.polygon
+			});
 		}
 		this.ocean.setTerrain(terrainList);
 		this.seabed.setTerrain(terrainList);

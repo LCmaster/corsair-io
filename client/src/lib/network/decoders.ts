@@ -17,6 +17,7 @@ export interface SandbarData {
 	x: number;
 	z: number;
 	radius: number;
+	polygon?: [number, number][];
 }
 
 export interface MsgWelcome {

@@ -209,6 +209,30 @@ export class EntityStore {
 		}
 	}
 
+	async loadSandbarGeometries(onLoaded?: () => void): Promise<void> {
+		if (typeof window === 'undefined' || typeof fetch === 'undefined') return;
+		let updated = false;
+		for (const sandbar of this.sandbars) {
+			if (!sandbar.polygon || sandbar.polygon.length === 0) {
+				try {
+					const res = await fetch(`/api/sandbars/${sandbar.id}/geometry`);
+					if (res.ok) {
+						const geo = await res.json();
+						if (geo.polygon) {
+							sandbar.polygon = geo.polygon;
+							updated = true;
+						}
+					}
+				} catch {
+					// Fallback gracefully
+				}
+			}
+		}
+		if (updated && onLoaded) {
+			onLoaded();
+		}
+	}
+
 	getIslands(): IslandData[] {
 		return this.islands;
 	}

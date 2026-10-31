@@ -172,18 +172,35 @@
 			<line x1={half} y1="6" x2={half} y2={size - 6} stroke="#bfa072" stroke-width="0.8" />
 			<line x1="6" y1={half} x2={size - 6} y2={half} stroke="#bfa072" stroke-width="0.8" />
 
-			<!-- Sandbars (shallow water) -->
+			<!-- Sandbars (Organic Submerged Tidal Shoals) -->
 			{#each visibleSandbars as v (v.sb.id)}
-				<circle
-					cx={v.p.rx}
-					cy={v.p.rz}
-					r={v.r}
-					fill="#e8cf8a"
-					fill-opacity="0.65"
-					stroke="#b8923f"
-					stroke-width="0.8"
-					stroke-dasharray="2 2"
-				/>
+				{#if v.sb.polygon && v.sb.polygon.length >= 3}
+					{@const polyPoints = v.sb.polygon
+						.map(([lx, lz]) => {
+							const pt = worldToRadar(v.sb.x + lx, v.sb.z + lz, selfPos, range, size);
+							return `${pt.rx.toFixed(1)},${pt.rz.toFixed(1)}`;
+						})
+						.join(' ')}
+					<polygon
+						points={polyPoints}
+						fill="#80cbc4"
+						fill-opacity="0.3"
+						stroke="#4db6ac"
+						stroke-width="0.8"
+						stroke-dasharray="2 2"
+					/>
+				{:else}
+					<circle
+						cx={v.p.rx}
+						cy={v.p.rz}
+						r={v.r}
+						fill="#80cbc4"
+						fill-opacity="0.3"
+						stroke="#4db6ac"
+						stroke-width="0.8"
+						stroke-dasharray="2 2"
+					/>
+				{/if}
 			{/each}
 
 			<!-- Islands -->

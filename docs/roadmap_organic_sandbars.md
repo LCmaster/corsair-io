@@ -31,59 +31,59 @@ graph TD
 ## 3. Fine-Grained Implementation Roadmap
 
 ### Phase 1: Server Parametric Tidal Bar Generator & Geometry API
-- [ ] **Task 1.1 — Parametric Tidal Bar Generator (`server/internal/config/sandbar_spine.go`)**:
+- [x] **Task 1.1 — Parametric Tidal Bar Generator (`server/internal/config/sandbar_spine.go`)**:
   - Implement `GenerateSandbarSpine(isleA, isleB config.Island, seed int64) SandbarSpineProfile`.
   - Calculate major axis orientation $\theta$ pointing along the strait between the two host islands.
   - Set aspect ratio $L/W \in [2.5, 4.0]$ and length $L \in [140\text{m}, 260\text{m}]$.
   - Apply 3-octave harmonic sinusoidal meandering to the spine:
     $$\Delta x_{\text{spine}}(u) = A_1 \sin(2\pi u) + A_2 \cos(4\pi u)$$
   - Generate a 32-point closed organic perimeter polygon.
-- [ ] **Task 1.2 — Server Config & Poisson/Tectonic Integration**:
+- [x] **Task 1.2 — Server Config & Poisson/Tectonic Integration**:
   - Update `config.Sandbar` struct with `Polygon [][2]float32`.
   - Update `poisson.go` and `tectonic.go` to attach organic polygons to generated sandbars.
-- [ ] **Task 1.3 — Sandbar Geometry HTTP Endpoint (`server/internal/httpapi/sandbars.go`)**:
+- [x] **Task 1.3 — Sandbar Geometry HTTP Endpoint (`server/internal/httpapi/sandbars.go`)**:
   - Expose `GET /api/sandbars/{id}/geometry` returning `{ id, x, z, radius, polygon }`.
   - Register route in `server/internal/httpapi/server.go`.
-- [ ] **Task 1.4 — Oriented Collision Check (`server/internal/sim/collision.go`)**:
+- [x] **Task 1.4 — Oriented Collision Check (`server/internal/sim/collision.go`)**:
   - Update `CalculateSandbarModifier`: check oriented bounding box or point-in-polygon of the tidal bar instead of raw circle.
-- [ ] **Task 1.5 — Server Tests**:
+- [x] **Task 1.5 — Server Tests**:
   - Add unit tests in `sandbar_spine_test.go` and `sandbars_api_test.go`.
 
 ---
 
 ### Phase 2: Client Entity Store & Carta Marina / Minimap
-- [ ] **Task 2.1 — Entity Store Streaming (`client/src/lib/game/entity_store.ts`)**:
+- [x] **Task 2.1 — Entity Store Streaming (`client/src/lib/game/entity_store.ts`)**:
   - Add `polygon?: [number, number][]` to `SandbarData`.
   - Extend `loadSandbarGeometries()` to fetch `/api/sandbars/{id}/geometry`.
-- [ ] **Task 2.2 — Carta Marina Organic SVG (`WorldChart.svelte`)**:
+- [x] **Task 2.2 — Carta Marina Organic SVG (`WorldChart.svelte`)**:
   - Replace `<circle>` with `<polygon points="...">`.
-  - Style with soft turquoise wash (`fill="#80cbc4" fill-opacity="0.25"`), nautical dashed stroke (`stroke="#4db6ac" stroke-dasharray="4,3"`).
+  - Style with soft turquoise wash (`fill="#80cbc4" fill-opacity="0.28"`), nautical dashed stroke (`stroke="#4db6ac" stroke-dasharray="4,3"`).
   - Remove all text labels (anonymous hazard).
-- [ ] **Task 2.3 — Minimap Organic SVG (`Minimap.svelte`)**:
+- [x] **Task 2.3 — Minimap Organic SVG (`Minimap.svelte`)**:
   - Render transformed organic polygon on minimap radar without labels.
 
 ---
 
 ### Phase 3: Velvety Smooth 3D Sandbar Mesh
-- [ ] **Task 3.1 — Radial / Spine Organic Geometry (`SandbarMesh.ts`)**:
+- [x] **Task 3.1 — Radial / Spine Organic Geometry (`SandbarMesh.ts`)**:
   - Replace low-poly circular grid with high-density polar/spine grid ($24\text{ rings} \times 64\text{ sectors}$).
   - Sample the server-authoritative polygon to shape the perimeter.
   - Crest depth at center $y = -0.55\text{m}$, smoothly tapering parabolically down to $-2.5\text{m}$ at perimeter.
-- [ ] **Task 3.2 — Velvety Smooth Shading & Gradient Material**:
+- [x] **Task 3.2 — Velvety Smooth Shading & Gradient Material**:
   - Set `flatShading: false`, `roughness: 0.82`, `metalness: 0.05`.
   - Apply shared vertex normals (`computeVertexNormals()`).
   - Vertex colors: sunlit golden crest `#f5dfa2` ($y > -0.8\text{m}$) $\to$ clear Caribbean turquoise `#80cbc4` ($y \in [-0.8, -1.8\text{m}]$) $\to$ deep seabed sand `#4a7c79` ($y \le -2.0\text{m}$).
-- [ ] **Task 3.3 — Dynamic Heightmap / Polygon Update**:
+- [x] **Task 3.3 — Dynamic Heightmap / Polygon Update**:
   - Add `applyPolygon(polygon: [number, number][])` to `SandbarMesh`.
   - Update `SceneManager.ts` to stream sandbar geometry on load.
 
 ---
 
 ### Phase 4: Automated Verification & Integration
-- [ ] **Task 4.1 — Client Unit Tests (`terrain.test.ts`)**:
+- [x] **Task 4.1 — Client Unit Tests (`terrain.test.ts`)**:
   - Verify smooth front normals (+Y > 0), vertex color gradients, and polygon application.
-- [ ] **Task 4.2 — Full Test Run**:
+- [x] **Task 4.2 — Full Test Run**:
   - Run full server Go suite (`go test ./...`) and client suite (`npm --prefix client test`).
-- [ ] **Task 4.3 — Git Commit & Documentation**:
+- [x] **Task 4.3 — Git Commit & Documentation**:
   - Commit all changes cleanly on `main`.
 

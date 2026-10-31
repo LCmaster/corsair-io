@@ -153,7 +153,7 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 
 		let shoalMesh: THREE.Mesh | undefined;
 		sandbar.group.traverse((child) => {
-			if (child instanceof THREE.Mesh && !child.geometry.attributes.color && child.geometry.index) {
+			if (child instanceof THREE.Mesh && child.geometry.index) {
 				shoalMesh = child;
 			}
 		});
@@ -282,5 +282,52 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 		const vertexCount = island.terrainMesh.geometry.attributes.position.count;
 		expect(vertexCount).toBeGreaterThan(0);
 		island.dispose();
+	});
+
+	it('creates velvety smooth 3D sandbar with upward front normals and vertex color gradient', () => {
+		const sandbar = new SandbarMesh({
+			id: 7,
+			x: 1000,
+			z: 1000,
+			radius: 150
+		});
+
+		const shoalMesh = sandbar.group.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+		expect(shoalMesh).toBeDefined();
+		expect(shoalMesh.material.flatShading).toBe(false);
+		expect(shoalMesh.material.vertexColors).toBe(true);
+		expect(shoalMesh.material.roughness).toBe(0.82);
+
+		const posAttr = shoalMesh.geometry.attributes.position;
+		const normAttr = shoalMesh.geometry.attributes.normal;
+		const colAttr = shoalMesh.geometry.attributes.color;
+
+		expect(posAttr).toBeDefined();
+		expect(normAttr).toBeDefined();
+		expect(colAttr).toBeDefined();
+		expect(posAttr.count).toBe((24 + 1) * (64 + 1));
+
+		// Check center vertex elevation is submerged at -0.55m
+		expect(posAttr.getY(0)).toBeCloseTo(-0.55, 2);
+
+		// Check that the vast majority of front normals face upward (+Y > 0.5)
+		let upwardNormals = 0;
+		for (let i = 0; i < normAttr.count; i++) {
+			if (normAttr.getY(i) > 0.5) upwardNormals++;
+		}
+		expect(upwardNormals / normAttr.count).toBeGreaterThan(0.95);
+
+		// Rebuild using authoritative server polygon
+		const mockPoly: [number, number][] = [];
+		for (let k = 0; k < 32; k++) {
+			const phi = (k / 32) * Math.PI * 2;
+			mockPoly.push([Math.cos(phi) * 180, Math.sin(phi) * 70]);
+		}
+		sandbar.applyPolygon(mockPoly);
+
+		expect(sandbar.config.polygon).toBe(mockPoly);
+		const updatedMesh = sandbar.group.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+		expect(updatedMesh.geometry.attributes.position.count).toBe((24 + 1) * (64 + 1));
+		sandbar.dispose();
 	});
 });
