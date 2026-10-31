@@ -25,6 +25,8 @@ type Island struct {
 	DockRadius float32          `json:"dockRadius"`
 	Catalog    []uint8          `json:"catalog"`
 	Prices     map[uint8]uint16 `json:"prices"`
+	Coastline  [][2]float32     `json:"coastline,omitempty"`
+	Boundary   [][2]float32     `json:"boundary,omitempty"`
 }
 
 // Sandbar defines a shallow-water navigational hazard.
@@ -307,6 +309,8 @@ func (i *Island) UnmarshalJSON(data []byte) error {
 		DockRadius float32           `json:"dockRadius"`
 		Catalog    []uint8           `json:"catalog"`
 		Prices     map[string]uint16 `json:"prices"`
+		Coastline  [][2]float32      `json:"coastline,omitempty"`
+		Boundary   [][2]float32      `json:"boundary,omitempty"`
 	}
 
 	var raw rawIsland
@@ -323,6 +327,8 @@ func (i *Island) UnmarshalJSON(data []byte) error {
 	i.Radius = raw.Radius
 	i.DockRadius = raw.DockRadius
 	i.Catalog = raw.Catalog
+	i.Coastline = raw.Coastline
+	i.Boundary = raw.Boundary
 	i.Prices = make(map[uint8]uint16)
 
 	for k, v := range raw.Prices {

@@ -56,6 +56,23 @@ func GenerateWithOptions(seed int64, targetIslandCount int) *Session {
 	navGraph := BuildNavGraph(islands)
 	islands = AssignArchetypesAndCatalogs(rng, islands, navGraph)
 
+	// Synthesize organic heightmap, coastline, and territory boundary polygons for each island
+	for i := range islands {
+		isle := &islands[i]
+		profile := GenerateSpineProfile(isle.Id, isle.Radius, rng)
+		extent := isle.Radius * 1.55
+		noiseSeed := uint32(seed + int64(isle.Id)*73856093)
+		sampler := func(lx, lz float32) float32 {
+			return SampleContinuousElevation(profile, noiseSeed, lx, lz)
+		}
+		isle.Coastline = ExtractCoastlinePolygonFromSampler(sampler, extent, 32)
+		bufferDist := isle.DockRadius - isle.Radius
+		if bufferDist < 150.0 {
+			bufferDist = 180.0
+		}
+		isle.Boundary = GenerateTerritoryBoundary(isle.Coastline, bufferDist)
+	}
+
 	session := &Session{
 		WorldSize:           worldSize,
 		BankCap:             10000,

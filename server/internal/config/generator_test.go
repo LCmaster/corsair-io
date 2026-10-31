@@ -21,6 +21,10 @@ func TestProceduralGenerator(t *testing.T) {
 			s1.Islands[i].Z != s2.Islands[i].Z {
 			t.Fatalf("island %d differed for identical seed", i)
 		}
+		if len(s1.Islands[i].Coastline) != 32 || len(s1.Islands[i].Boundary) != 32 {
+			t.Fatalf("expected 32 vertices in island %d polygons, got %d and %d",
+				i, len(s1.Islands[i].Coastline), len(s1.Islands[i].Boundary))
+		}
 	}
 
 	// Different seeds produce different configs
