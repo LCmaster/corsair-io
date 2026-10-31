@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { sampleWaveHeight } from './Ocean';
 import { worldToScene, headingToSceneYaw, sceneToWorld } from './coords';
 import { DefaultWakeConfig, type WakeConfig } from './wake_config';
-import { WakeHistory } from './WakeHistory';
+import { WakeHistory, type WakeSample } from './WakeHistory';
 
 const MAX_SAMPLES = 75;
 
@@ -42,15 +42,15 @@ export class WakeRibbon {
 			configurable: true
 		});
 
-		const maxVertices = MAX_SAMPLES * 2;
+		const maxVertices = (MAX_SAMPLES + 1) * 2;
 		this.leftPositions = new Float32Array(maxVertices * 3);
 		this.leftUvs = new Float32Array(maxVertices * 2);
 		this.rightPositions = new Float32Array(maxVertices * 3);
 		this.rightUvs = new Float32Array(maxVertices * 2);
 
-		const indexCount = (MAX_SAMPLES - 1) * 6;
+		const indexCount = MAX_SAMPLES * 6;
 		const indices = new Uint16Array(indexCount);
-		for (let i = 0; i < MAX_SAMPLES - 1; i++) {
+		for (let i = 0; i < MAX_SAMPLES; i++) {
 			const i2 = i * 2;
 			const idx = i * 6;
 			indices[idx] = i2;
@@ -87,15 +87,15 @@ export class WakeRibbon {
 		this.rightGeometry.setIndex(new THREE.BufferAttribute(indices.slice(), 1));
 		this.rightGeometry.setDrawRange(0, 0);
 
-		// 3. Shared Cartoon Foam Shader with Procedural Noise Dissolution
+		// 3. Shared Stylized Cartoon Foam Shader with Antialiased Procedural Dissolution
 		this.material = new THREE.ShaderMaterial({
 			transparent: true,
 			depthWrite: false,
 			side: THREE.DoubleSide,
 			uniforms: {
 				uTime: { value: 0 },
-				uColor: { value: new THREE.Color(0xf6fcff) }, // Crisp off-white froth
-				uSeafoamColor: { value: new THREE.Color(0xcbf1f5) }, // Light turquoise seafoam
+				uColor: { value: new THREE.Color(0xf8fcff) }, // Bright billowy cartoon froth
+				uSeafoamColor: { value: new THREE.Color(0xbfeff5) }, // Tropical seafoam turquoise accent
 				uFoamOpacity: { value: this.config.foamOpacity },
 				uDissolvePower: { value: this.config.dissolvePower }
 			},
@@ -120,7 +120,7 @@ export class WakeRibbon {
 				varying vec2 vUv;
 				varying vec3 vWorldPos;
 
-				// Fast procedural 2D value noise for cartoon bubbles
+				// Fast procedural 2D value noise for soft cartoon bubbles
 				float hash(vec2 p) {
 					return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
 				}
@@ -137,30 +137,32 @@ export class WakeRibbon {
 				}
 
 				void main() {
-					// vUv.y: 0.0 at ship stern (fresh foam), 1.0 at tail (aged wake)
-					// 1. Organic procedural dissolution: older foam develops irregular holes before vanishing
-					float dissolveThreshold = pow(vUv.y, uDissolvePower) * 0.92;
-					vec2 foamUv = vec2(vUv.x * 6.0, vUv.y * 22.0 - uTime * 0.55);
-					float n = noise(foamUv);
-					float fineNoise = noise(foamUv * 2.5 + vec2(1.7, 3.2));
-					float combinedNoise = n * 0.75 + fineNoise * 0.25;
+					// vUv.y: 0.0 at ship stern, 1.0 at trail tail
+					// 1. Soft head taper: leading tip fades in softly over the first 7% to prevent blunt geometric cutoff
+					float headFade = smoothstep(0.0, 0.07, vUv.y);
 
-					if (combinedNoise < dissolveThreshold) {
-						discard;
-					}
-
-					// 2. Soft scalloped cartoon edges: rounded organic foam borders instead of straight lines
-					float scallop = sin(vUv.y * 18.0 - uTime * 2.2 + vUv.x * 4.0) * 0.08;
-					float edgeFade = smoothstep(0.0, 0.28, vUv.x + scallop) * smoothstep(1.0, 0.72, vUv.x - scallop);
+					// 2. Soft scalloped cartoon edges: rounded organic bubbles along ribbon borders
+					float scallop = sin(vUv.y * 14.0 - uTime * 2.0 + vUv.x * 5.0) * 0.06;
+					float edgeFade = smoothstep(0.0, 0.16, vUv.x + scallop) * smoothstep(1.0, 0.84, vUv.x - scallop);
 
 					// 3. Progressive age fade
 					float ageFade = 1.0 - smoothstep(0.55, 1.0, vUv.y);
-					float alpha = edgeFade * ageFade * uFoamOpacity;
-					if (alpha < 0.01) discard;
 
-					// 4. Subtle color transition from frothy white center to turquoise perimeter
-					float centerFroth = smoothstep(0.15, 0.50, combinedNoise);
-					vec3 finalColor = mix(uSeafoamColor, uColor, centerFroth);
+					// 4. Smooth antialiased procedural dissolution (no 1-bit harsh discard sawteeth!)
+					float dissolveThreshold = pow(vUv.y, uDissolvePower) * 0.88;
+					vec2 foamUv = vec2(vUv.x * 5.0, vUv.y * 18.0 - uTime * 0.45);
+					float n1 = noise(foamUv);
+					float n2 = noise(foamUv * 2.2 + vec2(2.1, 4.3));
+					float foamNoise = n1 * 0.70 + n2 * 0.30;
+
+					// Softly shreds older foam into airy, puffy cartoon clusters
+					float dissolve = smoothstep(dissolveThreshold - 0.14, dissolveThreshold + 0.14, foamNoise);
+
+					float alpha = headFade * edgeFade * ageFade * dissolve * uFoamOpacity;
+					if (alpha < 0.005) discard;
+
+					// 5. Dual-tone cartoon color: bright white froth with tropical turquoise seafoam rim
+					vec3 finalColor = mix(uSeafoamColor, uColor, smoothstep(0.20, 0.65, foamNoise));
 
 					gl_FragColor = vec4(finalColor, alpha);
 				}
@@ -188,61 +190,93 @@ export class WakeRibbon {
 		// Prune expired samples
 		this.history.prune(elapsed, this.config.lifetime);
 
-		// Record new sample at stern position if moving
+		// Vessel orientation in Three.js coordinates:
+		// Forward heading: (sin(yaw), 0, -cos(yaw))
+		// Starboard right: (cos(yaw), 0, sin(yaw))
 		const scenePos = worldToScene(worldX, worldZ);
 		const sceneYaw = headingToSceneYaw(heading);
-		const sternOffset = 7.2; // Distance from ship center to poop deck stern
-		const sternX = scenePos.x - Math.sin(sceneYaw) * sternOffset;
-		const sternZ = scenePos.z + Math.cos(sceneYaw) * sternOffset;
-		const sternPos = new THREE.Vector3(sternX, 0, sternZ);
+		const sternOffset = 5.4; // Matches rear transom edge of hull
 
-		this.history.addSample(sternPos, sceneYaw, speed, elapsed, this.config);
+		const forwardX = Math.sin(sceneYaw);
+		const forwardZ = -Math.cos(sceneYaw);
+		const rightX = Math.cos(sceneYaw);
+		const rightZ = Math.sin(sceneYaw);
 
-		const samples = this.history.getSamples();
-		const n = samples.length;
+		// Live stern center position
+		const liveSternX = scenePos.x - forwardX * sternOffset;
+		const liveSternZ = scenePos.z - forwardZ * sternOffset;
+		const liveSternPos = new THREE.Vector3(liveSternX, 0, liveSternZ);
 
-		if (n < 2) {
+		this.history.addSample(liveSternPos, sceneYaw, speed, elapsed, this.config);
+
+		const histSamples = this.history.getSamples();
+		const histCount = histSamples.length;
+
+		// Need at least 1 sample to render wake
+		if (histCount === 0 || (speed < this.config.minSpeed && histCount < 2)) {
 			this.leftGeometry.setDrawRange(0, 0);
 			this.rightGeometry.setDrawRange(0, 0);
 			return;
 		}
 
-		// Rebuild dual ribbon vertex buffers from newest (i=0) to oldest (i=n-1)
-		for (let i = 0; i < n; i++) {
-			const s = samples[n - 1 - i]; // 0 is newest, n-1 is oldest
-			const ageFactor = Math.min(1.0, (elapsed - s.timestamp) / this.config.lifetime);
+		// Build composite path:
+		// Index 0: LIVE ship stern position right now (pinned flush to hull corners, zero gap!)
+		// Indices 1..histCount: Historical samples from newest to oldest
+		const totalPoints = histCount + 1;
+
+		for (let i = 0; i < totalPoints; i++) {
+			let posX: number;
+			let posZ: number;
+			let nx: number;
+			let nz: number;
+			let sampleSpeed: number;
+			let ageFactor: number;
+
+			if (i === 0) {
+				// Live ship stern head
+				posX = liveSternX;
+				posZ = liveSternZ;
+				nx = rightX;
+				nz = rightZ;
+				sampleSpeed = speed;
+				ageFactor = 0.0;
+			} else {
+				const s = histSamples[histCount - i];
+				posX = s.position.x;
+				posZ = s.position.z;
+				nx = s.normal.x;
+				nz = s.normal.z;
+				sampleSpeed = s.speed;
+				ageFactor = Math.min(1.0, (elapsed - s.timestamp) / this.config.lifetime);
+			}
 
 			// Normalized vessel speed ratio
 			const speedRatio = Math.max(
 				0,
-				Math.min(1.0, (s.speed - this.config.minSpeed) / (this.config.maxSpeed - this.config.minSpeed))
+				Math.min(1.0, (sampleSpeed - this.config.minSpeed) / (this.config.maxSpeed - this.config.minSpeed))
 			);
 
-			// Divergence: left and right trails move progressively outward from the central trajectory
+			// Divergence: left and right trails move progressively outward from the central trajectory in an elegant V-cone
 			const divergence =
-				this.config.sternSeparation * 0.5 + Math.pow(ageFactor, 0.85) * this.config.maxDivergence;
+				this.config.sternSeparation * 0.5 + Math.pow(ageFactor, 0.70) * this.config.maxDivergence;
 
-			// Trail width: scales with ship speed and widens slightly as foam disperses
+			// Trail width: starts tapered at the stern corners, smoothly expanding into billowy foam
 			const width =
 				(this.config.minWidth + speedRatio * (this.config.maxWidth - this.config.minWidth)) *
-				(1.0 + ageFactor * 0.65);
+				(0.35 + ageFactor * 0.95);
 			const halfW = width * 0.5;
 
-			// Normal vector in horizontal plane (perpendicular right to path)
-			const nx = s.normal.x;
-			const nz = s.normal.z;
-
-			// 1. Left Trail Vertices (separated outward to the port side)
-			const leftCenterX = s.position.x - nx * divergence;
-			const leftCenterZ = s.position.z - nz * divergence;
+			// 1. Left Trail Vertices (port quarter trail)
+			const leftCenterX = posX - nx * divergence;
+			const leftCenterZ = posZ - nz * divergence;
 			const leftOutX = leftCenterX - nx * halfW;
 			const leftOutZ = leftCenterZ - nz * halfW;
 			const leftInX = leftCenterX + nx * halfW;
 			const leftInZ = leftCenterZ + nz * halfW;
 
-			// 2. Right Trail Vertices (separated outward to the starboard side)
-			const rightCenterX = s.position.x + nx * divergence;
-			const rightCenterZ = s.position.z + nz * divergence;
+			// 2. Right Trail Vertices (starboard quarter trail)
+			const rightCenterX = posX + nx * divergence;
+			const rightCenterZ = posZ + nz * divergence;
 			const rightInX = rightCenterX - nx * halfW;
 			const rightInZ = rightCenterZ - nz * halfW;
 			const rightOutX = rightCenterX + nx * halfW;
@@ -291,11 +325,11 @@ export class WakeRibbon {
 
 		(this.leftGeometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
 		(this.leftGeometry.attributes.uv as THREE.BufferAttribute).needsUpdate = true;
-		this.leftGeometry.setDrawRange(0, (n - 1) * 6);
+		this.leftGeometry.setDrawRange(0, (totalPoints - 1) * 6);
 
 		(this.rightGeometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
 		(this.rightGeometry.attributes.uv as THREE.BufferAttribute).needsUpdate = true;
-		this.rightGeometry.setDrawRange(0, (n - 1) * 6);
+		this.rightGeometry.setDrawRange(0, (totalPoints - 1) * 6);
 	}
 
 	public getPointCount(): number {

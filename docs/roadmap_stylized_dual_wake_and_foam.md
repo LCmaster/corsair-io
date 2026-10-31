@@ -170,3 +170,4 @@ classDiagram
 2. **Zero Per-Frame Allocations**: Fixed ring buffers and pre-allocated `Float32Array` attributes using `DynamicDrawUsage`.
 3. **No Fluid Sim**: Pure procedural trajectory math and WebGL shader noise.
 4. **Backward Compatibility**: Fully compatible with existing Three.js scene hierarchy and `SceneManager` lifecycle methods (`wake.mesh` alias).
+

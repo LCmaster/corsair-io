@@ -3,8 +3,8 @@ import type { WakeConfig } from './wake_config';
 
 export interface WakeSample {
 	position: THREE.Vector3; // scene coordinates (X, Y, Z)
-	tangent: THREE.Vector3; // normalized movement direction
-	normal: THREE.Vector3; // horizontal right perpendicular: (-tangent.z, 0, tangent.x)
+	tangent: THREE.Vector3; // forward movement direction
+	normal: THREE.Vector3; // horizontal right perpendicular (Starboard)
 	speed: number;
 	timestamp: number;
 }
@@ -20,7 +20,8 @@ export class WakeHistory {
 	}
 
 	/**
-	 * Records a historical movement sample along the vessel's true path.
+	 * Records a historical movement sample along the vessel's path.
+	 * Evaluates strictly orthogonal forward tangent and starboard normal from vessel orientation.
 	 * Returns true if a new sample was appended.
 	 */
 	public addSample(
@@ -53,19 +54,10 @@ export class WakeHistory {
 			return false;
 		}
 
-		// Calculate true tangent from movement vector or fallback to scene heading
-		// In Three.js coordinates, heading 0 (North) points to -Z and Starboard (Right) is +X
-		let tangent = new THREE.Vector3(Math.sin(headingRad), 0, -Math.cos(headingRad));
-		if (this.samples.length > 0) {
-			const delta = new THREE.Vector3().subVectors(pos, this.lastSamplePos);
-			delta.y = 0;
-			if (delta.lengthSq() > 0.0001) {
-				tangent = delta.normalize();
-			}
-		}
-
-		// Perpendicular horizontal right vector: (-tangent.z, 0, tangent.x)
-		const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+		// In Three.js coordinates, heading 0 (North) points to -Z, Starboard is +X (+pi/2)
+		// Analytically orthogonal orientation vectors ensure zero wobbling, twisting, or rudder lever arm artifacts
+		const tangent = new THREE.Vector3(Math.sin(headingRad), 0, -Math.cos(headingRad)).normalize();
+		const normal = new THREE.Vector3(Math.cos(headingRad), 0, Math.sin(headingRad)).normalize();
 
 		this.samples.push({
 			position: pos.clone(),

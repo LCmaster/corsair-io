@@ -28,19 +28,19 @@ describe('WakeHistory Trajectory Buffer', () => {
 		const history = new WakeHistory(10);
 		const config = { ...DefaultWakeConfig, sampleInterval: 0.01, sampleDistance: 0.1 };
 
+		// Heading 0 rad (North, pointing towards -Z in Three.js)
 		history.addSample(new THREE.Vector3(0, 0, 0), 0, 15.0, 1.0, config);
-		history.addSample(new THREE.Vector3(10, 0, 0), 0, 15.0, 1.1, config); // moving along +X
 
 		const samples = history.getSamples();
 		const latest = samples[samples.length - 1];
 
-		// Tangent should be (+1, 0, 0)
-		expect(latest.tangent.x).toBeCloseTo(1.0, 2);
-		expect(latest.tangent.z).toBeCloseTo(0.0, 2);
+		// Forward tangent should be (0, 0, -1) pointing North
+		expect(latest.tangent.x).toBeCloseTo(0.0, 2);
+		expect(latest.tangent.z).toBeCloseTo(-1.0, 2);
 
-		// Right normal should be (0, 0, +1)
-		expect(latest.normal.x).toBeCloseTo(0.0, 2);
-		expect(latest.normal.z).toBeCloseTo(1.0, 2);
+		// Starboard right normal should be (+1, 0, 0) pointing East
+		expect(latest.normal.x).toBeCloseTo(1.0, 2);
+		expect(latest.normal.z).toBeCloseTo(0.0, 2);
 	});
 
 	it('clears history on teleportation distance jump', () => {
@@ -67,3 +67,4 @@ describe('WakeHistory Trajectory Buffer', () => {
 		expect(history.getCount()).toBe(1);
 	});
 });
+
