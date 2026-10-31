@@ -256,15 +256,16 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 
 		island.applyRawHeightmap(raw, 128);
 
-		expect(island.terrainMesh.geometry.attributes.position.count).toBe(128 * 128);
+		expect(island.terrainMesh.geometry.attributes.position.count).toBe((40 + 1) * (96 + 1));
 		expect(island.terrainMesh.geometry.attributes.position.count).not.toBe(origCount);
+		expect(island.terrainMesh.geometry.index!.count).toBeGreaterThan(0);
 		island.dispose();
 	});
 
-	it('culls deep ocean quads in applyRawHeightmap to eliminate square boundary edge', () => {
+	it('creates smooth organic radial geometry in applyRawHeightmap', () => {
 		const island = new IslandMesh({
 			id: 3,
-			name: 'Cull Isle',
+			name: 'Smooth Isle',
 			x: 2000,
 			z: 2000,
 			radius: 200,
@@ -273,14 +274,12 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 
 		const res = 16;
 		const raw = new Float32Array(res * res);
-		raw.fill(-10.0); // deep ocean floor everywhere
+		raw.fill(-10.0);
 		raw[7 * res + 7] = 5.0; // emergent center land
 
 		island.applyRawHeightmap(raw, res);
 
 		const indexCount = island.terrainMesh.geometry.index!.count;
-		const fullQuadIndexCount = (res - 1) * (res - 1) * 6;
-		expect(indexCount).toBeLessThan(fullQuadIndexCount);
 		expect(indexCount).toBeGreaterThan(0);
 		island.dispose();
 	});

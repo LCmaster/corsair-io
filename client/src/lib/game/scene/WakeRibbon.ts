@@ -116,10 +116,10 @@ export class WakeRibbon {
 					float n = noise(foamUv);
 					float bubbleFleck = smoothstep(0.35, 0.75, n);
 
-					float alpha = ageFade * lateralProfile * (0.45 + 0.45 * bubbleFleck);
-					if (alpha < 0.008) discard;
+					float alpha = ageFade * lateralProfile * (0.75 + 0.25 * bubbleFleck);
+					if (alpha < 0.01) discard;
 
-					vec3 finalColor = mix(uSeafoamColor, uColor, bubbleFleck * 0.75 + crests * 0.25);
+					vec3 finalColor = mix(uSeafoamColor, uColor, bubbleFleck * 0.65 + crests * 0.35);
 					gl_FragColor = vec4(finalColor, alpha);
 				}
 			`
@@ -127,6 +127,7 @@ export class WakeRibbon {
 
 		this.mesh = new THREE.Mesh(this.geometry, this.material);
 		this.mesh.frustumCulled = false;
+		this.mesh.renderOrder = 3;
 	}
 
 	update(worldX: number, worldZ: number, heading: number, speed: number, elapsed: number): void {
@@ -192,8 +193,8 @@ export class WakeRibbon {
 			const leftWorld = sceneToWorld(leftScene.x, leftScene.z);
 			const rightWorld = sceneToWorld(rightScene.x, rightScene.z);
 
-			const leftWave = sampleWaveHeight(leftWorld.worldX, leftWorld.worldZ, elapsed);
-			const rightWave = sampleWaveHeight(rightWorld.worldX, rightWorld.worldZ, elapsed);
+			const leftWave = sampleWaveHeight(leftWorld.x, leftWorld.z, elapsed);
+			const rightWave = sampleWaveHeight(rightWorld.x, rightWorld.z, elapsed);
 
 			const vIdx = i * 2;
 			const pIdx = vIdx * 3;

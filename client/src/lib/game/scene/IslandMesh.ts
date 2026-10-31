@@ -22,6 +22,78 @@ function fbmNoise(theta: number, seed: number): number {
 	);
 }
 
+function sampleBilinearHeightmap(
+	x: number,
+	z: number,
+	elevations: Float32Array,
+	resolution: number,
+	extent: number
+): number {
+	const fx = ((x + extent) / (2.0 * extent)) * (resolution - 1);
+	const fz = ((z + extent) / (2.0 * extent)) * (resolution - 1);
+
+	const c0 = Math.max(0, Math.min(resolution - 2, Math.floor(fx)));
+	const r0 = Math.max(0, Math.min(resolution - 2, Math.floor(fz)));
+	const c1 = c0 + 1;
+	const r1 = r0 + 1;
+
+	const tx = Math.max(0.0, Math.min(1.0, fx - c0));
+	const tz = Math.max(0.0, Math.min(1.0, fz - r0));
+
+	const h00 = elevations[r0 * resolution + c0];
+	const h10 = elevations[r0 * resolution + c1];
+	const h01 = elevations[r1 * resolution + c0];
+	const h11 = elevations[r1 * resolution + c1];
+
+	const hTop = h00 * (1.0 - tx) + h10 * tx;
+	const hBot = h01 * (1.0 - tx) + h11 * tx;
+
+	return hTop * (1.0 - tz) + hBot * tz;
+}
+
+function findShorelineRadius(
+	theta: number,
+	maxRadius: number,
+	elevations: Float32Array,
+	resolution: number,
+	extent: number
+): number {
+	const cosT = Math.cos(theta);
+	const sinT = Math.sin(theta);
+
+	let rHigh = maxRadius;
+	let rLow = 0;
+	let foundCrossing = false;
+
+	const steps = 16;
+	for (let s = steps; s >= 0; s--) {
+		const r = (s / steps) * maxRadius;
+		const h = sampleBilinearHeightmap(r * cosT, r * sinT, elevations, resolution, extent);
+		if (h >= 0.0) {
+			rLow = r;
+			rHigh = Math.min(maxRadius, r + maxRadius / steps);
+			foundCrossing = true;
+			break;
+		}
+	}
+
+	if (!foundCrossing) {
+		return maxRadius * 0.70;
+	}
+
+	for (let b = 0; b < 5; b++) {
+		const mid = (rLow + rHigh) * 0.5;
+		const h = sampleBilinearHeightmap(mid * cosT, mid * sinT, elevations, resolution, extent);
+		if (h >= 0.0) {
+			rLow = mid;
+		} else {
+			rHigh = mid;
+		}
+	}
+
+	return (rLow + rHigh) * 0.5;
+}
+
 const COLOR_SUBMERGED = new THREE.Color(0xf4dcb4); // Submerged seabed golden sand matching SeabedMesh
 const COLOR_BEACH = new THREE.Color(0xe4cf9b);      // Caribbean golden sand
 const COLOR_JUNGLE = new THREE.Color(0x2e6b27);     // Lush tropical green
@@ -317,32 +389,59 @@ export class IslandMesh {
 
 	/**
 	 * Replace procedural terrain mesh with server-authoritative organic heightmap grid.
+	 * Constructs a smooth polar radial topology sampling the heightmap bilinearly,
+	 * ensuring the shoreline is completely smooth and organic with zero pixelation/staircases.
 	 */
 	public applyRawHeightmap(elevations: Float32Array, resolution = 128): void {
 		if (elevations.length < resolution * resolution) return;
 
 		const extent = this.config.radius * 1.55;
-		const cellSize = (extent * 2.0) / (resolution - 1);
+		const rings = 40;
+		const sectors = 96;
 		const vertices: number[] = [];
 		const colors: number[] = [];
 		const indices: number[] = [];
 		const maxHeight = Math.min(48, Math.max(16, this.config.radius * 0.22));
 
-		for (let row = 0; row < resolution; row++) {
-			const z = -extent + row * cellSize;
-			for (let col = 0; col < resolution; col++) {
-				const x = -extent + col * cellSize;
-				let y = elevations[row * resolution + col];
-				if (y < -2.2) {
-					y = -2.2;
+		// Precompute continuous organic shoreline radius for each sector
+		const coastRadii = new Float32Array(sectors + 1);
+		for (let j = 0; j <= sectors; j++) {
+			const theta = (j / sectors) * Math.PI * 2;
+			coastRadii[j] = findShorelineRadius(theta, extent * 0.95, elevations, resolution, extent);
+		}
+
+		for (let i = 0; i <= rings; i++) {
+			const normR = i / rings; // 0.0 at peak to 1.0 at outer submerged shelf
+
+			for (let j = 0; j <= sectors; j++) {
+				const theta = (j / sectors) * Math.PI * 2;
+				const rCoast = coastRadii[j];
+
+				let currentR: number;
+				let y: number;
+
+				if (normR <= 0.85) {
+					// Emergent landmass: from center peak to shoreline
+					const t = normR / 0.85;
+					currentR = t * rCoast;
+					const x = Math.cos(theta) * currentR;
+					const z = Math.sin(theta) * currentR;
+					y = Math.max(0.05, sampleBilinearHeightmap(x, z, elevations, resolution, extent));
+				} else {
+					// Submerged coastal shelf: slopes smoothly from 0.05m down to -1.8m
+					const t = (normR - 0.85) / 0.15;
+					currentR = rCoast * (1.0 + t * 0.12);
+					y = 0.05 - t * 1.85;
 				}
+
+				const x = Math.cos(theta) * currentR;
+				const z = Math.sin(theta) * currentR;
 
 				vertices.push(x, y, z);
 
 				const vColor = new THREE.Color();
 				if (y <= 0.3) {
-					// Smooth fade from beach sand into submerged seabed sand
-					const t = Math.max(0.0, Math.min(1.0, (0.3 - y) / 2.5));
+					const t = Math.max(0.0, Math.min(1.0, (0.3 - y) / 2.0));
 					vColor.lerpColors(COLOR_BEACH, COLOR_SUBMERGED, t);
 				} else if (y <= 2.5) {
 					const t = (y - 0.3) / 2.2;
@@ -358,22 +457,18 @@ export class IslandMesh {
 			}
 		}
 
-		for (let r = 0; r < resolution - 1; r++) {
-			for (let c = 0; c < resolution - 1; c++) {
-				const a = r * resolution + c;
-				const b = (r + 1) * resolution + c;
-				const d = (r + 1) * resolution + (c + 1);
-				const e = r * resolution + (c + 1);
+		for (let i = 0; i < rings; i++) {
+			for (let j = 0; j < sectors; j++) {
+				const a = i * (sectors + 1) + j;
+				const b = (i + 1) * (sectors + 1) + j;
+				const c = (i + 1) * (sectors + 1) + (j + 1);
+				const d = i * (sectors + 1) + (j + 1);
 
-				// Only generate triangles for quads that touch land or shallow coastal shelf (y >= -1.8m)
-				// Deep underwater quads in the open ocean are omitted to eliminate the square boundary edge
-				const ya = elevations[a];
-				const yb = elevations[b];
-				const yd = elevations[d];
-				const ye = elevations[e];
-				if (ya >= -1.8 || yb >= -1.8 || yd >= -1.8 || ye >= -1.8) {
-					indices.push(a, b, d);
-					indices.push(a, d, e);
+				if (i === 0) {
+					indices.push(a, c, b);
+				} else {
+					indices.push(a, d, b);
+					indices.push(d, c, b);
 				}
 			}
 		}
