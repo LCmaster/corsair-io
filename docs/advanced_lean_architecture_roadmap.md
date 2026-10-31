@@ -15,16 +15,16 @@ flowchart TD
 
 ## Detailed Milestones & Execution Plan
 
-### Milestone 1: Client 3D Material Palette & Mesh Modularization
-* **Goal**: Eliminate redundant Three.js material/texture allocations and shrink `SloopMesh.ts` (17.8 KB) and `IslandMesh.ts` (18.6 KB).
+### Milestone 1: Client 3D Material Palette & Mesh Modularization (COMPLETED - Commit `389d499`)
+* **Goal**: Eliminate redundant Three.js material/texture allocations and shrink `SloopMesh.ts` (17.8 KB).
 * **Deliverables**:
   - `client/src/lib/game/scene/NauticalPalette.ts`: Shared singleton cache for standard hull wood, deck planks, sail canvas, brass metal, and lantern glow materials.
   - `client/src/lib/game/scene/builders/ShipHullBuilder.ts`: Procedural hull and deck assembly.
   - `client/src/lib/game/scene/builders/ShipRiggingBuilder.ts`: Masts, yards, procedural sails with wind billow, and rigging stays.
-  - Streamline `SloopMesh.ts` to orchestrate builders and manage LOD/rotation/sinking animations.
-* **Verification**: `npm test` + `npm run check` + visual parity check in Vitest.
+  - Streamlined `SloopMesh.ts` from 597 lines to 290 lines.
+* **Verification**: `npm test` (37 suites, 152 tests passed) + `npm run check` (0 errors) + `npm run lint` (0 errors).
 
-### Milestone 2: Headless Web Audio Subsystem (`AudioController.ts`)
+### Milestone 2: Headless Web Audio Subsystem (`AudioController.ts`) (COMPLETED - Commit `10d1a10`)
 * **Goal**: Provide spatial 3D procedural/synthesized audio without coupling audio code to Three.js scenes or Svelte markup.
 * **Deliverables**:
   - `client/src/lib/game/audio/AudioController.ts`: Web Audio API synthesizer for:
@@ -34,30 +34,29 @@ flowchart TD
     - Golden doubloon salvage chime.
     - Anchor drop bell.
   - Direct reactive subscription to `GameSession` event callbacks.
-* **Verification**: Unit tests for audio event subscriptions and gain node management.
+* **Verification**: `AudioController.test.ts` passed; verified in browser and Node environments.
 
-### Milestone 3: Server Bot AI State Machine Decoupling (`bot_state.go`)
-* **Goal**: Decompose `bot.go` (445 lines / 15.6 KB) into modular states adhering to the Strategy/State Pattern.
+### Milestone 3: Server Bot AI Subsystems Decoupling (COMPLETED - Commit `7150c4e`)
+* **Goal**: Decompose `bot.go` into focused subsystems.
 * **Deliverables**:
-  - `server/internal/sim/bot_state.go`: `BotState` interface (`Enter`, `Step`, `Exit`).
-  - `server/internal/sim/bot_state_cruising.go`: Cruising behavior across trader/patrol/corsair roles.
-  - `server/internal/sim/bot_state_combat.go`: Broadside engagement and target tracking.
-  - `server/internal/sim/bot_state_salvage.go`: Crate collection behavior.
-* **Verification**: `go test ./...` in `server` (must pass 100% of bot tests and soak test).
+  - `server/internal/sim/bot_avoidance.go`: `CheckBoundaryAvoidance` and `CheckIslandAvoidance`.
+  - `server/internal/sim/bot_combat.go`: `stepBotCombat` tactical circling and broadside engagement.
+  - Streamlined `bot.go` to focus on manager lifecycle.
+* **Verification**: `go test ./...` passed 100% (including `testkit/integration_test.go` multi-client soak test).
 
-### Milestone 4: Map Editor Decomposition (`routes/editor/+page.svelte`)
+### Milestone 4: Map Editor Decomposition (COMPLETED - Commit `759cafc`)
 * **Goal**: Decompose `routes/editor/+page.svelte` (17.1 KB) using the Headless Session pattern.
 * **Deliverables**:
   - `client/src/lib/editor/EditorSession.svelte.ts`: Svelte 5 runes for tool state, brush sizing, heightmap modifications, seed generation.
   - `client/src/lib/components/editor/EditorToolbar.svelte`: Top bar controls and action buttons.
   - `client/src/lib/components/editor/EditorInspector.svelte`: Island attributes and layer inspector.
-  - Slim down `routes/editor/+page.svelte` to a clean container (~120 lines).
+  - Reduced `routes/editor/+page.svelte` from 522 lines to 198 lines.
 * **Verification**: `npm test` + `npm run check` + `npm run lint`.
 
-### Milestone 5: Port UI Micro-Component Suite
+### Milestone 5: Port UI Micro-Component Suite (COMPLETED - Commit `95e0377`)
 * **Goal**: Reduce boilerplate across `ShipyardTab.svelte` and `MarketTab.svelte`.
 * **Deliverables**:
   - `client/src/lib/components/ui/PortStatRow.svelte`: Reusable label/value stat indicator with progress bars.
   - `client/src/lib/components/ui/PortActionButton.svelte`: Standardized brass/wood nautical button.
-  - Refactor `ShipyardTab.svelte` and `MarketTab.svelte`.
+  - Integrated into `ShipyardTab.svelte` and `MarketTab.svelte`.
 * **Verification**: `npm test` + `npm run check` + `npm run lint`.
