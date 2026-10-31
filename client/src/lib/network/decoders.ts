@@ -8,6 +8,8 @@ export interface IslandData {
 	z: number;
 	radius: number;
 	dockRadius: number;
+	archetype?: string;
+	seed?: number;
 	coastline?: [number, number][];
 	boundary?: [number, number][];
 }
@@ -18,7 +20,43 @@ export interface SandbarData {
 	z: number;
 	radius: number;
 	archetype?: string;
+	seed?: number;
+	crestDepth?: number;
+	edgeDepth?: number;
 	polygon?: [number, number][];
+}
+
+export interface IslandManifestEntry {
+	id: number;
+	name: string;
+	x: number;
+	z: number;
+	radius: number;
+	archetype?: string;
+	seed?: number;
+	coastline: [number, number][];
+	boundary: [number, number][];
+}
+
+export interface SandbarManifestEntry {
+	id: number;
+	x: number;
+	z: number;
+	radius: number;
+	archetype?: string;
+	seed?: number;
+	crestDepth: number;
+	edgeDepth: number;
+	polygon: [number, number][];
+}
+
+export interface WorldManifest {
+	version: number;
+	worldSeed: number;
+	worldSize: number;
+	generatorVersion: number;
+	islands: IslandManifestEntry[];
+	sandbars: SandbarManifestEntry[];
 }
 
 export interface MsgWelcome {

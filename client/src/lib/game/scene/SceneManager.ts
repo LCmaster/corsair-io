@@ -5,6 +5,7 @@ import { SloopMesh, preloadShipModel } from './SloopMesh';
 import { BuoyPerimeter } from './BuoyPerimeter';
 import { IslandMesh } from './IslandMesh';
 import { SandbarMesh } from './SandbarMesh';
+import { CollisionDebugView } from './CollisionDebugView';
 import { AimReticle } from './AimReticle';
 import { SkyDome } from './SkyDome';
 import { SeabedMesh } from './SeabedMesh';
@@ -48,6 +49,7 @@ export class SceneManager {
 	private readonly islandMeshes = new Map<number, IslandMesh>();
 	private readonly sandbarMeshes = new Map<number, SandbarMesh>();
 	private readonly crateMeshes = new Map<number, THREE.Object3D>();
+	private readonly collisionDebug: CollisionDebugView;
 	private readonly cannonballViews = new Map<number, CannonballView>();
 	private readonly localPredictedCannonballs: CannonballView[] = [];
 	private readonly plungePuffs: WaterPlungePuffManager;
@@ -164,10 +166,18 @@ export class SceneManager {
 		this.damageBillboardManager = new DamageBillboardManager(this.scene);
 		this.sinkingWreckManager = new SinkingWreckManager(this.scene);
 
-		// 10. Static Terrain (Islands & Sandbars)
+		// 10. Collision Debug View Overlay (F3)
+		this.collisionDebug = new CollisionDebugView(this.entityStore);
+		this.scene.add(this.collisionDebug.group);
+
+		// 11. Static Terrain (Islands & Sandbars)
 		this.initTerrain();
 
 		this.startRenderLoop();
+	}
+
+	public toggleCollisionDebug(): boolean {
+		return this.collisionDebug.toggle();
 	}
 
 	initTerrain(): void {
@@ -184,25 +194,11 @@ export class SceneManager {
 		}
 		this.sandbarMeshes.clear();
 
-		// Instantiate 3D islands from entity store
+		// Instantiate 3D islands from entity store (procedural terrain synthesized client-side guided by coastline)
 		for (const island of this.entityStore.getIslands().values()) {
 			const mesh = new IslandMesh(island);
 			this.scene.add(mesh.group);
 			this.islandMeshes.set(island.id, mesh);
-
-			// Asynchronously stream authoritative organic heightmap from server
-			if (typeof window !== 'undefined' && typeof fetch !== 'undefined') {
-				fetch(`/api/islands/${island.id}/heightmap?format=raw`)
-					.then((res) => (res.ok ? res.arrayBuffer() : null))
-					.then((buf) => {
-						if (buf) {
-							mesh.applyRawHeightmap(new Float32Array(buf));
-						}
-					})
-					.catch(() => {
-						// Graceful fallback to procedural FBM mesh
-					});
-			}
 		}
 
 		// Instantiate 3D sandbars from entity store
@@ -210,9 +206,11 @@ export class SceneManager {
 			const mesh = new SandbarMesh(sandbar);
 			this.scene.add(mesh.group);
 			this.sandbarMeshes.set(sandbar.id, mesh);
+		}
 
-			// Asynchronously stream authoritative organic polygon if not already cached
-			if (!sandbar.polygon && typeof window !== 'undefined' && typeof fetch !== 'undefined') {
+		if (this.collisionDebug.isEnabled()) {
+			this.collisionDebug.rebuild();
+		}
 				fetch(`/api/sandbars/${sandbar.id}/geometry`)
 					.then((res) => (res.ok ? res.json() : null))
 					.then((geo) => {
@@ -821,6 +819,7 @@ export class SceneManager {
 		this.plungePuffs.dispose();
 		this.flashPuffs.dispose();
 		this.salvageHook.dispose();
+		this.collisionDebug.dispose();
 		this.renderer.dispose();
 	}
 }

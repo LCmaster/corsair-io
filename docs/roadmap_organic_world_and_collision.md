@@ -145,16 +145,16 @@ graph TD
 ### Track C1: EntityStore World Manifest Sync
 *Target Files:* [`client/src/lib/network/decoders.ts`](file:///d:/Workspace/corsair-io/client/src/lib/network/decoders.ts), [`client/src/lib/game/entity_store.ts`](file:///d:/Workspace/corsair-io/client/src/lib/game/entity_store.ts), [`client/src/routes/play/+page.svelte`](file:///d:/Workspace/corsair-io/client/src/routes/play/+page.svelte)
 
-- [ ] **Task C1.1 — Manifest Decoder Types (`client/src/lib/network/decoders.ts`)**:
+- [x] **Task C1.1 — Manifest Decoder Types (`client/src/lib/network/decoders.ts`)**:
   - Define `WorldManifest` interface matching server response.
   - Include `IslandManifestEntry` and `SandbarManifestEntry`.
-- [ ] **Task C1.2 — Unified Manifest Loading in EntityStore (`client/src/lib/game/entity_store.ts`)**:
+- [x] **Task C1.2 — Unified Manifest Loading in EntityStore (`client/src/lib/game/entity_store.ts`)**:
   - Implement `loadWorldManifest(): Promise<boolean>`.
   - Populate all island coastlines, docking polygons, and sandbar geometries in a single network request.
   - Deprecate individual `loadIslandGeometries()` and `loadSandbarGeometries()` round trips.
-- [ ] **Task C1.3 — Lifecycle Integration (`client/src/routes/play/+page.svelte`)**:
+- [x] **Task C1.3 — Lifecycle Integration (`client/src/routes/play/+page.svelte`)**:
   - Fetch `/api/world/manifest` during connection initialization before starting the 3D scene.
-- [ ] **Task C1.4 — Unit Tests (`client/src/lib/game/entity_store.test.ts`)**:
+- [x] **Task C1.4 — Unit Tests (`client/src/lib/game/entity_store.test.ts`)**:
   - Test manifest ingestion and store population.
 
 ---
@@ -162,18 +162,18 @@ graph TD
 ### Track C2: Client-Side Procedural Island Mesh Guided by Coastline
 *Target Files:* [`client/src/lib/game/scene/IslandMesh.ts`](file:///d:/Workspace/corsair-io/client/src/lib/game/scene/IslandMesh.ts), [`client/src/lib/game/scene/SceneManager.ts`](file:///d:/Workspace/corsair-io/client/src/lib/game/scene/SceneManager.ts)
 
-- [ ] **Task C2.1 — Coastline-Guided Polar Grid (`client/src/lib/game/scene/IslandMesh.ts`)**:
+- [x] **Task C2.1 — Coastline-Guided Polar Grid (`client/src/lib/game/scene/IslandMesh.ts`)**:
   - Replace server heightmap sampling with direct polar sampling of the authoritative `coastline` polygon.
   - At sector angle $\theta$, interpolate exact shoreline radius $R_{\text{shore}}(\theta)$ from the coastline vertices.
   - Inner terrain rings ($normR \in [0, 1]$) scale proportionally: $r(normR, \theta) = normR \times R_{\text{shore}}(\theta)$.
-- [ ] **Task C2.2 — Stylized Geological Strata Shader & Creased Normals**:
+- [x] **Task C2.2 — Stylized Geological Strata Shader & Creased Normals**:
   - Synthesize archetype elevations (Atoll, TwinPeak, DeepBay, Elongated, MultiPeninsula) deterministically from `seed` and `archetype`.
   - Apply stepped strata color transitions (sand beach $\to$ limestone shelf $\to$ emerald jungle plateau $\to$ volcanic crags).
   - Use `toCreasedNormals(geo, 42°)` for stylized cartoon facet lighting.
-- [ ] **Task C2.3 — Eliminate Heightmap Fetch in SceneManager (`client/src/lib/game/scene/SceneManager.ts`)**:
+- [x] **Task C2.3 — Eliminate Heightmap Fetch in SceneManager (`client/src/lib/game/scene/SceneManager.ts`)**:
   - Remove all `fetch('/api/islands/${id}/heightmap?format=raw')` code.
   - Island meshes instantiate synchronously and render immediately without visual pop-in.
-- [ ] **Task C2.4 — Unit Tests (`client/src/lib/game/scene/terrain.test.ts`)**:
+- [x] **Task C2.4 — Unit Tests (`client/src/lib/game/scene/terrain.test.ts`)**:
   - Test coastline boundary alignment, strata colors, and creased normals.
 
 ---
@@ -181,12 +181,12 @@ graph TD
 ### Track C3: Stylized Docking Boundary Visual Renderer
 *Target Files:* [`client/src/lib/game/scene/IslandMesh.ts`](file:///d:/Workspace/corsair-io/client/src/lib/game/scene/IslandMesh.ts)
 
-- [ ] **Task C3.1 — Dotted/Dashed Docking Boundary Line**:
+- [x] **Task C3.1 — Dotted/Dashed Docking Boundary Line**:
   - Construct closed 3D line strip from authoritative `island.boundary` polygon at $y = 0.40\text{m}$.
   - Style with pulsating nautical dashed material (`#ffca28`, dash size $4\text{m}$, gap size $3\text{m}$) using vertex shader animation.
-- [ ] **Task C3.2 — Harbor Pier & Moored Skiff Orientation**:
+- [x] **Task C3.2 — Harbor Pier & Moored Skiff Orientation**:
   - Place wooden pier and skiff pointing outward across the docking polygon.
-- [ ] **Task C3.3 — Unit Tests (`client/src/lib/game/scene/terrain.test.ts`)**:
+- [x] **Task C3.3 — Unit Tests (`client/src/lib/game/scene/terrain.test.ts`)**:
   - Verify boundary vertices match authoritative server docking polygon.
 
 ---
@@ -206,14 +206,14 @@ graph TD
 ### Track C5: In-Game Interactive Debug Overlay
 *Target Files:* [`client/src/lib/game/scene/CollisionDebugView.ts`](file:///d:/Workspace/corsair-io/client/src/lib/game/scene/CollisionDebugView.ts), [`client/src/lib/game/scene/SceneManager.ts`](file:///d:/Workspace/corsair-io/client/src/lib/game/scene/SceneManager.ts)
 
-- [ ] **Task C5.1 — Collision Debug View Module (`client/src/lib/game/scene/CollisionDebugView.ts`)**:
+- [x] **Task C5.1 — Collision Debug View Module (`client/src/lib/game/scene/CollisionDebugView.ts`)**:
   - Create Three.js debug group with toggleable visibility (`F3` key).
   - Render island collision polygons in bright red (`#ef4444`).
   - Render expanded collision envelopes in translucent orange (`#f97316`).
   - Render docking area polygons in amber (`#f59e0b`).
   - Render sandbar footprint polygons in cyan (`#06b6d4`).
   - Render live contact normals (green arrows) and sliding tangents (yellow arrows) at ship contact points.
-- [ ] **Task C5.2 — Keyboard Shortcut & HUD Toggle**:
+- [x] **Task C5.2 — Keyboard Shortcut & HUD Toggle**:
   - Bind `F3` key in `input.ts` to toggle debug overlay.
 
 ---
@@ -221,7 +221,7 @@ graph TD
 ### Track C6: Client Automated Verification Suite
 *Target File:* [`client/src/lib/game/scene/terrain.test.ts`](file:///d:/Workspace/corsair-io/client/src/lib/game/scene/terrain.test.ts)
 
-- [ ] **Task C6.1 — Comprehensive Scene Tests**:
+- [x] **Task C6.1 — Comprehensive Scene Tests**:
   - Verify zero console errors, zero NaN positions, and 100% clean disposal for all terrain meshes.
   - Verify all 145+ Vitest tests pass without regressions.
 

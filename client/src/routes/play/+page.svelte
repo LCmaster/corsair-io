@@ -215,10 +215,7 @@
 					selfShipId = msg.shipId;
 					entityStore.setWorldSize(msg.worldSize);
 					entityStore.setTerrain({ islands: msg.islands, sandbars: msg.sandbars });
-					void Promise.all([
-						entityStore.loadIslandGeometries(),
-						entityStore.loadSandbarGeometries()
-					]).then(() => {
+					void entityStore.loadWorldManifest().then(() => {
 						if (sceneManager) {
 							sceneManager.initTerrain();
 						}
@@ -431,6 +428,13 @@
 	}
 
 	function onKeyDown(e: KeyboardEvent) {
+		// F3: In-game authoritative collision debug overlay toggle
+		if (e.code === 'F3') {
+			e.preventDefault();
+			sceneManager?.toggleCollisionDebug();
+			return;
+		}
+
 		// Camera toggle is always available
 		if (e.code === 'KeyC' || e.key.toLowerCase() === 'c') {
 			toggleCamera();

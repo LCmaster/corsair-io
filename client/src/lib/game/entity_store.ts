@@ -1,6 +1,7 @@
 import type {
 	IslandData,
 	SandbarData,
+	WorldManifest,
 	MsgWorldSnapshot,
 	MsgPortMarket,
 	SelfState,
@@ -186,8 +187,82 @@ export class EntityStore {
 		this.sandbars = terrain.sandbars;
 	}
 
+	async loadWorldManifest(onLoaded?: () => void): Promise<boolean> {
+		if (typeof fetch === 'undefined') return false;
+		try {
+			const res = await fetch('/api/world/manifest');
+			if (!res.ok) return false;
+			const manifest: WorldManifest = await res.json();
+			if (manifest.worldSize) {
+				this.worldSize = manifest.worldSize;
+			}
+			if (manifest.islands && manifest.islands.length > 0) {
+				if (this.islands.length === 0) {
+					this.islands = manifest.islands.map((i) => ({
+						id: i.id,
+						name: i.name,
+						x: i.x,
+						z: i.z,
+						radius: i.radius,
+						dockRadius: i.radius + 50,
+						archetype: i.archetype,
+						seed: i.seed,
+						coastline: i.coastline,
+						boundary: i.boundary
+					}));
+				} else {
+					for (const isle of manifest.islands) {
+						const existing = this.islands.find((i) => i.id === isle.id);
+						if (existing) {
+							existing.coastline = isle.coastline;
+							existing.boundary = isle.boundary;
+							if (isle.archetype) existing.archetype = isle.archetype;
+							if (isle.seed) existing.seed = isle.seed;
+						}
+					}
+				}
+			}
+			if (manifest.sandbars && manifest.sandbars.length > 0) {
+				if (this.sandbars.length === 0) {
+					this.sandbars = manifest.sandbars.map((s) => ({
+						id: s.id,
+						x: s.x,
+						z: s.z,
+						radius: s.radius,
+						archetype: s.archetype,
+						seed: s.seed,
+						crestDepth: s.crestDepth,
+						edgeDepth: s.edgeDepth,
+						polygon: s.polygon
+					}));
+				} else {
+					for (const sb of manifest.sandbars) {
+						const existing = this.sandbars.find((s) => s.id === sb.id);
+						if (existing) {
+							existing.polygon = sb.polygon;
+							if (sb.archetype) existing.archetype = sb.archetype;
+							if (sb.seed) existing.seed = sb.seed;
+							if (sb.crestDepth) existing.crestDepth = sb.crestDepth;
+							if (sb.edgeDepth) existing.edgeDepth = sb.edgeDepth;
+						}
+					}
+				}
+			}
+			if (onLoaded) onLoaded();
+			return true;
+		} catch (err) {
+			console.warn('[EntityStore] Failed to load world manifest:', err);
+			return false;
+		}
+	}
+
 	async loadIslandGeometries(onLoaded?: () => void): Promise<void> {
-		if (typeof window === 'undefined' || typeof fetch === 'undefined') return;
+		// Prefer single unified manifest call
+		const success = await this.loadWorldManifest(onLoaded);
+		if (success) return;
+
+		// Fallback to legacy endpoints if manifest is unavailable
+		if (typeof fetch === 'undefined') return;
 		let updated = false;
 		for (const island of this.islands) {
 			if (!island.coastline || island.coastline.length === 0) {

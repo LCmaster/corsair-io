@@ -23,6 +23,43 @@ function fbmNoise(theta: number, seed: number): number {
 	);
 }
 
+// Samples continuous shoreline radius at polar angle theta directly from authoritative coastline polygon
+function sampleCoastlineRadius(theta: number, coastline: [number, number][], fallbackR: number): number {
+	const n = coastline.length;
+	if (n < 3) return fallbackR;
+
+	let normTheta = theta;
+	while (normTheta > Math.PI) normTheta -= Math.PI * 2;
+	while (normTheta < -Math.PI) normTheta += Math.PI * 2;
+
+	for (let i = 0; i < n; i++) {
+		const [x1, z1] = coastline[i];
+		const [x2, z2] = coastline[(i + 1) % n];
+
+		const a1 = Math.atan2(z1, x1);
+		let a2 = Math.atan2(z2, x2);
+		let aT = normTheta;
+
+		while (a2 - a1 > Math.PI) a2 -= Math.PI * 2;
+		while (a2 - a1 < -Math.PI) a2 += Math.PI * 2;
+		while (aT - a1 > Math.PI) aT -= Math.PI * 2;
+		while (aT - a1 < -Math.PI) aT += Math.PI * 2;
+
+		if ((aT >= a1 && aT <= a2) || (aT >= a2 && aT <= a1)) {
+			const span = a2 - a1;
+			const r1 = Math.hypot(x1, z1);
+			const r2 = Math.hypot(x2, z2);
+			if (Math.abs(span) < 1e-5) {
+				return r1;
+			}
+			const t = Math.max(0, Math.min(1, (aT - a1) / span));
+			return r1 + t * (r2 - r1);
+		}
+	}
+
+	return fallbackR;
+}
+
 function sampleBilinearHeightmap(
 	x: number,
 	z: number,
@@ -157,9 +194,21 @@ export class IslandMesh {
 				const theta = (j / sectors) * Math.PI * 2;
 				const noiseVal = fbmNoise(theta, seed);
 
-				// Organic non-circular radial perturbation (coves & peninsulas)
-				const radiusPerturbation = 0.88 + 0.22 * noiseVal;
-				const currentR = normR * r * radiusPerturbation;
+				// Authoritative shoreline radius from coastline polygon, or harmonic perturbation fallback
+				const rShore =
+					config.coastline && config.coastline.length >= 3
+						? sampleCoastlineRadius(theta, config.coastline, r)
+						: r * (0.88 + 0.22 * noiseVal);
+
+				let currentR: number;
+				if (normR <= 0.88) {
+					// Emergent landmass: scales from peak summit (normR=0) to exact shoreline contour (normR=0.88)
+					currentR = (normR / 0.88) * rShore;
+				} else {
+					// Submerged apron: rolls smoothly into seabed
+					const apronT = (normR - 0.88) / 0.12;
+					currentR = rShore + apronT * (rShore * 0.20);
+				}
 
 				const x = Math.cos(theta) * currentR;
 				const z = Math.sin(theta) * currentR;

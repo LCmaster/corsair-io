@@ -26,21 +26,21 @@ export interface WakeConfig {
 
 export const DefaultWakeConfig: WakeConfig = {
 	enabled: true,
-	lifetime: 4.0,
+	lifetime: 4.5,
 	sampleInterval: 0.04, // 25 Hz
-	sampleDistance: 0.60, // smooth sampling every 0.6m
+	sampleDistance: 0.50, // smooth sampling every 0.5m
 	teleportDistanceThreshold: 25.0,
 
 	minSpeed: 0.8,
 	maxSpeed: 28.0,
 
-	sternSeparation: 5.0, // Matches 5.6m Sloop poop deck quarter width (starts right at hull corners)
-	minWidth: 0.5, // Starts narrow and tapered at the stern
-	maxWidth: 2.6, // Generous, billowy cartoon foam at full sail
-	maxDivergence: 7.2, // Pronounced, majestic Kelvin wake V-expansion
+	sternSeparation: 4.8, // Originates at port and starboard quarter transom corners
+	minWidth: 0.8, // Soft tapered origin
+	maxWidth: 3.8, // Generous, expanding cartoon seafoam
+	maxDivergence: 10.5, // Natural Kelvin wake V-expansion fan
 
-	foamOpacity: 0.95,
+	foamOpacity: 0.82, // Translucent froth allowing oceanic depth to shine through
 	noiseScale: 8.0,
 	noiseSpeed: 0.6,
-	dissolvePower: 1.2
+	dissolvePower: 1.1
 };

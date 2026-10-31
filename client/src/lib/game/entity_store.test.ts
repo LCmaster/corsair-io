@@ -198,4 +198,84 @@ describe('EntityStore terrain', () => {
 		expect(store.isSelfDocked()).toBe(true);
 		expect(store.isSelfInCombat()).toBe(true);
 	});
+
+	it('loads unified world manifest and populates coastlines and sandbar polygons', async () => {
+		const store = new EntityStore();
+
+		// Mock global fetch for /api/world/manifest
+		const mockManifest = {
+			version: 1,
+			worldSeed: 12345,
+			worldSize: 6000,
+			generatorVersion: 2,
+			islands: [
+				{
+					id: 1,
+					name: 'San Juan',
+					x: 500,
+					z: 500,
+					radius: 120,
+					archetype: 'crescent',
+					seed: 999,
+					coastline: [
+						[-50, -50],
+						[50, -50],
+						[50, 50],
+						[-50, 50]
+					] as [number, number][],
+					boundary: [
+						[-80, -80],
+						[80, -80],
+						[80, 80],
+						[-80, 80]
+					] as [number, number][]
+				}
+			],
+			sandbars: [
+				{
+					id: 10,
+					x: 800,
+					z: 800,
+					radius: 60,
+					archetype: 's_ridge',
+					seed: 777,
+					crestDepth: -0.75,
+					edgeDepth: -2.5,
+					polygon: [
+						[-30, -10],
+						[30, -10],
+						[30, 10],
+						[-30, 10]
+					] as [number, number][]
+				}
+			]
+		};
+
+		const originalFetch = global.fetch;
+		global.fetch = async (url: RequestInfo | URL) => {
+			if (String(url).includes('/api/world/manifest')) {
+				return {
+					ok: true,
+					json: async () => mockManifest
+				} as Response;
+			}
+			return { ok: false } as Response;
+		};
+
+		try {
+			const success = await store.loadWorldManifest();
+			expect(success).toBe(true);
+			expect(store.getWorldSize()).toBe(6000);
+			expect(store.getIslands().length).toBe(1);
+			expect(store.getIslands()[0].coastline?.length).toBe(4);
+			expect(store.getIslands()[0].boundary?.length).toBe(4);
+			expect(store.getIslands()[0].archetype).toBe('crescent');
+
+			expect(store.getSandbars().length).toBe(1);
+			expect(store.getSandbars()[0].polygon?.length).toBe(4);
+			expect(store.getSandbars()[0].crestDepth).toBe(-0.75);
+		} finally {
+			global.fetch = originalFetch;
+		}
+	});
 });

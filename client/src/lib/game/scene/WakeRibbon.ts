@@ -138,31 +138,34 @@ export class WakeRibbon {
 
 				void main() {
 					// vUv.y: 0.0 at ship stern, 1.0 at trail tail
-					// 1. Soft head taper: leading tip fades in softly over the first 7% to prevent blunt geometric cutoff
-					float headFade = smoothstep(0.0, 0.07, vUv.y);
+					// 1. Soft head taper: leading tip originates softly near stern quarters
+					float headFade = smoothstep(0.0, 0.10, vUv.y);
 
-					// 2. Soft scalloped cartoon edges: rounded organic bubbles along ribbon borders
-					float scallop = sin(vUv.y * 14.0 - uTime * 2.0 + vUv.x * 5.0) * 0.06;
-					float edgeFade = smoothstep(0.0, 0.16, vUv.x + scallop) * smoothstep(1.0, 0.84, vUv.x - scallop);
+					// 2. Translucent billowy Gaussian cross-section across ribbon width:
+					// Soft airy crest at the center fading smoothly toward the outer edges (zero rigid edges!)
+					float centerDist = abs(vUv.x - 0.5) * 2.0; // 0.0 at center, 1.0 at outer edge
+					float scallop = sin(vUv.y * 12.0 - uTime * 1.5 + vUv.x * 4.0) * 0.08;
+					float edgeFade = smoothstep(1.0, 0.0, centerDist + scallop);
+					edgeFade = pow(edgeFade, 1.35); // Soft velvety falloff
 
-					// 3. Progressive age fade
-					float ageFade = 1.0 - smoothstep(0.55, 1.0, vUv.y);
+					// 3. Progressive age dissipation
+					float ageFade = 1.0 - smoothstep(0.40, 1.0, vUv.y);
 
-					// 4. Smooth antialiased procedural dissolution (no 1-bit harsh discard sawteeth!)
-					float dissolveThreshold = pow(vUv.y, uDissolvePower) * 0.88;
-					vec2 foamUv = vec2(vUv.x * 5.0, vUv.y * 18.0 - uTime * 0.45);
+					// 4. Procedural multi-scale foam bubbles
+					vec2 foamUv = vec2(vUv.x * 6.0, vUv.y * 16.0 - uTime * 0.40);
 					float n1 = noise(foamUv);
-					float n2 = noise(foamUv * 2.2 + vec2(2.1, 4.3));
-					float foamNoise = n1 * 0.70 + n2 * 0.30;
+					float n2 = noise(foamUv * 2.4 + vec2(1.7, 3.2));
+					float foamNoise = n1 * 0.65 + n2 * 0.35;
 
-					// Softly shreds older foam into airy, puffy cartoon clusters
-					float dissolve = smoothstep(dissolveThreshold - 0.14, dissolveThreshold + 0.14, foamNoise);
+					// Dissolution: older foam breaks apart into dispersed frothy clusters
+					float dissolveThreshold = pow(vUv.y, uDissolvePower) * 0.80;
+					float dissolve = smoothstep(dissolveThreshold - 0.20, dissolveThreshold + 0.20, foamNoise);
 
 					float alpha = headFade * edgeFade * ageFade * dissolve * uFoamOpacity;
 					if (alpha < 0.005) discard;
 
-					// 5. Dual-tone cartoon color: bright white froth with tropical turquoise seafoam rim
-					vec3 finalColor = mix(uSeafoamColor, uColor, smoothstep(0.20, 0.65, foamNoise));
+					// 5. Stylized two-tone palette: warm white frothy crown with soft seafoam cyan rim
+					vec3 finalColor = mix(uSeafoamColor, uColor, smoothstep(0.25, 0.70, foamNoise * edgeFade));
 
 					gl_FragColor = vec4(finalColor, alpha);
 				}
@@ -296,28 +299,28 @@ export class WakeRibbon {
 			const vIdx = i * 2;
 			const pIdx = vIdx * 3;
 
-			// Left Ribbon Buffer
+			// Left Ribbon Buffer: elevated by +0.22m to conform smoothly over wave crests without clipping
 			this.leftPositions[pIdx] = leftOutX;
-			this.leftPositions[pIdx + 1] = waveLeftOut.y + 0.12;
+			this.leftPositions[pIdx + 1] = waveLeftOut.y + 0.22;
 			this.leftPositions[pIdx + 2] = leftOutZ;
 			this.leftUvs[vIdx * 2] = 0.0;
 			this.leftUvs[vIdx * 2 + 1] = ageFactor;
 
 			this.leftPositions[pIdx + 3] = leftInX;
-			this.leftPositions[pIdx + 4] = waveLeftIn.y + 0.12;
+			this.leftPositions[pIdx + 4] = waveLeftIn.y + 0.22;
 			this.leftPositions[pIdx + 5] = leftInZ;
 			this.leftUvs[(vIdx + 1) * 2] = 1.0;
 			this.leftUvs[(vIdx + 1) * 2 + 1] = ageFactor;
 
-			// Right Ribbon Buffer
+			// Right Ribbon Buffer: elevated by +0.22m to conform smoothly over wave crests without clipping
 			this.rightPositions[pIdx] = rightInX;
-			this.rightPositions[pIdx + 1] = waveRightIn.y + 0.12;
+			this.rightPositions[pIdx + 1] = waveRightIn.y + 0.22;
 			this.rightPositions[pIdx + 2] = rightInZ;
 			this.rightUvs[vIdx * 2] = 1.0;
 			this.rightUvs[vIdx * 2 + 1] = ageFactor;
 
 			this.rightPositions[pIdx + 3] = rightOutX;
-			this.rightPositions[pIdx + 4] = waveRightOut.y + 0.12;
+			this.rightPositions[pIdx + 4] = waveRightOut.y + 0.22;
 			this.rightPositions[pIdx + 5] = rightOutZ;
 			this.rightUvs[(vIdx + 1) * 2] = 0.0;
 			this.rightUvs[(vIdx + 1) * 2 + 1] = ageFactor;
