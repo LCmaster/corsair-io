@@ -28,14 +28,14 @@ export async function preloadShipModel(): Promise<THREE.Group | null> {
 	gltfShipPromise = new Promise((resolve) => {
 		const loader = new GLTFLoader();
 		loader.load(
-			'/models/ship.glb',
+			'/models/galleon.glb',
 			(gltf) => {
 				gltfShipTemplate = gltf.scene;
 				resolve(gltfShipTemplate);
 			},
 			undefined,
 			(err) => {
-				console.warn('Failed to load /models/ship.glb, falling back to procedural mesh:', err);
+				console.warn('Failed to load /models/galleon.glb, falling back to procedural mesh:', err);
 				resolve(null);
 			}
 		);
@@ -123,11 +123,22 @@ export class SloopMesh {
 			this.gltfGroup.remove(this.gltfGroup.children[0]);
 		}
 
+		const isGalleon = template.getObjectByName('Ship') !== undefined;
 		const clone = template.clone(true);
-		const scale = 3.6;
-		clone.scale.set(scale, scale, scale);
-		clone.rotation.y = Math.PI;
-		clone.position.set(0, -0.6, -0.5);
+
+		if (isGalleon) {
+			// galleon.glb: 1:1 meter scale (LOA 54.5m, Height 40m, Beam 30.5m)
+			// Scale to match game naval scale (LOA ~17.4m, Mast Height ~12.8m)
+			const scale = 0.32;
+			clone.scale.set(scale, scale, scale);
+			clone.rotation.y = 0; // Galleon model is natively forward-facing (-Z)
+			clone.position.set(0, -1.0, 1.2); // Center along Z pivot and sink keel into waterline
+		} else {
+			const scale = 3.6;
+			clone.scale.set(scale, scale, scale);
+			clone.rotation.y = Math.PI;
+			clone.position.set(0, -0.6, -0.5);
+		}
 
 		const sailTex = NauticalPalette.getSailTexture();
 
@@ -168,7 +179,7 @@ export class SloopMesh {
 			if (child instanceof THREE.Mesh) {
 				child.castShadow = true;
 				child.receiveShadow = true;
-				if (child.name === 'boat') {
+				if (child.name === 'boat' || child.name === 'Ship') {
 					child.material = boatMat;
 				} else if (child.name === 'cloth') {
 					child.material = clothMat;
