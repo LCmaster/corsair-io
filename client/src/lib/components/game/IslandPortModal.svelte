@@ -66,14 +66,9 @@
 			<div class="flex items-center space-x-3">
 				<div class="text-3xl filter drop-shadow">⚓</div>
 				<div>
-					<div class="flex items-center space-x-2">
-						<h2 class="font-nautical font-black text-amber-300 text-xl tracking-wider uppercase">
-							{island?.name ?? 'Port Safe Harbor'}
-						</h2>
-					</div>
-					<p class="text-stone-300 text-xs font-serif italic mt-0.5">
-						Sails furled • Sovereign trading post & drydock
-					</p>
+					<h2 class="font-nautical font-black text-amber-300 text-xl tracking-wider uppercase">
+						{island?.name ?? 'Port Safe Harbor'}
+					</h2>
 				</div>
 			</div>
 
