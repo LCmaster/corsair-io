@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { EntityStore } from '$lib/game/entity_store';
 import { CameraController, type CameraMode } from './CameraController';
 import { SloopMesh, preloadShipModel } from './SloopMesh';
+import { GalleonMesh, preloadGalleonModel } from './GalleonMesh';
 import { AimReticle } from './AimReticle';
 import { CollisionDebugView } from './CollisionDebugView';
 import { SinkingWreckManager } from './SinkingWreck';
@@ -10,6 +11,17 @@ import { normalizeAngle } from '../math';
 import { WorldEnvironment } from './WorldEnvironment';
 import { ProjectileManager } from './ProjectileManager';
 import { CrateManager } from './CrateManager';
+
+export type ShipMeshInstance = SloopMesh | GalleonMesh;
+
+export function isGalleonVariant(maxHealth: number): boolean {
+	// War Galleon BaseHP = 450, Trade Galleon BaseHP = 400
+	return maxHealth >= 380;
+}
+
+export function createShipMesh(isGalleon: boolean, isSelf: boolean): ShipMeshInstance {
+	return isGalleon ? new GalleonMesh(isSelf) : new SloopMesh(isSelf);
+}
 
 export interface SceneManagerOptions {
 	canvas: HTMLCanvasElement;
@@ -41,8 +53,8 @@ export class SceneManager {
 	private readonly crateManager: CrateManager;
 
 	// Ships & Aim
-	private readonly selfShipMesh: SloopMesh;
-	private readonly remoteShipMeshes = new Map<number, SloopMesh>();
+	private selfShipMesh: ShipMeshInstance;
+	private readonly remoteShipMeshes = new Map<number, ShipMeshInstance>();
 	private readonly sinkingWreckManager: SinkingWreckManager;
 	private readonly aimReticle: AimReticle;
 	private readonly collisionDebug: CollisionDebugView;
@@ -61,6 +73,7 @@ export class SceneManager {
 
 	constructor(options: SceneManagerOptions) {
 		preloadShipModel();
+		preloadGalleonModel();
 		this.canvas = options.canvas;
 		this.entityStore = options.entityStore;
 
@@ -147,6 +160,20 @@ export class SceneManager {
 	public getSelfPosition(): Vec2D {
 		const pos = this.selfShipMesh.group.position;
 		return sceneToWorld(pos.x, pos.z);
+	}
+
+	public setSelfShipType(type: 'sloop' | 'galleon'): void {
+		const needsGalleon = type === 'galleon';
+		const isCurrentlyGalleon = this.selfShipMesh instanceof GalleonMesh;
+		if (needsGalleon === isCurrentlyGalleon) return;
+
+		this.scene.remove(this.selfShipMesh.group);
+		this.scene.remove(this.selfShipMesh.wake.mesh);
+		this.selfShipMesh.dispose();
+
+		this.selfShipMesh = createShipMesh(needsGalleon, true);
+		this.scene.add(this.selfShipMesh.group);
+		this.scene.add(this.selfShipMesh.wake.mesh);
 	}
 
 	public handleResize(width: number, height: number): void {
@@ -256,6 +283,12 @@ export class SceneManager {
 		let targetHeading = 0;
 
 		if (selfState) {
+			const shouldBeGalleon = isGalleonVariant(selfState.maxHealth);
+			const isCurrentlyGalleon = this.selfShipMesh instanceof GalleonMesh;
+			if (shouldBeGalleon !== isCurrentlyGalleon) {
+				this.setSelfShipType(shouldBeGalleon ? 'galleon' : 'sloop');
+			}
+
 			const selfPose = sampled?.ships.find((s) => s.id === selfState.shipId);
 			if (selfPose) {
 				targetX = selfPose.x;
@@ -360,17 +393,27 @@ export class SceneManager {
 				}
 				activeRemoteIds.add(shipPose.id);
 
+				const remoteShipData = this.entityStore.getShips().get(shipPose.id);
+				const isGalleon = isGalleonVariant(remoteShipData?.maxHealth ?? 100);
+
 				let mesh = this.remoteShipMeshes.get(shipPose.id);
-				if (!mesh) {
-					mesh = new SloopMesh();
+				if (
+					!mesh ||
+					(isGalleon && !(mesh instanceof GalleonMesh)) ||
+					(!isGalleon && !(mesh instanceof SloopMesh))
+				) {
+					if (mesh) {
+						this.scene.remove(mesh.group);
+						this.scene.remove(mesh.wake.mesh);
+						mesh.dispose();
+					}
+					mesh = createShipMesh(isGalleon, false);
 					this.scene.add(mesh.group);
 					this.scene.add(mesh.wake.mesh);
 					this.remoteShipMeshes.set(shipPose.id, mesh);
 				}
 
 				mesh.updatePose(shipPose.x, shipPose.z, shipPose.heading, elapsed, 0, shipPose.speed, 1.0);
-
-				const remoteShipData = this.entityStore.getShips().get(shipPose.id);
 				const isRemoteDocked = ((remoteShipData?.flags ?? 0) & 0x01) !== 0;
 				const isRemoteInvulnerable = ((remoteShipData?.flags ?? 0) & 0x04) !== 0;
 				mesh.setDocked(isRemoteDocked);

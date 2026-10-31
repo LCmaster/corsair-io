@@ -221,6 +221,18 @@
 				entityStore: session.entityStore
 			});
 
+			if (typeof window !== 'undefined') {
+				const params = new URLSearchParams(window.location.search);
+				if (params.get('ship') === 'galleon') {
+					sceneManager.setSelfShipType('galleon');
+				}
+				(window as unknown as { setShipType?: (type: 'sloop' | 'galleon') => void }).setShipType = (
+					type: 'sloop' | 'galleon'
+				) => {
+					sceneManager?.setSelfShipType(type);
+				};
+			}
+
 			// Wire callbacks from session to sceneManager
 			session.callbacks = {
 				onInitTerrain: () => sceneManager?.initTerrain(),
