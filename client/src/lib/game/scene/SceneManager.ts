@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Ocean, sampleWaveHeight } from './Ocean';
+import { Ocean, sampleWaveHeight, type TerrainItem } from './Ocean';
 import { createWoodenCrateMesh, createGoldenCrateMesh } from './CrateMesh';
 import { SloopMesh, preloadShipModel } from './SloopMesh';
 import { BuoyPerimeter } from './BuoyPerimeter';
@@ -210,17 +210,6 @@ export class SceneManager {
 
 		if (this.collisionDebug.isEnabled()) {
 			this.collisionDebug.rebuild();
-		}
-				fetch(`/api/sandbars/${sandbar.id}/geometry`)
-					.then((res) => (res.ok ? res.json() : null))
-					.then((geo) => {
-						if (geo?.polygon) {
-							sandbar.polygon = geo.polygon;
-							mesh.applyPolygon(geo.polygon);
-						}
-					})
-					.catch(() => {});
-			}
 		}
 
 		// Pass terrain to ocean shader for tropical shallows and caustics
