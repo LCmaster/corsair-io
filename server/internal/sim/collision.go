@@ -37,25 +37,54 @@ func ResolveIslandCollision(ship *ShipEntity, island config.Island) {
 	dz := ship.Z() - island.Z
 	distSq := dx*dx + dz*dz
 
-	collRadius := island.Radius
-	if island.DockRadius > island.Radius {
-		collRadius = (island.Radius + island.DockRadius) * 0.5
-	}
-	minDist := collRadius + ship.Radius()
+	var colliding bool
+	var nx, nz float32
+	var clampX, clampZ float32
 
-	if distSq < minDist*minDist {
-		dist := float32(math.Sqrt(float64(distSq)))
-		var nx, nz float32
-		if dist > 0.0001 {
-			nx = dx / dist
-			nz = dz / dist
-		} else {
-			nx = 1.0
-			nz = 0.0
+	if len(island.Coastline) > 0 {
+		// Shape-aware 2D coastline polygon collision
+		qx, qz, outNx, outNz, edgeDist, inside := ClosestPointOnPolygon(dx, dz, island.Coastline)
+		shipR := ship.Radius()
+
+		if inside {
+			// Penetrated into land: push out to perimeter + ship radius
+			colliding = true
+			nx, nz = outNx, outNz
+			clampX = island.X + qx + nx*shipR
+			clampZ = island.Z + qz + nz*shipR
+		} else if edgeDist < shipR {
+			// Touching or overlapping shoreline
+			colliding = true
+			nx, nz = outNx, outNz
+			clampX = island.X + qx + nx*shipR
+			clampZ = island.Z + qz + nz*shipR
 		}
+	} else {
+		// Legacy circular collision fallback
+		collRadius := island.Radius
+		if island.DockRadius > island.Radius {
+			collRadius = (island.Radius + island.DockRadius) * 0.5
+		}
+		minDist := collRadius + ship.Radius()
 
+		if distSq < minDist*minDist {
+			colliding = true
+			dist := float32(math.Sqrt(float64(distSq)))
+			if dist > 0.0001 {
+				nx = dx / dist
+				nz = dz / dist
+			} else {
+				nx = 1.0
+				nz = 0.0
+			}
+			clampX = island.X + nx*minDist
+			clampZ = island.Z + nz*minDist
+		}
+	}
+
+	if colliding {
 		// Firmly clamp ship outside physical island shoreline perimeter
-		ship.SetPos(island.X+nx*minDist, island.Z+nz*minDist)
+		ship.SetPos(clampX, clampZ)
 		ship.SetLateralSpeed(0)
 
 		heading := ship.Heading()

@@ -20,7 +20,7 @@ var (
 	ErrDockMovingTooFast = errors.New("ship moving too fast to dock safely")
 )
 
-// FindNearestIslandForDocking finds an island whose DockRadius contains the ship.
+// FindNearestIslandForDocking finds an island whose territory boundary (or DockRadius fallback) contains the ship.
 func FindNearestIslandForDocking(islands []config.Island, ship *ShipEntity) (config.Island, bool) {
 	var nearest config.Island
 	minDist := float32(math.MaxFloat32)
@@ -31,7 +31,16 @@ func FindNearestIslandForDocking(islands []config.Island, ship *ShipEntity) (con
 		dz := ship.Z() - isle.Z
 		dist := float32(math.Sqrt(float64(dx*dx + dz*dz)))
 
-		if dist <= isle.DockRadius {
+		isInside := false
+		if len(isle.Boundary) > 0 {
+			// Shape-aware territory check: ship can initiate docking anywhere inside island boundary
+			isInside = PointInPolygon(dx, dz, isle.Boundary)
+		} else {
+			// Legacy fallback circular docking perimeter
+			isInside = dist <= isle.DockRadius
+		}
+
+		if isInside {
 			if dist < minDist {
 				minDist = dist
 				nearest = isle
@@ -115,7 +124,21 @@ func StepDocking(world *World, dt float32) {
 				dx := ship.X() - isle.X
 				dz := ship.Z() - isle.Z
 				dist := float32(math.Sqrt(float64(dx*dx + dz*dz)))
-				if dist > isle.DockRadius+15.0 {
+
+				outside := false
+				if len(isle.Boundary) > 0 {
+					// Polygon boundary check with 15m safety tolerance
+					_, _, _, _, edgeDist, inside := ClosestPointOnPolygon(dx, dz, isle.Boundary)
+					if !inside && edgeDist > 15.0 {
+						outside = true
+					}
+				} else {
+					if dist > isle.DockRadius+15.0 {
+						outside = true
+					}
+				}
+
+				if outside {
 					// Forced undock if dragged or knocked outside safe harbor
 					ship.SetDocked(false, 0)
 				}
