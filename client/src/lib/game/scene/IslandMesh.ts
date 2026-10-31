@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { worldToScene } from './coords';
 
 export interface IslandConfig {
@@ -94,10 +95,35 @@ function findShorelineRadius(
 	return (rLow + rHigh) * 0.5;
 }
 
-const COLOR_SUBMERGED = new THREE.Color(0xf4dcb4); // Submerged seabed golden sand matching SeabedMesh
-const COLOR_BEACH = new THREE.Color(0xe4cf9b);      // Caribbean golden sand
-const COLOR_JUNGLE = new THREE.Color(0x2e6b27);     // Lush tropical green
-const COLOR_STONE = new THREE.Color(0x4a443d);      // Volcanic rock
+const COLOR_SUBMERGED = new THREE.Color(0xf3dcaf); // Submerged seabed golden sand matching SeabedMesh
+const COLOR_BEACH = new THREE.Color(0xe6cf9b);      // Warm Caribbean beach sand
+const COLOR_SHELF = new THREE.Color(0xd4b27d);      // Limestone / sandstone terrace
+const COLOR_JUNGLE = new THREE.Color(0x2e7d32);     // Lush emerald jungle plateau
+const COLOR_STONE = new THREE.Color(0x45403a);      // Dark slate / volcanic basalt summit
+
+export function sampleTerrainColor(y: number, maxHeight: number): THREE.Color {
+	const c = new THREE.Color();
+	if (y <= 0.3) {
+		const t = Math.max(0.0, Math.min(1.0, (0.3 - y) / 2.0));
+		c.lerpColors(COLOR_BEACH, COLOR_SUBMERGED, t);
+	} else if (y <= 2.5) {
+		const t = (y - 0.3) / 2.2;
+		c.lerpColors(COLOR_BEACH, COLOR_SHELF, t * 0.4);
+	} else if (y <= 8.5) {
+		// Sandstone / limestone terrace shelf
+		const t = (y - 2.5) / 6.0;
+		c.lerpColors(COLOR_SHELF, COLOR_JUNGLE, t);
+	} else if (y <= maxHeight * 0.70) {
+		// Lush emerald jungle plateau
+		const t = (y - 8.5) / Math.max(1.0, maxHeight * 0.70 - 8.5);
+		c.lerpColors(COLOR_JUNGLE, COLOR_STONE, t * 0.25);
+	} else {
+		// Volcanic summit crags
+		const t = Math.min(1.0, (y - maxHeight * 0.70) / Math.max(1.0, maxHeight * 0.30));
+		c.lerpColors(COLOR_JUNGLE, COLOR_STONE, 0.35 + t * 0.65);
+	}
+	return c;
+}
 
 export class IslandMesh {
 	public readonly group: THREE.Group;
@@ -116,8 +142,8 @@ export class IslandMesh {
 		const seed = config.id * 1.6180339887;
 
 		// 1. Procedural Radial Harmonic FBM Heightfield Mesh
-		const rings = 32;
-		const sectors = 64;
+		const rings = 40;
+		const sectors = 120;
 		const vertices: number[] = [];
 		const colors: number[] = [];
 		const indices: number[] = [];
@@ -163,21 +189,7 @@ export class IslandMesh {
 
 				vertices.push(x, y, z);
 
-				// Vertex coloring based on elevation and terrain slope
-				const vColor = new THREE.Color();
-				if (y <= 0.3) {
-					vColor.copy(COLOR_SUBMERGED);
-				} else if (y <= 2.5) {
-					const t = (y - 0.3) / 2.2;
-					vColor.lerpColors(COLOR_BEACH, COLOR_JUNGLE, t * 0.3);
-				} else if (y <= maxHeight * 0.68) {
-					const t = (y - 2.5) / (maxHeight * 0.68 - 2.5);
-					vColor.lerpColors(COLOR_JUNGLE, COLOR_STONE, t * 0.25);
-				} else {
-					const t = Math.min(1.0, (y - maxHeight * 0.68) / (maxHeight * 0.32));
-					vColor.lerpColors(COLOR_JUNGLE, COLOR_STONE, 0.4 + t * 0.6);
-				}
-
+				const vColor = sampleTerrainColor(y, maxHeight);
 				colors.push(vColor.r, vColor.g, vColor.b);
 			}
 		}
@@ -207,13 +219,17 @@ export class IslandMesh {
 		terrainGeo.setIndex(indices);
 		terrainGeo.computeVertexNormals();
 
+		// Stylized crease-aware normals: smooth plateaus and slopes, crisp cliff drops
+		const creasedTerrainGeo = toCreasedNormals(terrainGeo, THREE.MathUtils.degToRad(42));
+		terrainGeo.dispose();
+
 		const terrainMat = new THREE.MeshStandardMaterial({
 			vertexColors: true,
-			roughness: 0.88,
-			metalness: 0.1,
-			flatShading: true
+			roughness: 0.82,
+			metalness: 0.05,
+			flatShading: false
 		});
-		this.terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+		this.terrainMesh = new THREE.Mesh(creasedTerrainGeo, terrainMat);
 		this.terrainMesh.receiveShadow = true;
 		this.terrainMesh.castShadow = true;
 		this.group.add(this.terrainMesh);
@@ -396,8 +412,8 @@ export class IslandMesh {
 		if (elevations.length < resolution * resolution) return;
 
 		const extent = this.config.radius * 1.55;
-		const rings = 40;
-		const sectors = 96;
+		const rings = 48;
+		const sectors = 144;
 		const vertices: number[] = [];
 		const colors: number[] = [];
 		const indices: number[] = [];
@@ -430,7 +446,7 @@ export class IslandMesh {
 				} else {
 					// Submerged coastal shelf: slopes smoothly from 0.05m down to -1.8m
 					const t = (normR - 0.85) / 0.15;
-					currentR = rCoast * (1.0 + t * 0.12);
+					currentR = rCoast * (1.0 + t * 0.15);
 					y = 0.05 - t * 1.85;
 				}
 
@@ -439,20 +455,7 @@ export class IslandMesh {
 
 				vertices.push(x, y, z);
 
-				const vColor = new THREE.Color();
-				if (y <= 0.3) {
-					const t = Math.max(0.0, Math.min(1.0, (0.3 - y) / 2.0));
-					vColor.lerpColors(COLOR_BEACH, COLOR_SUBMERGED, t);
-				} else if (y <= 2.5) {
-					const t = (y - 0.3) / 2.2;
-					vColor.lerpColors(COLOR_BEACH, COLOR_JUNGLE, t * 0.3);
-				} else if (y <= maxHeight * 0.68) {
-					const t = (y - 2.5) / (maxHeight * 0.68 - 2.5);
-					vColor.lerpColors(COLOR_JUNGLE, COLOR_STONE, t * 0.25);
-				} else {
-					const t = Math.min(1.0, (y - maxHeight * 0.68) / (maxHeight * 0.32));
-					vColor.lerpColors(COLOR_JUNGLE, COLOR_STONE, 0.4 + t * 0.6);
-				}
+				const vColor = sampleTerrainColor(y, maxHeight);
 				colors.push(vColor.r, vColor.g, vColor.b);
 			}
 		}
@@ -479,8 +482,12 @@ export class IslandMesh {
 		newGeo.setIndex(indices);
 		newGeo.computeVertexNormals();
 
+		// Stylized crease-aware normals: velvety smooth slopes and plateaus, crisp cliff drops
+		const creasedGeo = toCreasedNormals(newGeo, THREE.MathUtils.degToRad(42));
+		newGeo.dispose();
+
 		this.terrainMesh.geometry.dispose();
-		this.terrainMesh.geometry = newGeo;
+		this.terrainMesh.geometry = creasedGeo;
 	}
 
 	dispose(): void {

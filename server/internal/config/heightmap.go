@@ -25,6 +25,97 @@ type HeightmapGrid struct {
 	MaxH       float32   `json:"maxHeight"`
 }
 
+func smoothstep(edge0, edge1, x float32) float32 {
+	t := (x - edge0) / (edge1 - edge0)
+	if t < 0 {
+		return 0
+	}
+	if t > 1 {
+		return 1
+	}
+	return t * t * (3.0 - 2.0*t)
+}
+
+func evaluateArchetypeStrata(st SpineType, u float32, maxHeight float32, detail float32) float32 {
+	// u in [0, 1] where 0 is shoreline shelf (2.2m) and 1 is inner mountain spine
+	switch st {
+	case SpineCrescent:
+		// Atoll / Crescent Lagoon:
+		// Lower sandy terrace (2.2m -> 5.5m), mid terrace (5.5m -> 10.0m), crescent rim (up to maxHeight * 0.65)
+		if u < 0.40 {
+			t := smoothstep(0.0, 0.40, u)
+			return 2.2 + t*3.3 + detail*0.4
+		} else if u < 0.70 {
+			t := smoothstep(0.40, 0.70, u)
+			return 5.5 + t*4.5 + detail*0.5
+		} else {
+			t := smoothstep(0.70, 1.0, u)
+			rimH := maxHeight * 0.65
+			return 10.0 + t*(rimH-10.0) + detail*0.8
+		}
+
+	case SpineTwinPeak:
+		// Volcanic Spires & Saddle:
+		// Coastal jungle shelf (2.2m -> 8.0m), sheer volcanic rise to twin peaks (8.0m -> maxHeight)
+		if u < 0.35 {
+			t := smoothstep(0.0, 0.35, u)
+			return 2.2 + t*5.8 + detail*0.4
+		} else if u < 0.60 {
+			t := smoothstep(0.35, 0.60, u)
+			return 8.0 + t*12.0 + detail*0.6
+		} else {
+			t := smoothstep(0.60, 1.0, u)
+			return 20.0 + t*(maxHeight-20.0) + detail*1.2
+		}
+
+	case SpineDeepBay:
+		// Amphitheater Mesa:
+		// Coastal landing (2.2m -> 3.5m), steep sheer cliff rise (3.5m -> 18.0m), broad flat mesa tableland
+		if u < 0.20 {
+			t := smoothstep(0.0, 0.20, u)
+			return 2.2 + t*1.3 + detail*0.3
+		} else if u < 0.45 {
+			t := smoothstep(0.20, 0.45, u)
+			return 3.5 + t*14.5 + detail*0.5
+		} else {
+			t := smoothstep(0.45, 1.0, u)
+			mesaH := maxHeight * 0.75
+			return 18.0 + t*(mesaH-18.0)*0.35 + detail*0.4 // Expansive flat tableland
+		}
+
+	case SpineElongated:
+		// 3 Tiered Agricultural/Forest Shelves:
+		// Shelf 1: 2.2m -> 7.0m, Shelf 2: 7.0m -> 16.0m, Shelf 3: 16.0m -> maxHeight
+		if u < 0.30 {
+			t := smoothstep(0.0, 0.30, u)
+			return 2.2 + t*4.8 + detail*0.3
+		} else if u < 0.65 {
+			t := smoothstep(0.30, 0.65, u)
+			return 7.0 + t*9.0 + detail*0.5
+		} else {
+			t := smoothstep(0.65, 1.0, u)
+			return 16.0 + t*(maxHeight-16.0) + detail*0.8
+		}
+
+	case SpineMultiPeninsula:
+		// Finger Mesas & Fjords:
+		// Low peninsula finger (2.2m -> 7.5m), stepped promontory (7.5m -> 17.0m), upper ridge
+		if u < 0.38 {
+			t := smoothstep(0.0, 0.38, u)
+			return 2.2 + t*5.3 + detail*0.3
+		} else if u < 0.70 {
+			t := smoothstep(0.38, 0.70, u)
+			return 7.5 + t*9.5 + detail*0.5
+		} else {
+			t := smoothstep(0.70, 1.0, u)
+			return 17.0 + t*(maxHeight*0.75-17.0) + detail*0.7
+		}
+
+	default:
+		return 2.2 + u*(maxHeight-2.2) + detail
+	}
+}
+
 // SampleContinuousElevation evaluates procedural island elevation at local coordinates (lx, lz)
 // without requiring grid rasterization.
 func SampleContinuousElevation(profile IslandSpineProfile, noiseSeed uint32, lx, lz float32) float32 {
@@ -50,22 +141,19 @@ func SampleContinuousElevation(profile IslandSpineProfile, noiseSeed uint32, lx,
 
 	normR := baseDist - float32(fbm)*0.20
 
-	// 4. Elevation Profile Grading
+	// 4. Elevation Profile Grading with Stepped Geological Strata
 	if normR >= 1.0 {
 		t := float32(math.Min(1.0, float64((normR-1.0)/0.40)))
 		return -0.1 - t*(float32(math.Abs(MinOceanElevation))-0.1)
-	} else if normR > 0.80 {
-		t := (1.0 - normR) / 0.20
+	} else if normR > 0.85 {
+		// Smooth sandy beach waterline: 0.0m to 2.2m
+		t := (1.0 - normR) / 0.15
 		return t * 2.2
-	} else if normR > 0.35 {
-		t := (0.80 - normR) / 0.45
-		plateauH := profile.MaxHeight * 0.65
-		detail := 0.6 * float32(simplexNoise2D(noiseSeed+5, float64(lx*0.04), float64(lz*0.04)))
-		return 2.2 + t*(plateauH-2.2) + detail
 	} else {
-		t := (0.35 - normR) / 0.35
-		cragDetail := 1.5 * float32(simplexNoise2D(noiseSeed+9, float64(lx*0.08), float64(lz*0.08)))
-		return profile.MaxHeight*0.65 + t*(profile.MaxHeight*0.35) + cragDetail
+		// Stepped geological strata inland: u in [0, 1]
+		u := (0.85 - normR) / 0.85
+		detail := 0.8 * float32(simplexNoise2D(noiseSeed+7, float64(lx*0.05), float64(lz*0.05)))
+		return evaluateArchetypeStrata(profile.Type, u, profile.MaxHeight, detail)
 	}
 }
 

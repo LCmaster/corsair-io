@@ -240,22 +240,23 @@ export class Ocean {
 						float distToCenter = length(vWorldPos.xz - t.xy);
 						float shoreRadius = t.w;
 
-						// If within range of an emergent island, sample the exact organic coastline radius
-						if (t.z < 0.5 && distToCenter < t.w * 1.6 + 60.0) {
-							float angle = atan(vWorldPos.z - t.y, vWorldPos.x - t.x);
-							float u = fract(angle / 6.2831853 + 1.0);
-							float v = (float(i) + 0.5) / float(${MAX_TERRAIN});
-							float sampledRadius = texture2D(uShorelineMap, vec2(u, v)).r;
-							if (sampledRadius > 5.0) {
-								shoreRadius = sampledRadius;
-							}
-						}
-
-						float distToShore = distToCenter - shoreRadius;
-						minShoreDist = min(minShoreDist, distToShore);
 						if (t.z < 0.5) {
 							// Island (emergent landmass with physical shoreline above water)
+							// Continuous 2pi-periodic harmonic shoreline matching organic island contours
+							// Guaranteed C^infinity smooth with zero angle branch cuts, threshold jumps, or texture seams
+							float angle = atan(vWorldPos.z - t.y, vWorldPos.x - t.x);
+							float organicRadius = t.w * (0.92 +
+								0.12 * sin(angle * 2.0 + float(i) * 1.6) +
+								0.07 * cos(angle * 3.0 - float(i) * 2.1) +
+								0.04 * sin(angle * 5.0 + float(i) * 0.8));
+							shoreRadius = organicRadius;
+							float distToShore = distToCenter - shoreRadius;
+							minShoreDist = min(minShoreDist, distToShore);
 							minIslandShoreDist = min(minIslandShoreDist, distToShore);
+						} else {
+							// Submerged sandbar shoal
+							float distToShore = distToCenter - shoreRadius;
+							minShoreDist = min(minShoreDist, distToShore);
 						}
 					}
 

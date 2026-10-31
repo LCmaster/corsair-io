@@ -10,13 +10,14 @@ export class BowSpray {
 		this.group = new THREE.Group();
 		this.group.name = 'BowSpray';
 
-		// Streamlined spray geometry along ship prow
-		const wingGeo = new THREE.PlaneGeometry(2.8, 5.5, 6, 8);
+		// Sleek, narrow spray geometry tucked tightly along the prow cutwater
+		const wingGeo = new THREE.PlaneGeometry(0.85, 2.6, 6, 8);
 		wingGeo.rotateX(-Math.PI / 2);
 
 		this.material = new THREE.ShaderMaterial({
 			transparent: true,
 			depthWrite: false,
+			blending: THREE.AdditiveBlending, // Pure additive froth: never dark, grey, or muddy
 			side: THREE.DoubleSide,
 			uniforms: {
 				uTime: { value: 0 },
@@ -37,14 +38,17 @@ export class BowSpray {
 				varying vec2 vUv;
 
 				void main() {
-					// Soft elliptical feathering: alpha smoothly drops to 0.0 at all four edges
-					float edgeX = smoothstep(0.0, 0.40, vUv.x) * smoothstep(1.0, 0.60, vUv.x);
-					float edgeY = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.35, vUv.y);
+					// Smooth elliptical Gaussian falloff from center: zero sharp edges or polygon corners
+					vec2 centered = (vUv - vec2(0.5, 0.5)) * vec2(2.2, 1.5);
+					float distSq = dot(centered, centered);
+					if (distSq > 1.0) discard;
+
+					float gaussian = exp(-distSq * 3.5);
 
 					// Dynamic rolling ripple noise
-					float ripple = 0.70 + 0.30 * sin(vUv.y * 18.0 - uTime * 9.0 + vUv.x * 6.0);
+					float ripple = 0.75 + 0.25 * sin(vUv.y * 16.0 - uTime * 10.0 + vUv.x * 8.0);
 
-					float alpha = edgeX * edgeY * ripple * uOpacity;
+					float alpha = gaussian * ripple * uOpacity;
 					if (alpha < 0.005) discard;
 
 					gl_FragColor = vec4(uColor, alpha);
@@ -54,16 +58,18 @@ export class BowSpray {
 
 		// Port spray wing (tucked flush along the bow water line)
 		this.leftWing = new THREE.Mesh(wingGeo, this.material);
-		this.leftWing.position.set(-1.0, 0.08, -7.0);
-		this.leftWing.rotation.y = Math.PI / 8;
-		this.leftWing.rotation.z = -Math.PI / 12;
+		this.leftWing.position.set(-0.55, 0.05, -7.2);
+		this.leftWing.rotation.y = Math.PI / 10;
+		this.leftWing.rotation.z = -Math.PI / 16;
+		this.leftWing.renderOrder = 4;
 		this.group.add(this.leftWing);
 
 		// Starboard spray wing
 		this.rightWing = new THREE.Mesh(wingGeo, this.material);
-		this.rightWing.position.set(1.0, 0.08, -7.0);
-		this.rightWing.rotation.y = -Math.PI / 8;
-		this.rightWing.rotation.z = Math.PI / 12;
+		this.rightWing.position.set(0.55, 0.05, -7.2);
+		this.rightWing.rotation.y = -Math.PI / 10;
+		this.rightWing.rotation.z = Math.PI / 16;
+		this.rightWing.renderOrder = 4;
 		this.group.add(this.rightWing);
 
 		this.group.visible = false;

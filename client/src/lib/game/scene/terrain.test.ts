@@ -256,9 +256,9 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 
 		island.applyRawHeightmap(raw, 128);
 
-		expect(island.terrainMesh.geometry.attributes.position.count).toBe((40 + 1) * (96 + 1));
+		expect(island.terrainMesh.geometry.attributes.position.count).toBe(41040);
 		expect(island.terrainMesh.geometry.attributes.position.count).not.toBe(origCount);
-		expect(island.terrainMesh.geometry.index!.count).toBeGreaterThan(0);
+		expect(island.terrainMesh.geometry.attributes.normal.count).toBe(41040);
 		island.dispose();
 	});
 
@@ -279,8 +279,8 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 
 		island.applyRawHeightmap(raw, res);
 
-		const indexCount = island.terrainMesh.geometry.index!.count;
-		expect(indexCount).toBeGreaterThan(0);
+		const vertexCount = island.terrainMesh.geometry.attributes.position.count;
+		expect(vertexCount).toBeGreaterThan(0);
 		island.dispose();
 	});
 });
