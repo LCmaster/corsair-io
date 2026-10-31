@@ -154,22 +154,22 @@ flowchart TD
 ### Phase 6: Organic Procedural Island Generation & Shape-Aware Territory
 *Full technical architecture specification: [`docs/organic_island_generation_spec.md`](file:///d:/Workspace/corsair-io/docs/organic_island_generation_spec.md)*
 
-- [ ] **6.1 Parametric Spine Profiles & Heightmap Generator (Server):**
+- [x] **6.1 Parametric Spine Profiles & Heightmap Generator (Server):**
   - Implement 5 structural spine archetypes (Crescent, Elongated, Twin-Peak, Deep Bay, Multi-Peninsula) in `server/internal/config/spine.go`.
   - Domain-warped Simplex noise elevation grid synthesis ($128 \times 128$) in `server/internal/config/heightmap.go`.
-- [ ] **6.2 Contour Extraction & Territory Polygon Buffering (Server):**
+- [x] **6.2 Contour Extraction & Territory Polygon Buffering (Server):**
   - Extract $h=0$ coastline contour and compute outward-buffered ($+150\text{--}250\,\text{m}$) territory polygon in `server/internal/config/contour.go`.
   - Non-breaking extension to `Island` struct with `Coastline` and `Boundary` polygon coordinate arrays.
-- [ ] **6.3 HTTP Heightmap Endpoints & Session Integration:**
+- [x] **6.3 HTTP Heightmap Endpoints & Session Integration:**
   - Expose `/api/islands/:id/heightmap` and `/api/islands/:id/geometry` in `server/internal/httpapi/server.go`.
   - Enforce polygon-to-polygon navigable water clearance ($\ge 500\text{--}600\,\text{m}$) in `server/internal/config/poisson.go`.
-- [ ] **6.4 Server Point-in-Polygon Docking & Hull Sliding Collision:**
+- [x] **6.4 Server Point-in-Polygon Docking & Hull Sliding Collision:**
   - Ray-casting point-in-polygon docking validation in `server/internal/sim/dock.go`.
   - 2D coastline edge collision sliding with $12\,\text{m}$ ship radius in `server/internal/sim/collision.go`.
-- [ ] **6.5 Client 3D Heightmap Mesh & Vector Territory Ribbon:**
+- [x] **6.5 Client 3D Heightmap Mesh & Vector Territory Ribbon:**
   - `PlaneGeometry` vertex displacement with multi-tier shading in `client/src/lib/game/scene/IslandMesh.ts`.
   - 3D territory floating ribbon spline replacing `RingGeometry`.
   - SVG `<polygon>` rendering on `WorldChart.svelte`, `Minimap`, and `MapCanvas.svelte`.
-- [ ] **6.6 Full Suite Verification & Regression Testing:**
+- [x] **6.6 Full Suite Verification & Regression Testing:**
   - Unit tests for determinism, closed polygon validity, collision avoidance, and docking boundaries.
 
