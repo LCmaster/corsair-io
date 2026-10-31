@@ -138,16 +138,6 @@ func GenerateTectonicArchipelago(rng *rand.Rand, worldSize float32, margin float
 		islandID := uint8(len(islands) + 1)
 		name := namesPool[nameIndices[len(islands)%len(namesPool)]]
 
-		// Dynamic catalog and per-island commodity pricing with variance
-		catalog := make([]uint8, len(commodities))
-		prices := make(map[uint8]uint16, len(commodities))
-		for cIdx, c := range commodities {
-			catalog[cIdx] = c.Id
-			factor := 0.70 + rng.Float64()*0.60
-			islePrice := uint16(math.Max(10, float64(c.DefaultPrice)*factor))
-			prices[c.Id] = islePrice
-		}
-
 		return Island{
 			Id:         islandID,
 			Name:       name,
@@ -155,8 +145,6 @@ func GenerateTectonicArchipelago(rng *rand.Rand, worldSize float32, margin float
 			Z:          bestZ,
 			Radius:     radius,
 			DockRadius: dockRadius,
-			Catalog:    catalog,
-			Prices:     prices,
 		}, true
 	}
 
@@ -336,6 +324,82 @@ func GenerateTectonicArchipelago(rng *rand.Rand, worldSize float32, margin float
 			Radius: sbRadius,
 		})
 		sandbarID++
+	}
+
+	// Dynamic catalog and per-island commodity pricing:
+	// 1. Partition all commodities across the islands as primary exports.
+	//    This guarantees 100% commodity coverage across the archipelago (satisfying validation).
+	// 2. Select 3 to 5 imports per island from other islands' exports.
+	//    This gives each island 5 to 10 distinct goods with authentic trade specialization
+	//    (exports at ~0.65-0.85x discount, imports at ~1.25-1.55x premium).
+	if len(islands) > 0 && len(commodities) > 0 {
+		commIndices := make([]int, len(commodities))
+		for i := range commIndices {
+			commIndices[i] = i
+		}
+		rng.Shuffle(len(commIndices), func(i, j int) {
+			commIndices[i], commIndices[j] = commIndices[j], commIndices[i]
+		})
+
+		islandExports := make([][]uint8, len(islands))
+		exportIdx := 0
+		for i := range islands {
+			remComm := len(commodities) - exportIdx
+			remIslands := len(islands) - i
+			numExports := remComm / remIslands
+			for k := 0; k < numExports && exportIdx < len(commodities); k++ {
+				c := commodities[commIndices[exportIdx]]
+				islandExports[i] = append(islandExports[i], c.Id)
+				exportIdx++
+			}
+		}
+		for exportIdx < len(commodities) {
+			islandExports[exportIdx%len(islands)] = append(islandExports[exportIdx%len(islands)], commodities[commIndices[exportIdx]].Id)
+			exportIdx++
+		}
+
+		for i := range islands {
+			prices := make(map[uint8]uint16)
+			catalog := make([]uint8, 0, 10)
+
+			// Producer exports (cheap: 0.65x - 0.85x base price)
+			for _, cId := range islandExports[i] {
+				c := commodities[cId]
+				factor := 0.65 + rng.Float64()*0.20
+				islePrice := uint16(math.Max(10, math.Round(float64(c.DefaultPrice)*factor)))
+				prices[cId] = islePrice
+				catalog = append(catalog, cId)
+			}
+
+			// Consumer imports (expensive: 1.25x - 1.55x base price)
+			var otherGoods []uint8
+			for j, exports := range islandExports {
+				if j != i {
+					otherGoods = append(otherGoods, exports...)
+				}
+			}
+			rng.Shuffle(len(otherGoods), func(a, b int) {
+				otherGoods[a], otherGoods[b] = otherGoods[b], otherGoods[a]
+			})
+
+			// 3 to 5 imports per island
+			targetImports := 3 + rng.IntN(3)
+			for _, cId := range otherGoods {
+				if len(catalog) >= len(islandExports[i])+targetImports || len(catalog) >= 10 {
+					break
+				}
+				if _, exists := prices[cId]; !exists {
+					c := commodities[cId]
+					factor := 1.25 + rng.Float64()*0.30
+					islePrice := uint16(math.Max(10, math.Round(float64(c.DefaultPrice)*factor)))
+					prices[cId] = islePrice
+					catalog = append(catalog, cId)
+				}
+			}
+
+			islands[i].Catalog = catalog
+			islands[i].Prices = prices
+		}
 	}
 
 	return islands, sandbars

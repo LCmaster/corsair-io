@@ -91,6 +91,16 @@ func GetCommodities() []Commodity {
 	return commoditiesList
 }
 
+// GetCommodityByID finds and returns a commodity by its numeric ID.
+func GetCommodityByID(id uint8) (Commodity, bool) {
+	for _, c := range GetCommodities() {
+		if c.Id == id {
+			return c, true
+		}
+	}
+	return Commodity{}, false
+}
+
 // SetCommodities overrides the active commodities list (useful in tests).
 func SetCommodities(list []Commodity) {
 	commoditiesMu.Lock()

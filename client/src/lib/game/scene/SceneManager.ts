@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Ocean, sampleWaveHeight } from './Ocean';
 import { createWoodenCrateMesh, createGoldenCrateMesh } from './CrateMesh';
-import { SloopMesh } from './SloopMesh';
+import { SloopMesh, preloadShipModel } from './SloopMesh';
 import { BuoyPerimeter } from './BuoyPerimeter';
 import { IslandMesh } from './IslandMesh';
 import { SandbarMesh } from './SandbarMesh';
@@ -71,6 +71,7 @@ export class SceneManager {
 	private selfThrottle = 0;
 
 	constructor(options: SceneManagerOptions) {
+		preloadShipModel();
 		this.canvas = options.canvas;
 		this.entityStore = options.entityStore;
 

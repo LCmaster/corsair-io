@@ -1,9 +1,44 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { sampleWaveHeight } from './Ocean';
 import { worldToScene, headingToSceneYaw } from './coords';
 import { WakeRibbon } from './WakeRibbon';
 import { BowSpray } from './BowSpray';
 import { ShipBillboard } from './ShipBillboard';
+
+let gltfShipTemplate: THREE.Group | null = null;
+let gltfShipPromise: Promise<THREE.Group | null> | null = null;
+
+export function getCachedShipModel(): THREE.Group | null {
+	return gltfShipTemplate;
+}
+
+export function setCachedShipModel(template: THREE.Group | null): void {
+	gltfShipTemplate = template;
+}
+
+export async function preloadShipModel(): Promise<THREE.Group | null> {
+	if (gltfShipTemplate) return gltfShipTemplate;
+	if (gltfShipPromise) return gltfShipPromise;
+	if (typeof window === 'undefined') return null;
+
+	gltfShipPromise = new Promise((resolve) => {
+		const loader = new GLTFLoader();
+		loader.load(
+			'/models/ship.glb',
+			(gltf) => {
+				gltfShipTemplate = gltf.scene;
+				resolve(gltfShipTemplate);
+			},
+			undefined,
+			(err) => {
+				console.warn('Failed to load /models/ship.glb, falling back to procedural mesh:', err);
+				resolve(null);
+			}
+		);
+	});
+	return gltfShipPromise;
+}
 
 function createSailCanvasTexture(): THREE.Texture | null {
 	if (typeof document === 'undefined') return null;
@@ -69,19 +104,25 @@ function createSailCanvasTexture(): THREE.Texture | null {
 
 export class SloopMesh {
 	public readonly group: THREE.Group;
+	public readonly proceduralGroup: THREE.Group;
+	public readonly gltfGroup: THREE.Group;
 	public readonly wake: WakeRibbon;
 	public readonly bowSpray: BowSpray;
 	public readonly billboard: ShipBillboard;
 	private readonly hull: THREE.Group;
 	private readonly sailMaterial: THREE.MeshStandardMaterial;
+	private gltfClothMaterial?: THREE.MeshStandardMaterial;
 	private readonly shieldMesh: THREE.Mesh;
 	private isDocked = false;
 	private isInvulnerable = false;
 	private currentShipOpacity = 1.0;
 	private chaseSailOpacity = 1.0;
+	private useGLTF = false;
+	private readonly isSelf: boolean;
 	private readonly shipMaterials: (THREE.Material & { opacity: number; transparent: boolean })[] = [];
 
 	constructor(isSelf = false) {
+		this.isSelf = isSelf;
 		this.group = new THREE.Group();
 		this.wake = new WakeRibbon();
 		this.bowSpray = new BowSpray();
@@ -89,6 +130,15 @@ export class SloopMesh {
 
 		this.group.add(this.bowSpray.group);
 		this.group.add(this.billboard.sprite);
+
+		// Sub-groups for visual representation: Procedural and GLTF Model
+		this.proceduralGroup = new THREE.Group();
+		this.proceduralGroup.name = 'ProceduralShip';
+		this.group.add(this.proceduralGroup);
+
+		this.gltfGroup = new THREE.Group();
+		this.gltfGroup.name = 'GLTFShip';
+		this.group.add(this.gltfGroup);
 
 		// Shimmering Golden Invulnerability Shield
 		const shieldGeo = new THREE.SphereGeometry(6.5, 24, 16);
@@ -213,28 +263,28 @@ export class SloopMesh {
 		}
 		this.hull.add(cannonsGroup);
 
-		this.group.add(this.hull);
+		this.proceduralGroup.add(this.hull);
 
 		// 3. Tall Wooden Main Mast & Spars
 		const mastGeo = new THREE.CylinderGeometry(0.25, 0.4, 20, 8);
 		const mast = new THREE.Mesh(mastGeo, darkTrimMat);
 		mast.position.set(0, 11, -0.8);
 		mast.castShadow = true;
-		this.group.add(mast);
+		this.proceduralGroup.add(mast);
 
 		// Horizontal Yardarm Spars
 		const yardGeo = new THREE.CylinderGeometry(0.18, 0.18, 10.5, 6);
 		yardGeo.rotateZ(Math.PI / 2);
 		const yard = new THREE.Mesh(yardGeo, darkTrimMat);
 		yard.position.set(0, 17.5, -0.8);
-		this.group.add(yard);
+		this.proceduralGroup.add(yard);
 
 		// Angled Bowsprit extending over the prow
 		const bowspritGeo = new THREE.CylinderGeometry(0.16, 0.25, 8.5, 6);
 		bowspritGeo.rotateX(-Math.PI / 3.8);
 		const bowsprit = new THREE.Mesh(bowspritGeo, darkTrimMat);
 		bowsprit.position.set(0, 3.8, -10.2);
-		this.group.add(bowsprit);
+		this.proceduralGroup.add(bowsprit);
 
 		// 4. Billowing Cloth Main Sail with Pirate Heraldry
 		const sailTex = createSailCanvasTexture();
@@ -269,7 +319,7 @@ export class SloopMesh {
 		const sail = new THREE.Mesh(sailGeo, sailMat);
 		sail.position.set(0, 11.5, -0.8);
 		sail.castShadow = true;
-		this.group.add(sail);
+		this.proceduralGroup.add(sail);
 
 		// Triangular Jib Sail
 		const jibGeo = new THREE.BufferGeometry();
@@ -282,7 +332,7 @@ export class SloopMesh {
 		jibGeo.computeVertexNormals();
 
 		const jibSail = new THREE.Mesh(jibGeo, sailMat);
-		this.group.add(jibSail);
+		this.proceduralGroup.add(jibSail);
 
 		// 5. Standing Nautical Rigging Lines
 		const riggingGroup = new THREE.Group();
@@ -313,7 +363,7 @@ export class SloopMesh {
 		const lineGeo = new THREE.BufferGeometry().setFromPoints(linePoints);
 		const rigging = new THREE.LineSegments(lineGeo, lineMat);
 		riggingGroup.add(rigging);
-		this.group.add(riggingGroup);
+		this.proceduralGroup.add(riggingGroup);
 
 		this.shipMaterials.push(
 			oakWoodMat,
@@ -323,6 +373,98 @@ export class SloopMesh {
 			this.sailMaterial,
 			lineMat
 		);
+
+		// Initialize with GLTF model if preloaded or asynchronously in browser
+		if (gltfShipTemplate) {
+			this.applyGLTFModel(gltfShipTemplate);
+		} else if (typeof window !== 'undefined') {
+			preloadShipModel().then((template) => {
+				if (template && !this.useGLTF) {
+					this.applyGLTFModel(template);
+				}
+			});
+		}
+	}
+
+	applyGLTFModel(template: THREE.Group): void {
+		while (this.gltfGroup.children.length > 0) {
+			this.gltfGroup.remove(this.gltfGroup.children[0]);
+		}
+
+		const clone = template.clone(true);
+		const scale = 3.6;
+		clone.scale.set(scale, scale, scale);
+		// Rotate 180 degrees around Y so the model bow points forward (-Z in Three.js coordinates)
+		clone.rotation.y = Math.PI;
+		// Position at waterline and centered near main mast
+		clone.position.set(0, -0.6, -0.5);
+
+		const sailTex = createSailCanvasTexture();
+
+		const boatMat = new THREE.MeshStandardMaterial({
+			color: this.isSelf ? 0x2e7d32 : 0x5d4037, // Green trim for self, rich oak for others
+			roughness: 0.72,
+			metalness: 0.12,
+			transparent: true,
+			opacity: this.currentShipOpacity,
+			depthWrite: true
+		});
+
+		const clothMatParams: THREE.MeshStandardMaterialParameters = {
+			color: 0xf5f5f0,
+			roughness: 0.88,
+			metalness: 0.05,
+			side: THREE.DoubleSide,
+			transparent: true,
+			opacity: Math.min(this.chaseSailOpacity, this.currentShipOpacity),
+			depthWrite: true
+		};
+		if (sailTex) {
+			clothMatParams.map = sailTex;
+		}
+		const clothMat = new THREE.MeshStandardMaterial(clothMatParams);
+		this.gltfClothMaterial = clothMat;
+
+		const ropesMat = new THREE.MeshStandardMaterial({
+			color: 0x1a120b,
+			roughness: 0.9,
+			metalness: 0.1,
+			transparent: true,
+			opacity: this.currentShipOpacity,
+			depthWrite: true
+		});
+
+		clone.traverse((child) => {
+			if (child instanceof THREE.Mesh) {
+				child.castShadow = true;
+				child.receiveShadow = true;
+				if (child.name === 'boat') {
+					child.material = boatMat;
+				} else if (child.name === 'cloth') {
+					child.material = clothMat;
+				} else if (child.name === 'ropes') {
+					child.material = ropesMat;
+				}
+			}
+		});
+
+		this.shipMaterials.push(boatMat, clothMat, ropesMat);
+		this.gltfGroup.add(clone);
+
+		// Switch active visibility: GLTF model is shown, procedural mesh is hidden
+		this.useGLTF = true;
+		this.proceduralGroup.visible = false;
+		this.gltfGroup.visible = true;
+	}
+
+	isUsingGLTF(): boolean {
+		return this.useGLTF;
+	}
+
+	setUseGLTF(use: boolean): void {
+		this.useGLTF = use;
+		this.proceduralGroup.visible = !use;
+		this.gltfGroup.visible = use;
 	}
 
 	setDocked(isDocked: boolean): void {
@@ -360,6 +502,9 @@ export class SloopMesh {
 				mat.opacity = this.currentShipOpacity;
 			}
 			this.sailMaterial.opacity = Math.min(this.chaseSailOpacity, this.currentShipOpacity);
+			if (this.gltfClothMaterial) {
+				this.gltfClothMaterial.opacity = Math.min(this.chaseSailOpacity, this.currentShipOpacity);
+			}
 		}
 	}
 
@@ -418,6 +563,9 @@ export class SloopMesh {
 		const effective = Math.min(clamped, this.currentShipOpacity);
 		if (Math.abs(this.sailMaterial.opacity - effective) > 0.005) {
 			this.sailMaterial.opacity = effective;
+		}
+		if (this.gltfClothMaterial && Math.abs(this.gltfClothMaterial.opacity - effective) > 0.005) {
+			this.gltfClothMaterial.opacity = effective;
 		}
 	}
 

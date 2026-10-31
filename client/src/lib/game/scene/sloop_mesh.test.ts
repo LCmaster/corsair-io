@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
 import { SloopMesh } from './SloopMesh';
 
 describe('SloopMesh', () => {
@@ -73,5 +74,39 @@ describe('SloopMesh', () => {
 	it('disposes all geometries and materials cleanly', () => {
 		const sloop = new SloopMesh(true);
 		expect(() => sloop.dispose()).not.toThrow();
+	});
+
+	it('switches to GLTF model when applyGLTFModel is called while preserving procedural group', () => {
+		const sloop = new SloopMesh(true);
+		expect(sloop.isUsingGLTF()).toBe(false);
+		expect(sloop.proceduralGroup.visible).toBe(true);
+
+		// Create mock GLTF model hierarchy matching ship.glb
+		const mockModel = new THREE.Group();
+		const boatMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+		boatMesh.name = 'boat';
+		const clothMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1));
+		clothMesh.name = 'cloth';
+		const ropesMesh = new THREE.Mesh(new THREE.BufferGeometry());
+		ropesMesh.name = 'ropes';
+		mockModel.add(boatMesh, clothMesh, ropesMesh);
+
+		sloop.applyGLTFModel(mockModel);
+
+		expect(sloop.isUsingGLTF()).toBe(true);
+		expect(sloop.proceduralGroup.visible).toBe(false);
+		expect(sloop.gltfGroup.visible).toBe(true);
+		expect(sloop.gltfGroup.children.length).toBe(1);
+
+		// Test toggling between GLTF and procedural
+		sloop.setUseGLTF(false);
+		expect(sloop.isUsingGLTF()).toBe(false);
+		expect(sloop.proceduralGroup.visible).toBe(true);
+		expect(sloop.gltfGroup.visible).toBe(false);
+
+		sloop.setUseGLTF(true);
+		expect(sloop.isUsingGLTF()).toBe(true);
+		expect(sloop.proceduralGroup.visible).toBe(false);
+		expect(sloop.gltfGroup.visible).toBe(true);
 	});
 });
