@@ -108,3 +108,4 @@ flowchart TD
 - [ ] **Milestone 6 — Full Suite Verification & Regression Testing**
   - End-to-end tests across all server packages and Vitest client suites.
   - Visual verification in browser.
+
