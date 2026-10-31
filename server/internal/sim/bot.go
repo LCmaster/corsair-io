@@ -200,54 +200,14 @@ func (bm *BotManager) Step(dt float32) {
 		bot.waypointTimer -= BotDecisionIntervalSec
 
 		// Priority A: Map Boundary Avoidance (Buffer of 250m)
-		margin := float32(250.0)
-		escapedBoundary := false
-		var escapeX, escapeZ float32
-
-		if ship.X() < margin {
-			escapeX = margin + 150.0
-			escapeZ = ship.Z()
-			escapedBoundary = true
-		} else if ship.X() > worldSize-margin {
-			escapeX = worldSize - margin - 150.0
-			escapeZ = ship.Z()
-			escapedBoundary = true
-		}
-		if ship.Z() < margin {
-			escapeZ = margin + 150.0
-			if !escapedBoundary {
-				escapeX = ship.X()
-			}
-			escapedBoundary = true
-		} else if ship.Z() > worldSize-margin {
-			escapeZ = worldSize - margin - 150.0
-			if !escapedBoundary {
-				escapeX = ship.X()
-			}
-			escapedBoundary = true
-		}
-
-		if escapedBoundary {
+		if escapeX, escapeZ, needed := CheckBoundaryAvoidance(ship, worldSize); needed {
 			bm.steerTowards(ship, escapeX, escapeZ, 4)
 			continue
 		}
 
 		// Priority B: Island Shoreline Avoidance (Safety radius: island radius + 90m)
-		avoidingIsland := false
-		for _, isle := range islands {
-			dx := ship.X() - isle.X
-			dz := ship.Z() - isle.Z
-			dist := float32(math.Hypot(float64(dx), float64(dz)))
-			dangerDist := isle.Radius + 90.0
-
-			if dist < dangerDist && dist > 1.0 {
-				avoidingIsland = true
-				escapeYaw := float32(math.Atan2(float64(dx), float64(dz)))
-				bm.steerAngle(ship, escapeYaw, 3)
-				break
-			}
-		}
-		if avoidingIsland {
+		if escapeYaw, needed := CheckIslandAvoidance(ship, islands); needed {
+			bm.steerAngle(ship, escapeYaw, 3)
 			continue
 		}
 
@@ -265,47 +225,8 @@ func (bm *BotManager) Step(dt float32) {
 		}
 
 		// Priority D: Combat Target Acquisition & Naval Engagements
-		if bot.archetype == BotArchetypeTrader {
-			// Trader flee logic if attacked
-			if ship.CombatLockoutSec() > 0 && ship.LastAttackerID() != 0 {
-				if ent, ok := bm.mgr.world.GetEntity(ship.LastAttackerID()); ok && ent.Type() == EntityShip {
-					attackerShip := ent.(*ShipEntity)
-					if !attackerShip.IsDocked() && attackerShip.Health() > 0 {
-						dx := ship.X() - attackerShip.X()
-						dz := ship.Z() - attackerShip.Z()
-						dist := float32(math.Hypot(float64(dx), float64(dz)))
-						if dist < BotDeAggroDistance {
-							escapeAngle := float32(math.Atan2(float64(dx), float64(dz)))
-							bm.steerAngle(ship, escapeAngle, 4)
-							continue
-						}
-					}
-				}
-			}
-		} else {
-			combatTarget := bm.acquireCombatTarget(ship, bot)
-			if combatTarget != nil {
-				dx := combatTarget.X() - ship.X()
-				dz := combatTarget.Z() - ship.Z()
-				dist := float32(math.Hypot(float64(dx), float64(dz)))
-				aimYaw := float32(math.Atan2(float64(dx), float64(dz)))
-
-				if dist > BotCombatCircleRadius+15.0 {
-					bm.steerTowards(ship, combatTarget.X(), combatTarget.Z(), 4)
-				} else {
-					circleAngle := aimYaw + bot.circlingDir*(float32(math.Pi)*0.42)
-					bm.steerAngle(ship, circleAngle, 3)
-				}
-
-				if dist <= CannonMaxRange && ship.ReloadCooldownSec() <= 0 {
-					valid, _ := ValidateBroadsideShot(ship.Heading(), aimYaw)
-					if valid {
-						_, _ = FireBroadside(bm.mgr.world, ship, aimYaw, dist)
-						bot.chaseTimer = 0
-					}
-				}
-				continue
-			}
+		if bm.stepBotCombat(ship, bot, dt) {
+			continue
 		}
 
 		// Priority E: Cruising & Living NavGraph Navigation
