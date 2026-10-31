@@ -22,7 +22,7 @@ function fbmNoise(theta: number, seed: number): number {
 	);
 }
 
-const COLOR_SUBMERGED = new THREE.Color(0xc2b280); // Silt & wet sand
+const COLOR_SUBMERGED = new THREE.Color(0xf4dcb4); // Submerged seabed golden sand matching SeabedMesh
 const COLOR_BEACH = new THREE.Color(0xe4cf9b);      // Caribbean golden sand
 const COLOR_JUNGLE = new THREE.Color(0x2e6b27);     // Lush tropical green
 const COLOR_STONE = new THREE.Color(0x4a443d);      // Volcanic rock
@@ -332,13 +332,18 @@ export class IslandMesh {
 			const z = -extent + row * cellSize;
 			for (let col = 0; col < resolution; col++) {
 				const x = -extent + col * cellSize;
-				const y = elevations[row * resolution + col];
+				let y = elevations[row * resolution + col];
+				if (y < -2.2) {
+					y = -2.2;
+				}
 
 				vertices.push(x, y, z);
 
 				const vColor = new THREE.Color();
 				if (y <= 0.3) {
-					vColor.copy(COLOR_SUBMERGED);
+					// Smooth fade from beach sand into submerged seabed sand
+					const t = Math.max(0.0, Math.min(1.0, (0.3 - y) / 2.5));
+					vColor.lerpColors(COLOR_BEACH, COLOR_SUBMERGED, t);
 				} else if (y <= 2.5) {
 					const t = (y - 0.3) / 2.2;
 					vColor.lerpColors(COLOR_BEACH, COLOR_JUNGLE, t * 0.3);
@@ -360,8 +365,16 @@ export class IslandMesh {
 				const d = (r + 1) * resolution + (c + 1);
 				const e = r * resolution + (c + 1);
 
-				indices.push(a, b, d);
-				indices.push(a, d, e);
+				// Only generate triangles for quads that touch land or shallow coastal shelf (y >= -1.8m)
+				// Deep underwater quads in the open ocean are omitted to eliminate the square boundary edge
+				const ya = elevations[a];
+				const yb = elevations[b];
+				const yd = elevations[d];
+				const ye = elevations[e];
+				if (ya >= -1.8 || yb >= -1.8 || yd >= -1.8 || ye >= -1.8) {
+					indices.push(a, b, d);
+					indices.push(a, d, e);
+				}
 			}
 		}
 

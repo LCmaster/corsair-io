@@ -260,4 +260,28 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 		expect(island.terrainMesh.geometry.attributes.position.count).not.toBe(origCount);
 		island.dispose();
 	});
+
+	it('culls deep ocean quads in applyRawHeightmap to eliminate square boundary edge', () => {
+		const island = new IslandMesh({
+			id: 3,
+			name: 'Cull Isle',
+			x: 2000,
+			z: 2000,
+			radius: 200,
+			dockRadius: 350
+		});
+
+		const res = 16;
+		const raw = new Float32Array(res * res);
+		raw.fill(-10.0); // deep ocean floor everywhere
+		raw[7 * res + 7] = 5.0; // emergent center land
+
+		island.applyRawHeightmap(raw, res);
+
+		const indexCount = island.terrainMesh.geometry.index!.count;
+		const fullQuadIndexCount = (res - 1) * (res - 1) * 6;
+		expect(indexCount).toBeLessThan(fullQuadIndexCount);
+		expect(indexCount).toBeGreaterThan(0);
+		island.dispose();
+	});
 });
