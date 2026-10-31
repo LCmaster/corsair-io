@@ -70,11 +70,6 @@
 						<h2 class="font-nautical font-black text-amber-300 text-xl tracking-wider uppercase">
 							{island?.name ?? 'Port Safe Harbor'}
 						</h2>
-						<span
-							class="px-2.5 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/80 text-[10px] text-emerald-300 font-bold uppercase tracking-wider"
-						>
-							🛡️ Safe Harbor Protected
-						</span>
 					</div>
 					<p class="text-stone-300 text-xs font-serif italic mt-0.5">
 						Sails furled • Sovereign trading post & drydock
