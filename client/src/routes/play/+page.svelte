@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { GameSession } from '$lib/game/session/GameSession.svelte';
+	import { soundEngine } from '$lib/game/audio/AudioController';
 	import GameCanvas from '$lib/components/game/GameCanvas.svelte';
 	import GameHUD from '$lib/components/game/GameHUD.svelte';
 	import IslandPortModal from '$lib/components/game/IslandPortModal.svelte';
@@ -15,6 +16,19 @@
 		if (savedName) {
 			session.init(savedName);
 		}
+
+		session.registerCallback('onBroadsideFired', (_yaw, _dist, side) => {
+			soundEngine.playCannonBlast(side === 'port' ? -0.4 : 0.4);
+		});
+		session.registerCallback('onCannonHit', () => {
+			soundEngine.playWoodImpact();
+		});
+		session.registerCallback('onSalvageReeled', () => {
+			soundEngine.playGoldChime();
+		});
+		session.registerCallback('onSalvageMissed', () => {
+			soundEngine.playWaterSplash();
+		});
 	});
 
 	onDestroy(() => {

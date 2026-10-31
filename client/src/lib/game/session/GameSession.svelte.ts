@@ -106,6 +106,13 @@ export class GameSession {
 		}
 	}
 
+	public registerCallback<K extends keyof GameSessionCallbacks>(
+		event: K,
+		callback: GameSessionCallbacks[K]
+	): void {
+		this.callbacks[event] = callback;
+	}
+
 	public init(savedName?: string): void {
 		if (savedName) {
 			this.captainName = savedName;
