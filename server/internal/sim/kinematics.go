@@ -56,7 +56,12 @@ func StepShipKinematics(ship *ShipEntity, dt float32) {
 		rudder = 0
 	}
 
-	targetSpeed := (SloopMaxSpeed / 5.0) * float32(throttle)
+	maxSpeed := ship.MaxSpeed()
+	if maxSpeed <= 0 {
+		maxSpeed = SloopMaxSpeed
+	}
+
+	targetSpeed := (maxSpeed / 5.0) * float32(throttle)
 
 	// Speed integration towards targetSpeed
 	if currentSpeed < targetSpeed {
@@ -83,7 +88,7 @@ func StepShipKinematics(ship *ShipEntity, dt float32) {
 	// (Moored ships are anchored and locked against turning)
 	turnRate := float32(0.0)
 	if !ship.IsDocked() && rudder != 0 {
-		speedRatio := currentSpeed / SloopMaxSpeed
+		speedRatio := currentSpeed / maxSpeed
 		turnFactor := speedRatio
 		if turnFactor < SloopMinTurnFloor {
 			turnFactor = SloopMinTurnFloor

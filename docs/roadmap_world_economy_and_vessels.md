@@ -147,3 +147,4 @@ flowchart TD
   - In `SloopMesh.ts`, reflect variant hulls/trim on the GLTF ship model.
 - [ ] **5.4 Full Suite Verification:**
   - End-to-end tests for combat, kinematics, trading, and progression.
+

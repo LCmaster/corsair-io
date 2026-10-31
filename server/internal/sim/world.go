@@ -423,6 +423,23 @@ func (s *ShipEntity) hullBonusHP() uint16 {
 func (s *ShipEntity) MaxCargoSlots() uint16 {
 	return GetShipVariant(s.shipVariant).CargoHold
 }
+func (s *ShipEntity) MaxSpeed() float32 {
+	variant := GetShipVariant(s.shipVariant)
+	base := variant.MaxSpeed
+	if base <= 0 {
+		base = 35.0
+	}
+	// Rigging/Sail upgrades: Tier 1 (+1.5 kt), Tier 2 (+3.5 kt), Tier 3 (+6.0 kt)
+	switch s.upgrades[1] {
+	case 1:
+		base += 1.5
+	case 2:
+		base += 3.5
+	case 3:
+		base += 6.0
+	}
+	return base
+}
 func (s *ShipEntity) CargoSlotsUsed() uint16 {
 	var total uint16
 	for _, q := range s.cargo {

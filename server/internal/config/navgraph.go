@@ -129,3 +129,4 @@ func (g *NavGraph) GetHopDistance(isleAIdx, isleBIdx int) int {
 	}
 	return g.HopDistances[isleAIdx][isleBIdx]
 }
+

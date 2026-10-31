@@ -179,3 +179,4 @@ func GetEconomicArchetypes() []EconomicArchetype {
 		},
 	}
 }
+

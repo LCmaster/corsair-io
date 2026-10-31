@@ -341,3 +341,4 @@ func generateSandbarsBetweenIslands(rng *rand.Rand, islands []Island, worldSize,
 
 	return sandbars
 }
+

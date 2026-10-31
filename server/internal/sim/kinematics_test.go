@@ -257,3 +257,49 @@ func TestKinematics_KeelSlipLateralDrift(t *testing.T) {
 		t.Fatalf("expected lateral slip to decay after straightening out, got %f", ship.LateralSpeed())
 	}
 }
+
+func TestKinematics_VariantAndSailUpgradeSpeed(t *testing.T) {
+	dt := float32(0.05)
+
+	// Standard Sloop (Variant 0): MaxSpeed = 35.0 knots
+	standard := sim.NewShipEntity(1, "Standard", 0, 0)
+	standard.SetShipVariant(0)
+	standard.SetThrottle(5) // Full sails
+	for i := 0; i < 100; i++ {
+		sim.StepShipKinematics(standard, dt)
+	}
+	if math.Abs(float64(standard.Speed()-35.0)) > 0.05 {
+		t.Fatalf("expected Standard Sloop to reach 35.0 kt, got %f", standard.Speed())
+	}
+
+	// Raider Sloop (Variant 2): MaxSpeed = 40.0 knots
+	raider := sim.NewShipEntity(2, "Raider", 0, 0)
+	raider.SetShipVariant(2)
+	raider.SetThrottle(5)
+	for i := 0; i < 100; i++ {
+		sim.StepShipKinematics(raider, dt)
+	}
+	if math.Abs(float64(raider.Speed()-40.0)) > 0.05 {
+		t.Fatalf("expected Raider Sloop to reach 40.0 kt, got %f", raider.Speed())
+	}
+
+	// Reinforced Sloop (Variant 1): MaxSpeed = 30.0 knots
+	reinforced := sim.NewShipEntity(3, "Reinforced", 0, 0)
+	reinforced.SetShipVariant(1)
+	reinforced.SetThrottle(5)
+	for i := 0; i < 100; i++ {
+		sim.StepShipKinematics(reinforced, dt)
+	}
+	if math.Abs(float64(reinforced.Speed()-30.0)) > 0.05 {
+		t.Fatalf("expected Reinforced Sloop to reach 30.0 kt, got %f", reinforced.Speed())
+	}
+
+	// Sail/Rigging Upgrade on Raider: Tier 3 (+6.0 kt) -> 46.0 knots
+	raider.SetUpgradeTier(1, 3)
+	for i := 0; i < 100; i++ {
+		sim.StepShipKinematics(raider, dt)
+	}
+	if math.Abs(float64(raider.Speed()-46.0)) > 0.05 {
+		t.Fatalf("expected Raider Sloop with Tier 3 Rigging to reach 46.0 kt, got %f", raider.Speed())
+	}
+}
