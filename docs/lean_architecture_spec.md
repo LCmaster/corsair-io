@@ -104,3 +104,4 @@ graph TD
 ### Phase 4: Integration & Performance Polish
 * End-to-end playtesting with 48 concurrent bots.
 * Memory profiling and leak checks on long-running WebSocket sessions.
+
