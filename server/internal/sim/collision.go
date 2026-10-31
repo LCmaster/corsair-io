@@ -26,46 +26,111 @@ func ResolveIslandCollisions(ships []*ShipEntity, islands []config.Island) {
 	}
 }
 
-// ResolveIslandCollision pushes a ship outside an island's hard boundary if penetrating,
+// ResolveIslandCollision pushes a ship outside an island's hard boundary if penetrating or sweeping through,
 // automatically reorients the ship along an outward-canted tangential escape path,
 // applies angle-based speed retention with a 5-knot gliding floor, and activates
 // a 0.5s escape steering lock.
-// The hard collision boundary is placed halfway between the island landmass and its docking perimeter ring:
-// R_collision = (island.Radius + island.DockRadius) / 2
+// Uses swept segment anti-tunneling against the expanded collision polygon.
 func ResolveIslandCollision(ship *ShipEntity, island config.Island) {
-	dx := ship.X() - island.X
-	dz := ship.Z() - island.Z
-	distSq := dx*dx + dz*dz
+	shipR := ship.Radius()
+	if shipR <= 0 {
+		shipR = 12.0
+	}
+
+	prevX, prevZ := ship.PrevX(), ship.PrevZ()
+	if prevX == 0 && prevZ == 0 {
+		prevX, prevZ = ship.X(), ship.Z()
+	}
+	currX, currZ := ship.X(), ship.Z()
+
+	// Island local coordinates
+	pPrev := [2]float32{prevX - island.X, prevZ - island.Z}
+	pCurr := [2]float32{currX - island.X, currZ - island.Z}
 
 	var colliding bool
 	var nx, nz float32
 	var clampX, clampZ float32
 
-	if len(island.Coastline) > 0 {
-		// Shape-aware 2D coastline polygon collision
-		qx, qz, outNx, outNz, edgeDist, inside := ClosestPointOnPolygon(dx, dz, island.Coastline)
-		shipR := ship.Radius()
+	if len(island.Coastline) >= 3 {
+		// 1. Expand coastline polygon by vessel radius to form the authoritative Minkowski collision envelope
+		collPoly := ExpandPolygon(island.Coastline, shipR)
 
-		if inside {
-			// Penetrated into land: push out to perimeter + ship radius
+		// 2. Swept segment vs collision polygon anti-tunneling check
+		hit, contact, sweepNormal, _ := SegmentIntersectsPolygon(pPrev, pCurr, collPoly)
+
+		// 3. Point-in-polygon penetration check for current position
+		insideCurr := PointInPolygon(pCurr[0], pCurr[1], collPoly)
+
+		if hit {
+			colliding = true
+			nx, nz = sweepNormal[0], sweepNormal[1]
+			// Safe placement just outside the collision boundary (+0.05m separation margin)
+			clampX = island.X + contact[0] + nx*0.05
+			clampZ = island.Z + contact[1] + nz*0.05
+		} else if insideCurr {
+			// Inside collision envelope without swept intersection (e.g. spawned/teleported inside)
+			qx, qz, outNx, outNz, _, _ := ClosestPointOnPolygon(pCurr[0], pCurr[1], collPoly)
 			colliding = true
 			nx, nz = outNx, outNz
-			clampX = island.X + qx + nx*shipR
-			clampZ = island.Z + qz + nz*shipR
-		} else if edgeDist < shipR {
-			// Touching or overlapping shoreline
-			colliding = true
-			nx, nz = outNx, outNz
-			clampX = island.X + qx + nx*shipR
-			clampZ = island.Z + qz + nz*shipR
+			clampX = island.X + qx + nx*0.05
+			clampZ = island.Z + qz + nz*0.05
+		} else {
+			// Proximity check to coastline
+			qx, qz, outNx, outNz, edgeDist, insideCoast := ClosestPointOnPolygon(pCurr[0], pCurr[1], island.Coastline)
+			if insideCoast || edgeDist < shipR {
+				colliding = true
+				nx, nz = outNx, outNz
+				clampX = island.X + qx + nx*(shipR+0.05)
+				clampZ = island.Z + qz + nz*(shipR+0.05)
+			}
 		}
+
+		// Multi-contact sub-step resolution for acute concave corners / fjords (Track S3)
+		if colliding {
+			// Test if tangential projection would immediately penetrate an adjacent wall in this tick
+			heading := ship.Heading()
+			sinH := float32(math.Sin(float64(heading)))
+			cosH := float32(math.Cos(float64(heading)))
+
+			// Determine primary escape tangent
+			dotCW := sinH*nz - cosH*nx
+			var tx, tz float32
+			if dotCW >= 0 {
+				tx, tz = nz, -nx
+			} else {
+				tx, tz = -nz, nx
+			}
+
+			// Sub-step check along sliding tangent
+			subP1 := [2]float32{clampX - island.X, clampZ - island.Z}
+			subDist := float32(math.Max(2.0, float64(ship.Speed()*0.05)))
+			subP2 := [2]float32{subP1[0] + tx*subDist, subP1[1] + tz*subDist}
+
+			subHit, subContact, subNorm, _ := SegmentIntersectsPolygon(subP1, subP2, collPoly)
+			if subHit {
+				// Secondary collision detected in the same tick: evaluate crease angle
+				cosCrease := nx*subNorm[0] + nz*subNorm[1]
+				if cosCrease < -0.65 {
+					// Acute wedge / dead-end bay: clamp firmly at corner contact
+					clampX = island.X + subContact[0] + (nx+subNorm[0])*0.05
+					clampZ = island.Z + subContact[1] + (nz+subNorm[1])*0.05
+					// Reverse or cancel inward momentum
+					ship.SetSpeed(5.0)
+				}
+			}
+		}
+
 	} else {
 		// Legacy circular collision fallback
 		collRadius := island.Radius
 		if island.DockRadius > island.Radius {
 			collRadius = (island.Radius + island.DockRadius) * 0.5
 		}
-		minDist := collRadius + ship.Radius()
+		minDist := collRadius + shipR
+
+		dx := currX - island.X
+		dz := currZ - island.Z
+		distSq := dx*dx + dz*dz
 
 		if distSq < minDist*minDist {
 			colliding = true
@@ -148,24 +213,114 @@ func ResolveIslandCollision(ship *ShipEntity, island config.Island) {
 	}
 }
 
-// CalculateSandbarModifier returns the speed multiplier based on vessel draft in shallow waters.
-func CalculateSandbarModifier(ship *ShipEntity, sandbars []config.Sandbar) float32 {
-	for _, sb := range sandbars {
-		dx := ship.X() - sb.X
-		dz := ship.Z() - sb.Z
-		if len(sb.Polygon) >= 3 {
-			if PointInPolygon(dx, dz, sb.Polygon) {
-				// Sloop has shallow draft (100% rated, minor 0.95 visual drag)
-				return 0.95
+// EvaluateSandbarDepth returns the continuous water depth in meters (negative elevation) at (worldX, worldZ)
+// under the influence of sandbar sb, and whether the point is within the sandbar footprint.
+// Matches the continuous bathymetric slope of the client SandbarMesh down to -12.0m seafloor.
+func EvaluateSandbarDepth(worldX, worldZ float32, sb config.Sandbar) (depth float32, inside bool) {
+	dx := worldX - sb.X
+	dz := worldZ - sb.Z
+
+	const ambientDepth float32 = -12.0 // Deep ocean seabed
+	const crestDepth float32 = -0.75   // Shallowest sandbar ridge crest
+	const rimDepth float32 = -2.50     // Outer footprint perimeter depth
+
+	if len(sb.Polygon) >= 3 {
+		_, _, _, _, dist, isInside := ClosestPointOnPolygon(dx, dz, sb.Polygon)
+		if isInside {
+			// Inside footprint: interpolate from crestDepth at spine to rimDepth at perimeter
+			centerDist := float32(math.Sqrt(float64(dx*dx + dz*dz)))
+			maxR := sb.Radius
+			if maxR <= 0 {
+				maxR = 50.0
 			}
-		} else {
-			distSq := dx*dx + dz*dz
-			if distSq < sb.Radius*sb.Radius {
-				return 0.95
+			t := centerDist / maxR
+			if t > 1.0 {
+				t = 1.0
+			}
+			// Cubic smoothstep curve: 3*t^2 - 2*t^3
+			s := t * t * (3.0 - 2.0*t)
+			return crestDepth + (rimDepth-crestDepth)*s, true
+		}
+
+		// Submerged submarine apron extending out to 1.45 * Radius (matching SandbarMesh bathymetric slope)
+		apronWidth := sb.Radius * 0.45
+		if apronWidth <= 0 {
+			apronWidth = 25.0
+		}
+		if dist < apronWidth {
+			u := dist / apronWidth
+			s := u * u * (3.0 - 2.0*u)
+			return rimDepth + (ambientDepth-rimDepth)*s, false
+		}
+		return ambientDepth, false
+	}
+
+	// Circular fallback
+	distSq := dx*dx + dz*dz
+	rSq := sb.Radius * sb.Radius
+	if distSq <= rSq {
+		dist := float32(math.Sqrt(float64(distSq)))
+		t := dist / sb.Radius
+		s := t * t * (3.0 - 2.0*t)
+		return crestDepth + (rimDepth-crestDepth)*s, true
+	}
+	dist := float32(math.Sqrt(float64(distSq)))
+	apronWidth := sb.Radius * 0.45
+	if dist < sb.Radius+apronWidth {
+		u := (dist - sb.Radius) / apronWidth
+		s := u * u * (3.0 - 2.0*u)
+		return rimDepth + (ambientDepth-rimDepth)*s, false
+	}
+
+	return ambientDepth, false
+}
+
+// CalculateSandbarModifier returns the speed multiplier based on vessel draft in shallow waters.
+// Clearance C = |waterDepth| - draft:
+// - C > 0.60m: full speed (multiplier 1.0)
+// - 0.0 < C <= 0.60m: shallow water turbulence drag (0.85 to 1.0)
+// - C <= 0.0m: keel grounding on sand (0.35 to 0.60 progressive braking)
+func CalculateSandbarModifier(ship *ShipEntity, sandbars []config.Sandbar) float32 {
+	if len(sandbars) == 0 {
+		return 1.0
+	}
+
+	// Find minimum depth (shallowest shoal) at vessel position
+	minDepth := float32(-12.0)
+	hasShoal := false
+
+	for _, sb := range sandbars {
+		depth, _ := EvaluateSandbarDepth(ship.X(), ship.Z(), sb)
+		if depth > -12.0 {
+			if !hasShoal || depth > minDepth {
+				minDepth = depth
+				hasShoal = true
 			}
 		}
 	}
-	return 1.0
+
+	if !hasShoal {
+		return 1.0
+	}
+
+	// Water depth is absolute magnitude |minDepth|
+	waterDepth := float32(math.Abs(float64(minDepth)))
+	draft := ship.Draft()
+	clearance := waterDepth - draft
+
+	if clearance > 0.60 {
+		return 1.0
+	}
+	if clearance > 0.0 {
+		// Shallow turbulence: 0.85 at C=0 to 1.0 at C=0.60
+		ratio := clearance / 0.60
+		return 0.85 + 0.15*ratio
+	}
+
+	// Grounding: clearance <= 0 (keel is scraping or lodged into sand)
+	// Progressive drag between 0.35 (severe grounding) and 0.60 (touching)
+	groundRatio := float32(math.Max(0.0, float64(1.0+clearance)))
+	return 0.35 + 0.25*groundRatio
 }
 
 // ClampWorldBounds restricts ship position within [radius, worldSize - radius]

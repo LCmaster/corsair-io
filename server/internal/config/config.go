@@ -23,6 +23,7 @@ type Island struct {
 	Z          float32          `json:"z"`
 	Radius     float32          `json:"radius"`
 	DockRadius float32          `json:"dockRadius"`
+	Archetype  string           `json:"archetype,omitempty"`
 	Catalog    []uint8          `json:"catalog"`
 	Prices     map[uint8]uint16 `json:"prices"`
 	Coastline  [][2]float32     `json:"coastline,omitempty"`
@@ -309,6 +310,7 @@ func (i *Island) UnmarshalJSON(data []byte) error {
 		Z          float32           `json:"z"`
 		Radius     float32           `json:"radius"`
 		DockRadius float32           `json:"dockRadius"`
+		Archetype  string            `json:"archetype,omitempty"`
 		Catalog    []uint8           `json:"catalog"`
 		Prices     map[string]uint16 `json:"prices"`
 		Coastline  [][2]float32      `json:"coastline,omitempty"`
@@ -328,6 +330,7 @@ func (i *Island) UnmarshalJSON(data []byte) error {
 	i.Z = raw.Z
 	i.Radius = raw.Radius
 	i.DockRadius = raw.DockRadius
+	i.Archetype = raw.Archetype
 	i.Catalog = raw.Catalog
 	i.Coastline = raw.Coastline
 	i.Boundary = raw.Boundary

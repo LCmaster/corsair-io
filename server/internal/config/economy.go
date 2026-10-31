@@ -33,6 +33,7 @@ func AssignArchetypesAndCatalogs(rng *rand.Rand, islands []Island, graph *NavGra
 
 	for i := 0; i < n; i++ {
 		arch := archetypes[archetypePerm[i%len(archetypes)]]
+		islands[i].Archetype = arch.Name
 		catalog := make([]uint8, 0, 10)
 		prices := make(map[uint8]uint16, 10)
 

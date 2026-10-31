@@ -186,9 +186,10 @@ func TestCollision_SandbarDraftModifier(t *testing.T) {
 
 	// Test polygon based sandbar collision
 	sandbarPoly := config.Sandbar{
-		Id: 2,
-		X:  300,
-		Z:  300,
+		Id:     2,
+		X:      300,
+		Z:      300,
+		Radius: 50,
 		Polygon: [][2]float32{
 			{-20, -20},
 			{20, -20},
@@ -196,12 +197,13 @@ func TestCollision_SandbarDraftModifier(t *testing.T) {
 			{-20, 20},
 		},
 	}
+	// At the center crest (depth -0.75m), a Sloop (draft 1.10m) experiences keel grounding drag (~0.51)
 	modInside := sim.CalculateSandbarModifier(ship, []config.Sandbar{sandbarPoly})
-	if modInside != 0.95 {
-		t.Fatalf("expected 0.95 for ship inside polygon sandbar, got %f", modInside)
+	if modInside < 0.35 || modInside > 0.65 {
+		t.Fatalf("expected grounding drag ~0.51 for ship grounded at sandbar crest, got %f", modInside)
 	}
 
-	outsideShip := sim.NewShipEntity(2, "Sloop", 400, 400)
+	outsideShip := sim.NewShipEntity(2, "Sloop", 500, 500)
 	modOutside := sim.CalculateSandbarModifier(outsideShip, []config.Sandbar{sandbarPoly})
 	if modOutside != 1.0 {
 		t.Fatalf("expected 1.0 for ship outside polygon sandbar, got %f", modOutside)
@@ -497,5 +499,110 @@ func TestIslandCollision_FullEscapeSequence(t *testing.T) {
 
 	if outwardDot <= 0 {
 		t.Fatalf("expected ship heading to point outward toward open sea, got dot %f", outwardDot)
+	}
+}
+
+func TestCollision_SweptAntiTunneling(t *testing.T) {
+	// A narrow north-south land spit: 10m wide (from x = -5 to x = +5), 100m long (z = -50 to z = +50)
+	spit := config.Island{
+		Id:     10,
+		Name:   "Narrow Spit",
+		X:      1000,
+		Z:      1000,
+		Radius: 60,
+		Coastline: [][2]float32{
+			{-5, -50},
+			{5, -50},
+			{5, 50},
+			{-5, 50},
+		},
+	}
+
+	// Ship moving East at 60 knots (~31 m/s)
+	// In a single tick or lag spike, it leaps from x = 970 (local -30) to x = 1030 (local +30).
+	// Under a simple point check, the ship would completely tunnel through the 10m spit!
+	ship := sim.NewShipEntity(1, "SpeedySloop", 1030, 1000)
+	ship.SetPrevPos(970, 1000)
+	ship.SetSpeed(30.0)
+	ship.SetHeading(float32(math.Pi / 2)) // East
+
+	sim.ResolveIslandCollision(ship, spit)
+
+	// Ship MUST be caught by swept collision on the west approach side (x < 1000)!
+	if ship.X() >= 1000 {
+		t.Fatalf("swept collision failed to stop vessel from tunneling through land spit: final X = %f (expected X < 1000)", ship.X())
+	}
+	// Heading should be deflected tangentially
+	if ship.Heading() == float32(math.Pi/2) {
+		t.Fatalf("expected ship heading to be deflected along the coastline tangent")
+	}
+}
+
+func TestCollision_DraftGrounding(t *testing.T) {
+	sandbar := config.Sandbar{
+		Id:     5,
+		X:      500,
+		Z:      500,
+		Radius: 100,
+		Polygon: [][2]float32{
+			{-80, -30},
+			{80, -30},
+			{80, 30},
+			{-80, 30},
+		},
+	}
+
+	// Shallow Sloop (draft 1.10m) traversing the outer apron of the sandbar (depth ~-2.2m)
+	sloop := sim.NewShipEntity(1, "ShallowSloop", 500, 532)
+	sloop.SetShipVariant(0) // Sloop: draft 1.10m
+	sloopMod := sim.CalculateSandbarModifier(sloop, []config.Sandbar{sandbar})
+
+	// Sloop clearance > 0.60m => full speed or near full speed (multiplier >= 0.95)
+	if sloopMod < 0.95 {
+		t.Fatalf("expected shallow Sloop to clear shoal without severe drag, got %f", sloopMod)
+	}
+
+	// War Galleon (draft 3.40m) at the exact same location
+	galleon := sim.NewShipEntity(2, "HeavyGalleon", 500, 532)
+	galleon.SetShipVariant(5) // War Galleon: draft 3.40m
+	galleonMod := sim.CalculateSandbarModifier(galleon, []config.Sandbar{sandbar})
+
+	// Galleon clearance <= 0 => keel grinding drag (multiplier <= 0.60)
+	if galleonMod > 0.65 {
+		t.Fatalf("expected War Galleon with 3.4m draft to suffer heavy grounding drag in 2.2m water, got %f", galleonMod)
+	}
+}
+
+func TestCollision_ConcaveCornerResolution(t *testing.T) {
+	// A sharp 60-degree V-shaped fjord:
+	// Ship sails into the vertex without getting trapped or oscillating
+	fjord := config.Island{
+		Id:     20,
+		Name:   "V Fjord",
+		X:      2000,
+		Z:      2000,
+		Radius: 150,
+		Coastline: [][2]float32{
+			{-100, -100},
+			{100, -100},
+			{80, 100},
+			{0, 0}, // sharp inner notch vertex
+			{-80, 100},
+		},
+	}
+
+	ship := sim.NewShipEntity(1, "FjordExplorer", 2000, 2005)
+	ship.SetPrevPos(2000, 2025)
+	ship.SetSpeed(20.0)
+	ship.SetHeading(float32(math.Pi)) // Sailing South directly into the vertex
+
+	// Resolve collision: should safely clamp at corner without crashing or producing NaNs
+	sim.ResolveIslandCollision(ship, fjord)
+
+	if math.IsNaN(float64(ship.X())) || math.IsNaN(float64(ship.Z())) {
+		t.Fatalf("collision resolution in concave corner produced NaN position: (%f, %f)", ship.X(), ship.Z())
+	}
+	if math.IsNaN(float64(ship.Heading())) {
+		t.Fatalf("collision resolution in concave corner produced NaN heading: %f", ship.Heading())
 	}
 }

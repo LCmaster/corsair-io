@@ -175,3 +175,129 @@ func TestCollision_WithShapeAwareCoastline(t *testing.T) {
 		t.Errorf("ship remained inside land after collision resolution: (%f, %f)", localX, localZ)
 	}
 }
+
+func TestPolygon_BoundingBoxAndAABB(t *testing.T) {
+	poly := [][2]float32{
+		{-40, 10},
+		{20, 50},
+		{60, -30},
+		{-10, -50},
+	}
+	minX, minZ, maxX, maxZ := PolygonBoundingBox(poly)
+	if minX != -40 || maxX != 60 || minZ != -50 || maxZ != 50 {
+		t.Errorf("unexpected bounding box: (%f, %f) to (%f, %f)", minX, minZ, maxX, maxZ)
+	}
+
+	// AABB vs Circle
+	if !AABBIntersectsCircle(minX, minZ, maxX, maxZ, 65, 0, 10) {
+		t.Errorf("expected circle at (65, 0) r=10 to intersect bounding box")
+	}
+	if AABBIntersectsCircle(minX, minZ, maxX, maxZ, 100, 100, 10) {
+		t.Errorf("expected far circle at (100, 100) not to intersect bounding box")
+	}
+
+	// AABB vs Segment
+	seg1 := [2]float32{-100, 0}
+	seg2 := [2]float32{100, 0}
+	if !AABBIntersectsSegment(minX, minZ, maxX, maxZ, seg1, seg2) {
+		t.Errorf("expected crossing segment to intersect bounding box")
+	}
+	seg3 := [2]float32{200, 200}
+	seg4 := [2]float32{300, 300}
+	if AABBIntersectsSegment(minX, minZ, maxX, maxZ, seg3, seg4) {
+		t.Errorf("expected far segment not to intersect bounding box")
+	}
+}
+
+func TestPolygon_SegmentIntersection(t *testing.T) {
+	// Orthogonal intersection
+	p1 := [2]float32{0, -10}
+	p2 := [2]float32{0, 10}
+	p3 := [2]float32{-10, 0}
+	p4 := [2]float32{10, 0}
+
+	hit, contact, param := IntersectSegments(p1, p2, p3, p4)
+	if !hit {
+		t.Fatalf("expected segments to intersect")
+	}
+	if math.Abs(float64(contact[0])) > 1e-4 || math.Abs(float64(contact[1])) > 1e-4 {
+		t.Errorf("expected intersection at (0, 0), got (%f, %f)", contact[0], contact[1])
+	}
+	if math.Abs(float64(param-0.5)) > 1e-4 {
+		t.Errorf("expected param t=0.5, got %f", param)
+	}
+
+	// Parallel non-intersecting
+	p5 := [2]float32{5, -10}
+	p6 := [2]float32{5, 10}
+	hitParallel, _, _ := IntersectSegments(p1, p2, p5, p6)
+	if hitParallel {
+		t.Errorf("expected parallel segments not to intersect")
+	}
+}
+
+func TestPolygon_SweptSegmentVsPolygon(t *testing.T) {
+	square := [][2]float32{
+		{-50, -50},
+		{50, -50},
+		{50, 50},
+		{-50, 50},
+	}
+
+	// Swept segment from (-100, 0) to (0, 0) entering through left wall at x = -50
+	p1 := [2]float32{-100, 0}
+	p2 := [2]float32{0, 0}
+
+	hit, contact, normal, tHit := SegmentIntersectsPolygon(p1, p2, square)
+	if !hit {
+		t.Fatalf("expected swept segment to hit square")
+	}
+	if math.Abs(float64(contact[0]-(-50.0))) > 1e-3 || math.Abs(float64(contact[1])) > 1e-3 {
+		t.Errorf("expected contact at (-50, 0), got (%f, %f)", contact[0], contact[1])
+	}
+	if math.Abs(float64(tHit-0.5)) > 1e-3 {
+		t.Errorf("expected tHit=0.5, got %f", tHit)
+	}
+	// Normal should point outward along -X
+	if normal[0] > -0.9 {
+		t.Errorf("expected outward normal pointing towards ray origin (-1, 0), got (%f, %f)", normal[0], normal[1])
+	}
+
+	// Miss entirely
+	pMiss1 := [2]float32{-100, -100}
+	pMiss2 := [2]float32{-60, -100}
+	hitMiss, _, _, _ := SegmentIntersectsPolygon(pMiss1, pMiss2, square)
+	if hitMiss {
+		t.Errorf("expected segment to miss square entirely")
+	}
+}
+
+func TestPolygon_ExpandPolygon(t *testing.T) {
+	// A CCW 100x100 square centered at (0, 0)
+	square := [][2]float32{
+		{-50, -50},
+		{50, -50},
+		{50, 50},
+		{-50, 50},
+	}
+
+	offset := float32(10.0)
+	expanded := ExpandPolygon(square, offset)
+	if len(expanded) != len(square) {
+		t.Fatalf("expected expanded polygon to have same vertex count")
+	}
+
+	// All corners should expand outward
+	for _, pt := range expanded {
+		if math.Abs(float64(pt[0])) <= 50.0 || math.Abs(float64(pt[1])) <= 50.0 {
+			t.Errorf("expected vertex to expand outside original square: (%f, %f)", pt[0], pt[1])
+		}
+	}
+
+	// Signed area should increase
+	areaOrig := PolygonSignedArea(square)
+	areaExpanded := PolygonSignedArea(expanded)
+	if areaExpanded <= areaOrig {
+		t.Errorf("expected expanded area %f > original area %f", areaExpanded, areaOrig)
+	}
+}

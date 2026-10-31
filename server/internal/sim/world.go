@@ -226,6 +226,8 @@ type ShipEntity struct {
 	captainName          string
 	x                    float32
 	z                    float32
+	prevX                float32
+	prevZ                float32
 	heading              float32
 	speed                float32
 	lateralSpeed         float32
@@ -287,6 +289,8 @@ func NewShipEntity(id uint32, captain string, x, z float32) *ShipEntity {
 		captainName: captain,
 		x:           x,
 		z:           z,
+		prevX:       x,
+		prevZ:       z,
 		radius:      12.0, // standard Sloop collision radius
 		health:      100,
 		maxHealth:   100,
@@ -298,10 +302,23 @@ func (s *ShipEntity) ID() uint32                 { return s.id }
 func (s *ShipEntity) Type() EntityType           { return EntityShip }
 func (s *ShipEntity) X() float32                 { return s.x }
 func (s *ShipEntity) Z() float32                 { return s.z }
+func (s *ShipEntity) PrevX() float32             { return s.prevX }
+func (s *ShipEntity) PrevZ() float32             { return s.prevZ }
+func (s *ShipEntity) SetPrevPos(x, z float32)    { s.prevX, s.prevZ = x, z }
 func (s *ShipEntity) Heading() float32           { return s.heading }
 func (s *ShipEntity) Speed() float32             { return s.speed }
 func (s *ShipEntity) LateralSpeed() float32      { return s.lateralSpeed }
 func (s *ShipEntity) Radius() float32            { return s.radius }
+func (s *ShipEntity) Draft() float32 {
+	switch {
+	case s.shipVariant >= 5: // Galleons
+		return 3.40
+	case s.shipVariant >= 3: // Brigs
+		return 2.20
+	default: // Sloops
+		return 1.10
+	}
+}
 func (s *ShipEntity) CaptainName() string        { return s.captainName }
 func (s *ShipEntity) SetPos(x, z float32)        { s.x, s.z = x, z }
 func (s *ShipEntity) SetHeading(h float32)       { s.heading = h }
