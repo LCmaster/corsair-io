@@ -273,9 +273,6 @@ export class SceneManager {
 			this.selfThrottle
 		);
 
-		// Update environment buoy perimeter
-		this.environment.update(elapsed, targetX, targetZ);
-
 		// 3. Update Camera follow
 		const targetScene = worldToScene(targetX, targetZ);
 		const shipY = this.selfShipMesh.group.position.y;
@@ -327,6 +324,16 @@ export class SceneManager {
 			this.camera.fov = this.cameraController.getCurrentFov();
 			this.camera.updateProjectionMatrix();
 		}
+
+		// Update environment (sky dome, ocean, seabed, buoy perimeter, horizon culling)
+		this.environment.update(
+			elapsed,
+			targetX,
+			targetZ,
+			this.camera.position.x,
+			this.camera.position.y,
+			this.camera.position.z
+		);
 
 		// Update self ship safe harbor docked opacity & invulnerability shield
 		const selfFlags = selfState?.flags ?? 0;

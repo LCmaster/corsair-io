@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { SkyDome } from './SkyDome';
 import { SeabedMesh } from './SeabedMesh';
 import { CoralReefs } from './CoralReefs';
-import { Ocean } from './Ocean';
+import { Ocean, type TerrainItem } from './Ocean';
 import { BuoyPerimeter } from './BuoyPerimeter';
 import { IslandMesh } from './IslandMesh';
 import { SandbarMesh } from './SandbarMesh';
+import { worldToScene } from './coords';
 import type { EntityStore } from '$lib/game/entity_store';
 
 export class WorldEnvironment {
@@ -21,7 +22,11 @@ export class WorldEnvironment {
 	public readonly sandbarMeshes = new Map<number, SandbarMesh>();
 
 	constructor(private readonly scene: THREE.Scene) {
-		// 1. Ambient & Directional Lighting
+		// 1. Atmospheric Fog & Sky Clear Color (Tropical sea haze, linear fade 380m - 800m)
+		this.scene.fog = new THREE.Fog(0xb2ebf2, 380, 800);
+		this.scene.background = new THREE.Color(0xb2ebf2);
+
+		// 2. Ambient & Directional Lighting
 		this.ambientLight = new THREE.AmbientLight(0xfff5e6, 0.7);
 		this.scene.add(this.ambientLight);
 
@@ -30,23 +35,23 @@ export class WorldEnvironment {
 		this.directionalLight.castShadow = false;
 		this.scene.add(this.directionalLight);
 
-		// 2. Celestial Sky Dome
+		// 3. Celestial Sky Dome
 		this.skyDome = new SkyDome();
 		this.scene.add(this.skyDome.group);
 
-		// 3. Sandy Seabed
+		// 4. Sandy Seabed
 		this.seabed = new SeabedMesh();
 		this.scene.add(this.seabed.mesh);
 
-		// 4. Stylized Coral Reefs
+		// 5. Stylized Coral Reefs
 		this.coralReefs = new CoralReefs();
 		this.scene.add(this.coralReefs.group);
 
-		// 5. Gerstner Ocean Surface
+		// 6. Gerstner Ocean Surface
 		this.ocean = new Ocean();
 		this.scene.add(this.ocean.mesh);
 
-		// 6. World Boundary Buoy Perimeter
+		// 7. World Boundary Buoy Perimeter
 		this.buoyPerimeter = new BuoyPerimeter({ worldSize: 4000 });
 		this.scene.add(this.buoyPerimeter.group);
 	}
@@ -65,11 +70,19 @@ export class WorldEnvironment {
 		}
 		this.sandbarMeshes.clear();
 
+		const terrainList: TerrainItem[] = [];
+
 		// Instantiate Island meshes
 		for (const island of entityStore.getIslands().values()) {
 			const mesh = new IslandMesh(island);
 			this.scene.add(mesh.group);
 			this.islandMeshes.set(island.id, mesh);
+			terrainList.push({
+				x: island.x,
+				z: island.z,
+				radius: island.radius,
+				coastline: island.coastline
+			});
 		}
 
 		// Instantiate Sandbar meshes
@@ -77,11 +90,57 @@ export class WorldEnvironment {
 			const mesh = new SandbarMesh(sandbar);
 			this.scene.add(mesh.group);
 			this.sandbarMeshes.set(sandbar.id, mesh);
+			terrainList.push({
+				x: sandbar.x,
+				z: sandbar.z,
+				radius: sandbar.radius,
+				isSandbar: true,
+				coastline: sandbar.polygon
+			});
 		}
+
+		this.ocean.setTerrain(terrainList);
+		this.seabed.setTerrain(terrainList);
+		this.coralReefs.setTerrain(terrainList);
 	}
 
-	public update(elapsed: number, targetX: number, targetZ: number): void {
+	public update(
+		elapsed: number,
+		targetX: number,
+		targetZ: number,
+		camX: number,
+		camY: number,
+		camZ: number
+	): void {
+		// Update world boundary buoy perimeter
 		this.buoyPerimeter.update(elapsed, targetX, targetZ);
+
+		// Update sky dome, infinite ocean and seabed around camera position
+		this.skyDome.update(camX, camY, camZ, elapsed);
+		this.ocean.update(elapsed, camX, camZ);
+		this.seabed.update(camX, camZ, elapsed);
+
+		// Atmospheric Horizon Visibility & Distance Culling (380m - 800m)
+		// Islands and sandbars beyond 800m + radius are culled completely to eliminate silhouettes
+		const MAX_HORIZON_VISIBILITY = 800;
+		const targetScene = worldToScene(targetX, targetZ);
+		for (const mesh of this.islandMeshes.values()) {
+			const island = mesh.config;
+			const scenePos = worldToScene(island.x, island.z);
+			const dx = scenePos.x - targetScene.x;
+			const dz = scenePos.z - targetScene.z;
+			const dist = Math.hypot(dx, dz);
+			mesh.group.visible = dist - island.radius <= MAX_HORIZON_VISIBILITY;
+		}
+
+		for (const mesh of this.sandbarMeshes.values()) {
+			const sb = mesh.config;
+			const scenePos = worldToScene(sb.x, sb.z);
+			const dx = scenePos.x - targetScene.x;
+			const dz = scenePos.z - targetScene.z;
+			const dist = Math.hypot(dx, dz);
+			mesh.group.visible = dist - sb.radius <= MAX_HORIZON_VISIBILITY;
+		}
 	}
 
 	public dispose(): void {
