@@ -3,11 +3,16 @@
 ## 1. Executive Summary & Design Alignment
 
 Following the `/grill-me` design alignment, sandbars are upgraded from generic low-poly circular cones into **server-authoritative organic elongated tidal bars and shoals**:
-1. **100% Submerged Shoals**: Depths strictly between $-0.6\text{m}$ (crest) and $-2.5\text{m}$ (shelf edge). Small vessels (Sloops) sail across without hard collision stop, making it intuitive that shoals are shallow water hazards rather than impassable land.
-2. **Morphology**: Exclusively **narrow elongated tidal bars / ribbon shoals** stretching along the bathymetric saddles between adjacent islands.
-3. **Server-Authoritative Polygon**: Server calculates the organic perimeter polygon for each sandbar and streams it to the client via `/api/sandbars/:id/geometry` (parity with island architecture).
-4. **Velvety Smooth 3D Shading**: Clean smooth shading (`flatShading: false`, crease-free vertex normals) with a pure color gradient (sunlit golden crest `#f5dfa5` $\to$ submerged turquoise rim `#80cbc4` $\to$ seabed sand at $-2.5\text{m}$). Zero artificial ripple lines or dune noise.
-5. **Carta Marina & Minimap**: Organic SVG `<polygon>` with translucent turquoise wash and nautical dashed depth contour border (`stroke-dasharray: 4,3`), with **no text labels or names**.
+1. **100% Submerged Shoals**: Depths strictly between $-0.55\text{m}$ (crest plateau) and $-2.5\text{m}$ (shelf edge). Small vessels (Sloops) sail across without hard collision stop, making it intuitive that shoals are shallow water hazards rather than impassable land.
+2. **4 Distinct Morphological Archetypes**:
+   - `s_ridge`: Sinuous double-harmonic serpentine bar stretching between close parallel islands.
+   - `hook`: J-crook barrier spit with a rounded bulb shoulder curling into a hooked tail at open-ocean capes.
+   - `crescent`: Boomerang dune with smooth rounded horns curving along arching straits.
+   - `teardrop`: Broad asymmetric platform with a wide bulbous head and gentle tapering tail at open deep saddles.
+3. **Rounded Bullnose Extremities**: Super-elliptic profile width ($w \propto (1 - |u|^{2.4})^{0.45}$) completely eliminates razor needle points, replacing them with natural blunt parabolic extremities.
+4. **Solid Sunlit Plateau & No Holes**: Central plateau ($normR \le 0.55$) maintains a shallow $-0.55\text{m}$ crest across the entire body, colored solid sunlit golden sand (`#f5dfa2`). Turquoise and deep seabed sand appear only along the peripheral bathymetric drop-off ($-1.5\text{m}$ to $-2.5\text{m}$).
+5. **Clear Tropical Water (No Milky Halos)**: Ocean shader separates island crashing surf from submerged sandbars, rendering clear tropical turquoise water over shoals so the golden sandbar mesh shines through cleanly with zero artificial circular hollows or holes.
+6. **Carta Marina & Minimap**: Organic SVG `<polygon>` with translucent turquoise wash and nautical dashed depth contour border (`stroke-dasharray: 4,3`), with **no text labels or names**.
 
 ---
 

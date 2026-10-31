@@ -319,14 +319,28 @@ func GenerateTectonicArchipelago(rng *rand.Rand, worldSize float32, margin float
 
 		// Spine orientation along the tectonic arc tangent
 		straitAngle := float32(math.Atan2(float64(-perp.X), float64(perp.Z)))
-		poly := GenerateOrganicSandbarPolygon(sbRadius, straitAngle, int64(sandbarID)*1013904223)
+		isCape := sbX < margin*2.5 || sbX > worldSize-margin*2.5 || sbZ < margin*2.5 || sbZ > worldSize-margin*2.5
+
+		var arch SandbarArchetype
+		if isCape {
+			arch = ArchetypeHook
+		} else if saddle.tMid > 0.35 && saddle.tMid < 0.65 {
+			arch = ArchetypeCrescent // curving along arc center
+		} else if sandbarID%2 == 0 {
+			arch = ArchetypeSRidge
+		} else {
+			arch = ArchetypeTeardrop
+		}
+
+		poly := GenerateArchetypeSandbarPolygon(sbRadius, straitAngle, int64(sandbarID)*1013904223, arch)
 
 		sandbars = append(sandbars, Sandbar{
-			Id:      sandbarID,
-			X:       sbX,
-			Z:       sbZ,
-			Radius:  sbRadius,
-			Polygon: poly,
+			Id:        sandbarID,
+			X:         sbX,
+			Z:         sbZ,
+			Radius:    sbRadius,
+			Archetype: string(arch),
+			Polygon:   poly,
 		})
 		sandbarID++
 	}

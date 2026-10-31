@@ -31,11 +31,12 @@ type Island struct {
 
 // Sandbar defines a shallow-water navigational hazard.
 type Sandbar struct {
-	Id      uint8        `json:"id"`
-	X       float32      `json:"x"`
-	Z       float32      `json:"z"`
-	Radius  float32      `json:"radius"`
-	Polygon [][2]float32 `json:"polygon,omitempty"`
+	Id        uint8        `json:"id"`
+	X         float32      `json:"x"`
+	Z         float32      `json:"z"`
+	Radius    float32      `json:"radius"`
+	Archetype string       `json:"archetype,omitempty"`
+	Polygon   [][2]float32 `json:"polygon,omitempty"`
 }
 
 // Session holds the complete static world and economy configuration.

@@ -12,11 +12,12 @@ import (
 
 // SandbarGeometryResponse represents the complete shape-aware geometry for a sandbar.
 type SandbarGeometryResponse struct {
-	Id      uint8        `json:"id"`
-	X       float32      `json:"x"`
-	Z       float32      `json:"z"`
-	Radius  float32      `json:"radius"`
-	Polygon [][2]float32 `json:"polygon"`
+	Id        uint8        `json:"id"`
+	X         float32      `json:"x"`
+	Z         float32      `json:"z"`
+	Radius    float32      `json:"radius"`
+	Archetype string       `json:"archetype,omitempty"`
+	Polygon   [][2]float32 `json:"polygon"`
 }
 
 func (s *Server) handleSandbarResource(w http.ResponseWriter, r *http.Request) {
@@ -65,13 +66,15 @@ func (s *Server) handleSandbarResource(w http.ResponseWriter, r *http.Request) {
 	}
 
 	res := SandbarGeometryResponse{
-		Id:      targetSandbar.Id,
-		X:       targetSandbar.X,
-		Z:       targetSandbar.Z,
-		Radius:  targetSandbar.Radius,
-		Polygon: poly,
+		Id:        targetSandbar.Id,
+		X:         targetSandbar.X,
+		Z:         targetSandbar.Z,
+		Radius:    targetSandbar.Radius,
+		Archetype: targetSandbar.Archetype,
+		Polygon:   poly,
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(res)
 }
+

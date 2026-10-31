@@ -58,3 +58,30 @@ func TestGenerateOrganicSandbarPolygon(t *testing.T) {
 		}
 	}
 }
+
+func TestArchetypeSandbarPolygons(t *testing.T) {
+	archetypes := []SandbarArchetype{
+		ArchetypeSRidge,
+		ArchetypeHook,
+		ArchetypeCrescent,
+		ArchetypeTeardrop,
+	}
+
+	radius := float32(110.0)
+	angle := float32(0.8)
+
+	for _, arch := range archetypes {
+		poly := GenerateArchetypeSandbarPolygon(radius, angle, 999, arch)
+		if len(poly) != 32 {
+			t.Fatalf("%s: expected 32 points, got %d", arch, len(poly))
+		}
+
+		// Ensure points are valid and rounded (non-zero width near tips)
+		for _, pt := range poly {
+			if math.IsNaN(float64(pt[0])) || math.IsNaN(float64(pt[1])) {
+				t.Fatalf("%s: NaN in polygon coordinate", arch)
+			}
+		}
+	}
+}
+

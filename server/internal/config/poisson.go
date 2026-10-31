@@ -330,16 +330,32 @@ func generateSandbarsBetweenIslands(rng *rand.Rand, islands []Island, worldSize,
 			continue
 		}
 
-		// Strait angle between the two candidate islands
+		// Strait angle and geographic classification between host islands
 		straitAngle := float32(math.Atan2(float64(p.b.Z-p.a.Z), float64(p.b.X-p.a.X)))
-		poly := GenerateOrganicSandbarPolygon(sbRadius, straitAngle, int64(sandbarID)*1013904223)
+		dist := float32(math.Hypot(float64(p.b.X-p.a.X), float64(p.b.Z-p.a.Z)))
+
+		var arch SandbarArchetype
+		isCape := sbX < margin*2.5 || sbX > worldSize-margin*2.5 || sbZ < margin*2.5 || sbZ > worldSize-margin*2.5
+
+		if isCape {
+			arch = ArchetypeHook
+		} else if dist < 950.0 {
+			arch = ArchetypeSRidge
+		} else if sandbarID%2 == 0 {
+			arch = ArchetypeCrescent
+		} else {
+			arch = ArchetypeTeardrop
+		}
+
+		poly := GenerateArchetypeSandbarPolygon(sbRadius, straitAngle, int64(sandbarID)*1013904223, arch)
 
 		sandbars = append(sandbars, Sandbar{
-			Id:      sandbarID,
-			X:       sbX,
-			Z:       sbZ,
-			Radius:  sbRadius,
-			Polygon: poly,
+			Id:        sandbarID,
+			X:         sbX,
+			Z:         sbZ,
+			Radius:    sbRadius,
+			Archetype: string(arch),
+			Polygon:   poly,
 		})
 		sandbarID++
 	}

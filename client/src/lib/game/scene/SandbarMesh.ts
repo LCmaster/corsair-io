@@ -6,6 +6,7 @@ export interface SandbarConfig {
 	x: number;
 	z: number;
 	radius: number;
+	archetype?: string;
 	polygon?: [number, number][];
 }
 
@@ -117,20 +118,25 @@ export class SandbarMesh {
 				const x = Math.cos(theta) * currentR;
 				const z = Math.sin(theta) * currentR;
 
-				// Parabolic underwater mound: crest at -0.55m, sloping smoothly to -2.50m at rim
-				const y = -0.55 - Math.pow(normR, 1.6) * 1.95;
+				// Broad sunlit plateau: flat shallow crest from normR = 0 to 0.55 (-0.55m)
+				// Smoothly rolls down to -2.50m only along the outer perimeter (normR > 0.55)
+				const edgeT = Math.max(0, (normR - 0.52) / 0.48);
+				const smoothEdge = edgeT * edgeT * (3 - 2 * edgeT); // cubic smoothstep
+				const y = -0.55 - smoothEdge * 1.95;
 
 				vertices.push(x, y, z);
 
-				// Depth-based smooth color gradient
+				// Solid sunlit golden sand across the entire plateau body (no hollow/hole in center)
 				const vColor = new THREE.Color();
-				if (y > -1.2) {
-					// Blend from turquoise to golden crest
-					const t = THREE.MathUtils.smoothstep(y, -1.2, -0.55);
+				if (y > -1.35) {
+					vColor.copy(colCrest);
+				} else if (y > -1.95) {
+					// Soft transition into Caribbean turquoise on the outer shelf slope
+					const t = THREE.MathUtils.smoothstep(y, -1.95, -1.35);
 					vColor.copy(colTurquoise).lerp(colCrest, t);
 				} else {
-					// Blend from deep seabed sand to turquoise
-					const t = THREE.MathUtils.smoothstep(y, -2.5, -1.2);
+					// Deep seabed sand at the -2.5m rim
+					const t = THREE.MathUtils.smoothstep(y, -2.5, -1.95);
 					vColor.copy(colSeabed).lerp(colTurquoise, t);
 				}
 				colors.push(vColor.r, vColor.g, vColor.b);
@@ -144,14 +150,8 @@ export class SandbarMesh {
 				const c = (i + 1) * (segmentsTheta + 1) + (j + 1);
 				const d = i * (segmentsTheta + 1) + (j + 1);
 
-				if (i === 0) {
-					// Apex center cap
-					indices.push(a, c, b);
-				} else {
-					// CCW winding order for upward-facing front normals
-					indices.push(a, d, b);
-					indices.push(d, c, b);
-				}
+				indices.push(a, d, b);
+				indices.push(d, c, b);
 			}
 		}
 

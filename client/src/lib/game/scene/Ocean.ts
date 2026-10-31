@@ -232,8 +232,8 @@ export class Ocean {
 
 				void main() {
 					// 1. Calculate minimum distance to nearest island or sandbar shoreline
-					float minShoreDist = 9999.0;
 					float minIslandShoreDist = 9999.0;
+					float minSandbarDist = 9999.0;
 					for (int i = 0; i < ${MAX_TERRAIN}; i++) {
 						if (i >= uTerrainCount) break;
 						vec4 t = uTerrainPosRadius[i];
@@ -242,8 +242,6 @@ export class Ocean {
 
 						if (t.z < 0.5) {
 							// Island (emergent landmass with physical shoreline above water)
-							// Continuous 2pi-periodic harmonic shoreline matching organic island contours
-							// Guaranteed C^infinity smooth with zero angle branch cuts, threshold jumps, or texture seams
 							float angle = atan(vWorldPos.z - t.y, vWorldPos.x - t.x);
 							float organicRadius = t.w * (0.92 +
 								0.12 * sin(angle * 2.0 + float(i) * 1.6) +
@@ -251,12 +249,11 @@ export class Ocean {
 								0.04 * sin(angle * 5.0 + float(i) * 0.8));
 							shoreRadius = organicRadius;
 							float distToShore = distToCenter - shoreRadius;
-							minShoreDist = min(minShoreDist, distToShore);
 							minIslandShoreDist = min(minIslandShoreDist, distToShore);
 						} else {
 							// Submerged sandbar shoal
 							float distToShore = distToCenter - shoreRadius;
-							minShoreDist = min(minShoreDist, distToShore);
+							minSandbarDist = min(minSandbarDist, distToShore);
 						}
 					}
 
@@ -264,17 +261,22 @@ export class Ocean {
 					vec3 waterColor = uDeepColor;
 					float alpha = 0.95; // Deep sea is rich dark-blue/dark-turquoise
 
-					if (minShoreDist < 350.0) {
-						if (minShoreDist < 60.0) {
-							float t = clamp((minShoreDist + 15.0) / 75.0, 0.0, 1.0);
+					if (minIslandShoreDist < 350.0) {
+						if (minIslandShoreDist < 60.0) {
+							float t = clamp((minIslandShoreDist + 15.0) / 75.0, 0.0, 1.0);
 							waterColor = mix(uBeachColor, uShallowColor, t);
 							// Near-transparent light-blue in shallows revealing clean golden seabed
 							alpha = mix(0.24, 0.55, t);
 						} else {
-							float t = clamp((minShoreDist - 60.0) / 290.0, 0.0, 1.0);
+							float t = clamp((minIslandShoreDist - 60.0) / 290.0, 0.0, 1.0);
 							waterColor = mix(uShallowColor, uDeepColor, t);
 							alpha = mix(0.55, 0.95, t);
 						}
+					} else if (minSandbarDist < 180.0) {
+						// Submerged shoal: crystal-clear Caribbean turquoise water letting the golden shoal mesh shine through
+						float t = clamp((minSandbarDist + 30.0) / 210.0, 0.0, 1.0);
+						waterColor = mix(uShallowColor, uDeepColor, t);
+						alpha = mix(0.38, 0.95, t);
 					}
 
 					// 3. Modulate slightly with wave elevation for surface light play
