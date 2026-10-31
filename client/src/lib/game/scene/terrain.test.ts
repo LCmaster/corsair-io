@@ -207,4 +207,57 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 		nearIsland.dispose();
 		farIsland.dispose();
 	});
+
+	it('creates IslandMesh with shape-aware boundary polygon', () => {
+		const boundary: [number, number][] = [
+			[-200, -100],
+			[200, -100],
+			[250, 0],
+			[200, 100],
+			[-200, 100],
+			[-250, 0]
+		];
+
+		const island = new IslandMesh({
+			id: 1,
+			name: 'Elongated Isle',
+			x: 1000,
+			z: 1000,
+			radius: 180,
+			dockRadius: 280,
+			boundary
+		});
+
+		expect(island.group.children.length).toBeGreaterThanOrEqual(4);
+		// Find docking line child
+		const line = island.group.children.find((c) => c instanceof THREE.Line) as THREE.Line | undefined;
+		expect(line).toBeDefined();
+		expect(line!.geometry.attributes.position.count).toBe(boundary.length + 1); // Vertices + loop closure
+		island.dispose();
+	});
+
+	it('updates terrain geometry when applyRawHeightmap is invoked', () => {
+		const island = new IslandMesh({
+			id: 2,
+			name: 'Heightmap Isle',
+			x: 2000,
+			z: 2000,
+			radius: 200,
+			dockRadius: 350
+		});
+
+		const origCount = island.terrainMesh.geometry.attributes.position.count;
+
+		// 128x128 grid of raw float32 elevations
+		const raw = new Float32Array(128 * 128);
+		for (let i = 0; i < raw.length; i++) {
+			raw[i] = 12.5; // Uniform 12.5m elevation
+		}
+
+		island.applyRawHeightmap(raw, 128);
+
+		expect(island.terrainMesh.geometry.attributes.position.count).toBe(128 * 128);
+		expect(island.terrainMesh.geometry.attributes.position.count).not.toBe(origCount);
+		island.dispose();
+	});
 });

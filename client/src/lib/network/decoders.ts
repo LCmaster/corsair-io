@@ -8,6 +8,8 @@ export interface IslandData {
 	z: number;
 	radius: number;
 	dockRadius: number;
+	coastline?: [number, number][];
+	boundary?: [number, number][];
 }
 
 export interface SandbarData {

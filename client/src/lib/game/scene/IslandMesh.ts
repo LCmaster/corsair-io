@@ -8,6 +8,8 @@ export interface IslandConfig {
 	z: number;
 	radius: number;
 	dockRadius: number;
+	coastline?: [number, number][];
+	boundary?: [number, number][];
 }
 
 // Deterministic harmonic noise for organic non-circular coastlines
@@ -28,6 +30,7 @@ const COLOR_STONE = new THREE.Color(0x4a443d);      // Volcanic rock
 export class IslandMesh {
 	public readonly group: THREE.Group;
 	public readonly config: IslandConfig;
+	public readonly terrainMesh: THREE.Mesh;
 
 	constructor(config: IslandConfig) {
 		this.config = config;
@@ -138,10 +141,10 @@ export class IslandMesh {
 			metalness: 0.1,
 			flatShading: true
 		});
-		const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
-		terrainMesh.receiveShadow = true;
-		terrainMesh.castShadow = true;
-		this.group.add(terrainMesh);
+		this.terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+		this.terrainMesh.receiveShadow = true;
+		this.terrainMesh.castShadow = true;
+		this.group.add(this.terrainMesh);
 
 		// 2. Instanced Coastal Granite Boulders in Surf
 		const rockGeo = new THREE.DodecahedronGeometry(2.5, 0);
@@ -271,12 +274,20 @@ export class IslandMesh {
 		pierGroup.rotation.y = -pierAngle + Math.PI / 2;
 		this.group.add(pierGroup);
 
-		// 5. Docking Perimeter Ring
-		const segments = 48;
+		// 5. Shape-Aware Docking Perimeter Boundary
 		const dockPts: THREE.Vector3[] = [];
-		for (let i = 0; i <= segments; i++) {
-			const theta = (i / segments) * Math.PI * 2;
-			dockPts.push(new THREE.Vector3(Math.cos(theta) * dockR, 0.4, Math.sin(theta) * dockR));
+		if (config.boundary && config.boundary.length >= 3) {
+			for (let i = 0; i < config.boundary.length; i++) {
+				const [bx, bz] = config.boundary[i];
+				dockPts.push(new THREE.Vector3(bx, 0.4, bz));
+			}
+			dockPts.push(new THREE.Vector3(config.boundary[0][0], 0.4, config.boundary[0][1]));
+		} else {
+			const segments = 48;
+			for (let i = 0; i <= segments; i++) {
+				const theta = (i / segments) * Math.PI * 2;
+				dockPts.push(new THREE.Vector3(Math.cos(theta) * dockR, 0.4, Math.sin(theta) * dockR));
+			}
 		}
 		const dockGeo = new THREE.BufferGeometry().setFromPoints(dockPts);
 		const dockMat = new THREE.LineDashedMaterial({
@@ -302,6 +313,66 @@ export class IslandMesh {
 			barrel.castShadow = true;
 			this.group.add(barrel);
 		}
+	}
+
+	/**
+	 * Replace procedural terrain mesh with server-authoritative organic heightmap grid.
+	 */
+	public applyRawHeightmap(elevations: Float32Array, resolution = 128): void {
+		if (elevations.length < resolution * resolution) return;
+
+		const extent = this.config.radius * 1.55;
+		const cellSize = (extent * 2.0) / (resolution - 1);
+		const vertices: number[] = [];
+		const colors: number[] = [];
+		const indices: number[] = [];
+		const maxHeight = Math.min(48, Math.max(16, this.config.radius * 0.22));
+
+		for (let row = 0; row < resolution; row++) {
+			const z = -extent + row * cellSize;
+			for (let col = 0; col < resolution; col++) {
+				const x = -extent + col * cellSize;
+				const y = elevations[row * resolution + col];
+
+				vertices.push(x, y, z);
+
+				const vColor = new THREE.Color();
+				if (y <= 0.3) {
+					vColor.copy(COLOR_SUBMERGED);
+				} else if (y <= 2.5) {
+					const t = (y - 0.3) / 2.2;
+					vColor.lerpColors(COLOR_BEACH, COLOR_JUNGLE, t * 0.3);
+				} else if (y <= maxHeight * 0.68) {
+					const t = (y - 2.5) / (maxHeight * 0.68 - 2.5);
+					vColor.lerpColors(COLOR_JUNGLE, COLOR_STONE, t * 0.25);
+				} else {
+					const t = Math.min(1.0, (y - maxHeight * 0.68) / (maxHeight * 0.32));
+					vColor.lerpColors(COLOR_JUNGLE, COLOR_STONE, 0.4 + t * 0.6);
+				}
+				colors.push(vColor.r, vColor.g, vColor.b);
+			}
+		}
+
+		for (let r = 0; r < resolution - 1; r++) {
+			for (let c = 0; c < resolution - 1; c++) {
+				const a = r * resolution + c;
+				const b = (r + 1) * resolution + c;
+				const d = (r + 1) * resolution + (c + 1);
+				const e = r * resolution + (c + 1);
+
+				indices.push(a, b, d);
+				indices.push(a, d, e);
+			}
+		}
+
+		const newGeo = new THREE.BufferGeometry();
+		newGeo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+		newGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+		newGeo.setIndex(indices);
+		newGeo.computeVertexNormals();
+
+		this.terrainMesh.geometry.dispose();
+		this.terrainMesh.geometry = newGeo;
 	}
 
 	dispose(): void {

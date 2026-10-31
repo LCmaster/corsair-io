@@ -157,27 +157,57 @@
 						{@const r = scaleLength(isle.radius)}
 						{@const dockR = scaleLength(isle.dockRadius)}
 						<g>
-							<!-- Safe Harbor Docking Ring -->
-							<circle
-								cx={pos.x}
-								cy={pos.y}
-								r={dockR}
-								fill="#0284c7"
-								fill-opacity="0.08"
-								stroke="#0284c7"
-								stroke-width="1.2"
-								stroke-dasharray="4 3"
-							/>
+							<!-- Safe Harbor Docking Boundary -->
+							{#if isle.boundary && isle.boundary.length >= 3}
+								<polygon
+									points={isle.boundary
+										.map(([bx, bz]) => {
+											const p = worldToChart(isle.x + bx, isle.z + bz, worldSize, chartSize);
+											return `${p.x},${p.y}`;
+										})
+										.join(' ')}
+									fill="#0284c7"
+									fill-opacity="0.08"
+									stroke="#0284c7"
+									stroke-width="1.2"
+									stroke-dasharray="4 3"
+								/>
+							{:else}
+								<circle
+									cx={pos.x}
+									cy={pos.y}
+									r={dockR}
+									fill="#0284c7"
+									fill-opacity="0.08"
+									stroke="#0284c7"
+									stroke-width="1.2"
+									stroke-dasharray="4 3"
+								/>
+							{/if}
 
 							<!-- Island Landmass -->
-							<circle
-								cx={pos.x}
-								cy={pos.y}
-								{r}
-								fill="#7f9c52"
-								stroke="#3f5a22"
-								stroke-width="1.5"
-							/>
+							{#if isle.coastline && isle.coastline.length >= 3}
+								<polygon
+									points={isle.coastline
+										.map(([cx, cz]) => {
+											const p = worldToChart(isle.x + cx, isle.z + cz, worldSize, chartSize);
+											return `${p.x},${p.y}`;
+										})
+										.join(' ')}
+									fill="#7f9c52"
+									stroke="#3f5a22"
+									stroke-width="1.5"
+								/>
+							{:else}
+								<circle
+									cx={pos.x}
+									cy={pos.y}
+									{r}
+									fill="#7f9c52"
+									stroke="#3f5a22"
+									stroke-width="1.5"
+								/>
+							{/if}
 
 							<!-- Island Name Tag -->
 							<text

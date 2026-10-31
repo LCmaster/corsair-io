@@ -185,27 +185,51 @@
 			<!-- Islands & Docking Perimeters -->
 			{#each session.islands as island (island.id)}
 				<g class="cursor-pointer" onmousedown={(e) => startDrag(e, 'island', island)}>
-					<!-- Docking Perimeter Ring -->
-					<circle
-						cx={sx(island.x)}
-						cy={sx(island.z)}
-						r={island.dockRadius * zoom}
-						fill="#0284c7"
-						fill-opacity="0.12"
-						stroke="#38bdf8"
-						stroke-width="1.5"
-						stroke-dasharray="4 4"
-					/>
+					<!-- Docking Perimeter Boundary -->
+					{#if island.boundary && island.boundary.length >= 3}
+						<polygon
+							points={island.boundary
+								.map(([bx, bz]) => `${sx(island.x + bx)},${sx(island.z + bz)}`)
+								.join(' ')}
+							fill="#0284c7"
+							fill-opacity="0.12"
+							stroke="#38bdf8"
+							stroke-width="1.5"
+							stroke-dasharray="4 4"
+						/>
+					{:else}
+						<circle
+							cx={sx(island.x)}
+							cy={sx(island.z)}
+							r={island.dockRadius * zoom}
+							fill="#0284c7"
+							fill-opacity="0.12"
+							stroke="#38bdf8"
+							stroke-width="1.5"
+							stroke-dasharray="4 4"
+						/>
+					{/if}
 
 					<!-- Island Landmass -->
-					<circle
-						cx={sx(island.x)}
-						cy={sx(island.z)}
-						r={island.radius * zoom}
-						fill="#d97706"
-						stroke={selectedType === 'island' && selectedId === island.id ? '#ffffff' : '#b45309'}
-						stroke-width={selectedType === 'island' && selectedId === island.id ? '3' : '1.5'}
-					/>
+					{#if island.coastline && island.coastline.length >= 3}
+						<polygon
+							points={island.coastline
+								.map(([cx, cz]) => `${sx(island.x + cx)},${sx(island.z + cz)}`)
+								.join(' ')}
+							fill="#d97706"
+							stroke={selectedType === 'island' && selectedId === island.id ? '#ffffff' : '#b45309'}
+							stroke-width={selectedType === 'island' && selectedId === island.id ? '3' : '1.5'}
+						/>
+					{:else}
+						<circle
+							cx={sx(island.x)}
+							cy={sx(island.z)}
+							r={island.radius * zoom}
+							fill="#d97706"
+							stroke={selectedType === 'island' && selectedId === island.id ? '#ffffff' : '#b45309'}
+							stroke-width={selectedType === 'island' && selectedId === island.id ? '3' : '1.5'}
+						/>
+					{/if}
 
 					<!-- Island Label -->
 					<text

@@ -10,6 +10,20 @@ import type {
 } from '../network/decoders';
 import { SnapshotBuffer } from './snapshot_buffer';
 
+export function pointInPolygon(px: number, pz: number, poly: [number, number][]): boolean {
+	const n = poly.length;
+	if (n < 3) return false;
+	let inside = false;
+	for (let i = 0; i < n; i++) {
+		const j = (i - 1 + n) % n;
+		const xi = poly[i][0], zi = poly[i][1];
+		const xj = poly[j][0], zj = poly[j][1];
+		const intersect = (zi > pz) !== (zj > pz) && px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi;
+		if (intersect) inside = !inside;
+	}
+	return inside;
+}
+
 export class EntityStore {
 	private selfState: SelfState | null = null;
 	private lastAckInputSeq = 0;
@@ -109,8 +123,14 @@ export class EntityStore {
 		for (const island of this.islands) {
 			const dx = shipX - island.x;
 			const dz = shipZ - island.z;
-			if (dx * dx + dz * dz <= island.dockRadius * island.dockRadius) {
-				return island;
+			if (island.boundary && island.boundary.length >= 3) {
+				if (pointInPolygon(dx, dz, island.boundary)) {
+					return island;
+				}
+			} else {
+				if (dx * dx + dz * dz <= island.dockRadius * island.dockRadius) {
+					return island;
+				}
 			}
 		}
 		return null;

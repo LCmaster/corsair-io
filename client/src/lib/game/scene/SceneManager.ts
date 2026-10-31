@@ -189,6 +189,20 @@ export class SceneManager {
 			const mesh = new IslandMesh(island);
 			this.scene.add(mesh.group);
 			this.islandMeshes.set(island.id, mesh);
+
+			// Asynchronously stream authoritative organic heightmap from server
+			if (typeof window !== 'undefined' && typeof fetch !== 'undefined') {
+				fetch(`/api/islands/${island.id}/heightmap?format=raw`)
+					.then((res) => (res.ok ? res.arrayBuffer() : null))
+					.then((buf) => {
+						if (buf) {
+							mesh.applyRawHeightmap(new Float32Array(buf));
+						}
+					})
+					.catch(() => {
+						// Graceful fallback to procedural FBM mesh
+					});
+			}
 		}
 
 		// Instantiate 3D sandbars from entity store

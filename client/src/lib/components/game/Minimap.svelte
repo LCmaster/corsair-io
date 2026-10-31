@@ -188,14 +188,28 @@
 
 			<!-- Islands -->
 			{#each visibleIslands as v (v.isle.id)}
-				<circle
-					cx={v.p.rx}
-					cy={v.p.rz}
-					r={v.r}
-					fill="#7f9c52"
-					stroke="#3f5a22"
-					stroke-width="1.2"
-				/>
+				{#if v.isle.coastline && v.isle.coastline.length >= 3}
+					<polygon
+						points={v.isle.coastline
+							.map(([cx, cz]) => {
+								const pt = worldToRadar(v.isle.x + cx, v.isle.z + cz, selfPos, range, size);
+								return `${pt.rx},${pt.rz}`;
+							})
+							.join(' ')}
+						fill="#7f9c52"
+						stroke="#3f5a22"
+						stroke-width="1.2"
+					/>
+				{:else}
+					<circle
+						cx={v.p.rx}
+						cy={v.p.rz}
+						r={v.r}
+						fill="#7f9c52"
+						stroke="#3f5a22"
+						stroke-width="1.2"
+					/>
+				{/if}
 			{/each}
 
 			<!-- World Boundary Perimeter Border & Buoy Dots -->

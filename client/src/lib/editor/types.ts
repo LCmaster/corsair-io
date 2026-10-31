@@ -7,6 +7,8 @@ export interface IslandConfig {
 	dockRadius: number;
 	catalog: number[]; // Commodity IDs traded at this port
 	prices: Record<number, number>; // Commodity ID -> Price
+	coastline?: [number, number][];
+	boundary?: [number, number][];
 }
 
 export interface SandbarConfig {
