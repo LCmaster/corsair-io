@@ -265,13 +265,13 @@ type ShipVariant struct {
 }
 
 var ShipVariants = []ShipVariant{
-	{ID: 0, Name: "Sloop Scout", BaseHP: 100, MaxSpeed: 20.0, CargoHold: 16, Cannons: 2, BaseCost: 0},
-	{ID: 1, Name: "Sloop War", BaseHP: 140, MaxSpeed: 18.0, CargoHold: 20, Cannons: 4, BaseCost: 400},
-	{ID: 2, Name: "Sloop Trader", BaseHP: 120, MaxSpeed: 16.0, CargoHold: 40, Cannons: 2, BaseCost: 500},
-	{ID: 3, Name: "Raider Brig", BaseHP: 220, MaxSpeed: 17.0, CargoHold: 60, Cannons: 4, BaseCost: 1200},
-	{ID: 4, Name: "Heavy Brig", BaseHP: 300, MaxSpeed: 15.0, CargoHold: 80, Cannons: 6, BaseCost: 2000},
-	{ID: 5, Name: "War Galleon", BaseHP: 450, MaxSpeed: 13.0, CargoHold: 120, Cannons: 8, BaseCost: 4000},
-	{ID: 6, Name: "Trade Galleon", BaseHP: 400, MaxSpeed: 12.0, CargoHold: 200, Cannons: 6, BaseCost: 5000},
+	{ID: 0, Name: "Standard Sloop", BaseHP: 100, MaxSpeed: 35.0, CargoHold: 16, Cannons: 2, BaseCost: 0},
+	{ID: 1, Name: "Reinforced Sloop", BaseHP: 130, MaxSpeed: 30.0, CargoHold: 24, Cannons: 2, BaseCost: 350},
+	{ID: 2, Name: "Raider Sloop", BaseHP: 90, MaxSpeed: 40.0, CargoHold: 12, Cannons: 4, BaseCost: 450},
+	{ID: 3, Name: "Raider Brig", BaseHP: 220, MaxSpeed: 32.0, CargoHold: 60, Cannons: 4, BaseCost: 1200},
+	{ID: 4, Name: "Heavy Brig", BaseHP: 300, MaxSpeed: 28.0, CargoHold: 80, Cannons: 6, BaseCost: 2000},
+	{ID: 5, Name: "War Galleon", BaseHP: 450, MaxSpeed: 25.0, CargoHold: 120, Cannons: 8, BaseCost: 4000},
+	{ID: 6, Name: "Trade Galleon", BaseHP: 400, MaxSpeed: 23.0, CargoHold: 200, Cannons: 6, BaseCost: 5000},
 }
 
 func GetShipVariant(id uint8) ShipVariant {

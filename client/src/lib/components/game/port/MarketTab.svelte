@@ -24,12 +24,13 @@
 		return map;
 	});
 
-	// Total market value of all onboard cargo evaluated at current island sell prices
+	// Total market value of all onboard cargo evaluated at current island sell prices (or base dumping price)
 	let totalCargoValue = $derived.by(() => {
 		let total = 0;
 		for (const item of market.cargo) {
 			const catalogItem = market.catalog.find((c) => c.commodityId === item.commodityId);
-			const price = catalogItem ? catalogItem.sellPrice : 30;
+			const meta = getCommodityMeta(item.commodityId);
+			const price = catalogItem ? catalogItem.sellPrice : meta.basePrice;
 			total += item.quantity * price;
 		}
 		return total;
@@ -206,22 +207,38 @@
 						{#each market.cargo as item}
 							{@const meta = getCommodityMeta(item.commodityId)}
 							{@const catalogItem = market.catalog.find((c) => c.commodityId === item.commodityId)}
-							{@const sellPrice = catalogItem ? catalogItem.sellPrice : 30}
+							{@const sellPrice = catalogItem ? catalogItem.sellPrice : meta.basePrice}
+							{@const isUnlisted = !catalogItem}
 
-							<div class="flex items-center justify-between p-2 rounded bg-amber-200/50 border border-amber-900/20 text-xs">
+							<div class="flex items-center justify-between p-2 rounded {isUnlisted ? 'bg-stone-200/70 border-stone-400/40' : 'bg-amber-200/50 border-amber-900/20'} border text-xs">
 								<div class="flex items-center space-x-2">
 									<span class="text-base">{meta.icon}</span>
-									<span class="font-sans font-bold text-amber-950">{meta.name}</span>
+									<div>
+										<span class="font-sans font-bold text-amber-950 block">{meta.name}</span>
+										{#if isUnlisted}
+											<span class="text-[9px] font-mono text-stone-500 uppercase tracking-tight block">Unlisted (Base Price)</span>
+										{/if}
+									</div>
 								</div>
-								<div class="flex items-center space-x-3">
+								<div class="flex items-center space-x-2">
 									<span class="font-mono font-bold text-stone-800">{item.quantity} crates</span>
-									<button
-										type="button"
-										onclick={() => sellCommodity(item.commodityId, item.quantity)}
-										class="px-2 py-0.5 bg-emerald-800 hover:bg-emerald-700 text-emerald-100 rounded text-[10px] font-sans font-bold shadow-sm"
-									>
-										Sell ({item.quantity * sellPrice}g)
-									</button>
+									{#if isUnlisted}
+										<button
+											type="button"
+											onclick={() => sellCommodity(item.commodityId, item.quantity)}
+											class="px-2 py-0.5 bg-stone-700 hover:bg-stone-600 text-stone-100 rounded text-[10px] font-sans font-bold shadow-sm"
+										>
+											Dump for {item.quantity * sellPrice}g
+										</button>
+									{:else}
+										<button
+											type="button"
+											onclick={() => sellCommodity(item.commodityId, item.quantity)}
+											class="px-2 py-0.5 bg-emerald-800 hover:bg-emerald-700 text-emerald-100 rounded text-[10px] font-sans font-bold shadow-sm"
+										>
+											Sell ({item.quantity * sellPrice}g)
+										</button>
+									{/if}
 								</div>
 							</div>
 						{/each}

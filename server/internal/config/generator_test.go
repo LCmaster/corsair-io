@@ -102,13 +102,18 @@ func TestGeneratedTerrainAvoidsSpawnZone(t *testing.T) {
 	}
 }
 
-func TestTectonicArchipelagoDistribution(t *testing.T) {
+func TestPoissonArchipelagoDistribution(t *testing.T) {
+	commMap := make(map[uint8]config.Commodity)
+	for _, c := range config.GetCommodities() {
+		commMap[c.Id] = c
+	}
+
 	for seed := int64(0); seed < 1000; seed++ {
 		s := config.Generate(seed)
 
-		// Assert island count is 7 (4 Outer + 2 Inner + 1 Lone Outpost)
-		if len(s.Islands) != 7 {
-			t.Fatalf("seed %d: expected 7 islands, got %d", seed, len(s.Islands))
+		// Assert default island count is exactly 8
+		if len(s.Islands) != 8 {
+			t.Fatalf("seed %d: expected 8 islands, got %d", seed, len(s.Islands))
 		}
 
 		// Assert strictly unique island names
@@ -118,6 +123,24 @@ func TestTectonicArchipelagoDistribution(t *testing.T) {
 				t.Fatalf("seed %d: duplicate island name %q", seed, isle.Name)
 			}
 			nameMap[isle.Name] = true
+
+			// Assert exactly 10 distinct commodities per island
+			if len(isle.Catalog) != 10 {
+				t.Fatalf("seed %d: island %q has %d catalog items, expected exactly 10", seed, isle.Name, len(isle.Catalog))
+			}
+
+			// Assert all catalog prices are strictly > basePrice
+			for _, cId := range isle.Catalog {
+				c := commMap[cId]
+				price, has := isle.Prices[cId]
+				if !has {
+					t.Fatalf("seed %d: island %q missing price for catalog item %d", seed, isle.Name, cId)
+				}
+				if price <= c.DefaultPrice {
+					t.Fatalf("seed %d: island %q commodity %q price %d <= base %d (strict floor violation)",
+						seed, isle.Name, c.Name, price, c.DefaultPrice)
+				}
+			}
 		}
 
 		// Assert sandbars strictly on straits with deep water margin
@@ -129,5 +152,56 @@ func TestTectonicArchipelagoDistribution(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestConfigurableIslandCounts(t *testing.T) {
+	for _, count := range []int{7, 8, 9} {
+		s := config.GenerateWithOptions(12345, count)
+		if len(s.Islands) != count {
+			t.Fatalf("expected %d islands, got %d", count, len(s.Islands))
+		}
+		res := config.Validate(s)
+		if !res.Valid {
+			t.Fatalf("count %d generated invalid session: %+v", count, res.Errors)
+		}
+	}
+}
+
+func TestTradeHorizonCoverage(t *testing.T) {
+	s := config.Generate(42)
+	graph := config.BuildNavGraph(s.Islands)
+	opps := config.EvaluateTradeOpportunities(s.Islands, graph)
+
+	if len(opps) == 0 {
+		t.Fatalf("expected profitable trade opportunities, got none")
+	}
+
+	shortCount, regionalCount, longCount := 0, 0, 0
+	commodityHasProfitableRoute := make(map[uint8]bool)
+
+	for _, opp := range opps {
+		commodityHasProfitableRoute[opp.CommodityId] = true
+		switch opp.Horizon {
+		case "short":
+			shortCount++
+		case "regional":
+			regionalCount++
+		case "long":
+			longCount++
+		}
+	}
+
+	// Assert every single one of the 25 commodities has at least one profitable route
+	for cId := uint8(0); cId < 25; cId++ {
+		if !commodityHasProfitableRoute[cId] {
+			t.Fatalf("commodity ID %d has no profitable catalog trade route", cId)
+		}
+	}
+
+	// Assert active mix across all three horizons
+	if shortCount == 0 || regionalCount == 0 || longCount == 0 {
+		t.Fatalf("expected trade opportunities across all horizons, got short=%d regional=%d long=%d",
+			shortCount, regionalCount, longCount)
 	}
 }

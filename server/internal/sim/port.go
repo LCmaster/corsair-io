@@ -282,9 +282,14 @@ func (h *PortHandler) sellCommodity(ship *ShipEntity, island config.Island, comm
 		qty = available
 	}
 
-	price := island.Prices[commodityId]
-	if price == 0 {
-		price = 40
+	price, inCatalog := island.Prices[commodityId]
+	if !inCatalog || price == 0 {
+		// Non-catalog cargo fallback dumping: sell-only at exactly global base price
+		if comm, ok := config.GetCommodityByID(commodityId); ok && comm.DefaultPrice > 0 {
+			price = comm.DefaultPrice
+		} else {
+			price = 40
+		}
 	}
 
 	revenue := uint32(qty) * uint32(price)

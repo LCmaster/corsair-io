@@ -43,8 +43,8 @@ func ApplyOverrides(s *Session, o Overrides) ValidationResult {
 	return Validate(s)
 }
 
-// Generate procedurally creates a valid Session configuration from a random seed using tectonic island arc generation.
-func Generate(seed int64) *Session {
+// GenerateWithOptions procedurally creates a Session with a configurable target island count (e.g. 7, 8, 9).
+func GenerateWithOptions(seed int64, targetIslandCount int) *Session {
 	rng := rand.New(rand.NewPCG(uint64(seed), uint64(seed>>32)^0xDEADBEEF))
 
 	worldSize := float32(8000)
@@ -52,7 +52,9 @@ func Generate(seed int64) *Session {
 
 	commodities := GetCommodities()
 
-	islands, sandbars := GenerateTectonicArchipelago(rng, worldSize, spawnMargin)
+	islands, sandbars := GeneratePoissonArchipelago(rng, worldSize, spawnMargin, targetIslandCount)
+	navGraph := BuildNavGraph(islands)
+	islands = AssignArchetypesAndCatalogs(rng, islands, navGraph)
 
 	session := &Session{
 		WorldSize:           worldSize,
@@ -66,4 +68,9 @@ func Generate(seed int64) *Session {
 
 	Validate(session)
 	return session
+}
+
+// Generate procedurally creates a valid Session configuration from a random seed using Poisson-disc sampling with 8 default islands.
+func Generate(seed int64) *Session {
+	return GenerateWithOptions(seed, 8)
 }

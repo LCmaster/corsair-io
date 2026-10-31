@@ -199,3 +199,38 @@ func TestPortHandler_ShipPurchasingAndUpgrades(t *testing.T) {
 	}
 }
 
+func TestPortHandler_NonCatalogDumping(t *testing.T) {
+	_, ship, handler := setupPortTestWorld()
+	ship.SetDocked(true, 1)
+
+	// Island 1 (Tortuga) catalog only has commodities 1, 2, 3.
+	// Commodity 0 (Sugar) has base price 40 and is NOT in catalog.
+	ship.AddCargo(0, 3) // Add 3 crates of unlisted Sugar
+	ship.AddGold(100)
+
+	// Attempting to buy unlisted commodity 0 should fail
+	_, err := handler.HandlePortAction(ship, &protocol.CmdPortActionPayload{
+		ActionType:       protocol.PortActionBuyCommodity,
+		ItemIdOrTargetId: 0,
+		QuantityOrAmount: 1,
+	})
+	if err != sim.ErrInvalidCommodity {
+		t.Fatalf("expected ErrInvalidCommodity when buying unlisted good, got %v", err)
+	}
+
+	// Selling (dumping) unlisted commodity 0 should succeed at exactly base price (40 gold)
+	payload, err := handler.HandlePortAction(ship, &protocol.CmdPortActionPayload{
+		ActionType:       protocol.PortActionSellCommodity,
+		ItemIdOrTargetId: 0,
+		QuantityOrAmount: 2,
+	})
+	if err != nil {
+		t.Fatalf("dumping unlisted commodity failed: %v", err)
+	}
+	// 2 crates * 40 gold = +80 gold -> 100 + 80 = 180 gold
+	if ship.Gold() != 180 || ship.CargoQty(0) != 1 {
+		t.Fatalf("dumping mismatch: gold=%d, cargoQty=%d", ship.Gold(), ship.CargoQty(0))
+	}
+	_ = payload
+}
+

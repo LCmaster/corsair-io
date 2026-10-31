@@ -2,38 +2,39 @@ export interface CommodityMeta {
 	id: number;
 	name: string;
 	icon: string;
+	basePrice: number;
 }
 
 export const COMMODITIES: Record<number, CommodityMeta> = {
-	0: { id: 0, name: 'Sugar', icon: '🍬' },
-	1: { id: 1, name: 'Coffee', icon: '☕' },
-	2: { id: 2, name: 'Cocoa', icon: '🍫' },
-	3: { id: 3, name: 'Tobacco', icon: '🍂' },
-	4: { id: 4, name: 'Corn', icon: '🌽' },
-	5: { id: 5, name: 'Rice', icon: '🍚' },
-	6: { id: 6, name: 'Wheat', icon: '🌾' },
-	7: { id: 7, name: 'Meat', icon: '🥩' },
-	8: { id: 8, name: 'Spices', icon: '🌶️' },
-	9: { id: 9, name: 'Vanilla', icon: '🌸' },
-	10: { id: 10, name: 'Honey', icon: '🍯' },
-	11: { id: 11, name: 'Rum', icon: '🍾' },
-	12: { id: 12, name: 'Wine', icon: '🍷' },
-	13: { id: 13, name: 'Ale', icon: '🍺' },
-	14: { id: 14, name: 'Molasses', icon: '🍯' },
-	15: { id: 15, name: 'Cotton', icon: '☁️' },
-	16: { id: 16, name: 'Leather', icon: '👞' },
-	17: { id: 17, name: 'Charcoal', icon: '🪵' },
-	18: { id: 18, name: 'Silk', icon: '🧣' },
-	19: { id: 19, name: 'Wool', icon: '🧶' },
-	20: { id: 20, name: 'Carpet', icon: '🧶' },
-	21: { id: 21, name: 'Ivory', icon: '🐘' },
-	22: { id: 22, name: 'Perfume', icon: '🧪' },
-	23: { id: 23, name: 'Incense', icon: '🕯️' },
-	24: { id: 24, name: 'Gems', icon: '💎' }
+	0: { id: 0, name: 'Sugar', icon: '🍬', basePrice: 40 },
+	1: { id: 1, name: 'Coffee', icon: '☕', basePrice: 55 },
+	2: { id: 2, name: 'Cocoa', icon: '🍫', basePrice: 50 },
+	3: { id: 3, name: 'Tobacco', icon: '🍂', basePrice: 70 },
+	4: { id: 4, name: 'Corn', icon: '🌽', basePrice: 25 },
+	5: { id: 5, name: 'Rice', icon: '🍚', basePrice: 30 },
+	6: { id: 6, name: 'Wheat', icon: '🌾', basePrice: 35 },
+	7: { id: 7, name: 'Meat', icon: '🥩', basePrice: 45 },
+	8: { id: 8, name: 'Spices', icon: '🌶️', basePrice: 90 },
+	9: { id: 9, name: 'Vanilla', icon: '🌸', basePrice: 85 },
+	10: { id: 10, name: 'Honey', icon: '🍯', basePrice: 60 },
+	11: { id: 11, name: 'Rum', icon: '🍾', basePrice: 120 },
+	12: { id: 12, name: 'Wine', icon: '🍷', basePrice: 95 },
+	13: { id: 13, name: 'Ale', icon: '🍺', basePrice: 50 },
+	14: { id: 14, name: 'Molasses', icon: '🍯', basePrice: 40 },
+	15: { id: 15, name: 'Cotton', icon: '☁️', basePrice: 65 },
+	16: { id: 16, name: 'Leather', icon: '👞', basePrice: 75 },
+	17: { id: 17, name: 'Charcoal', icon: '🪵', basePrice: 30 },
+	18: { id: 18, name: 'Silk', icon: '🧣', basePrice: 140 },
+	19: { id: 19, name: 'Wool', icon: '🧶', basePrice: 60 },
+	20: { id: 20, name: 'Carpet', icon: '🧶', basePrice: 110 },
+	21: { id: 21, name: 'Ivory', icon: '🐘', basePrice: 180 },
+	22: { id: 22, name: 'Perfume', icon: '🧪', basePrice: 160 },
+	23: { id: 23, name: 'Incense', icon: '🕯️', basePrice: 150 },
+	24: { id: 24, name: 'Gems', icon: '💎', basePrice: 250 }
 };
 
 export function getCommodityMeta(id: number): CommodityMeta {
-	return COMMODITIES[id] ?? { id, name: `Good #${id}`, icon: '📦' };
+	return COMMODITIES[id] ?? { id, name: `Good #${id}`, icon: '📦', basePrice: 30 };
 }
 
 export interface ShipVariantMeta {
@@ -51,36 +52,36 @@ export interface ShipVariantMeta {
 export const SHIP_VARIANTS: ShipVariantMeta[] = [
 	{
 		id: 0,
-		name: 'Sloop Scout',
+		name: 'Standard Sloop',
 		tier: 'Tier 1 Sloop',
 		baseHP: 100,
-		maxSpeed: 20.0,
+		maxSpeed: 35.0,
 		cargoHold: 16,
 		cannons: 2,
 		baseCost: 0,
-		description: 'Agile single-masted reconnaissance vessel with high maneuverability.'
+		description: 'Balanced single-masted vessel with versatile sailing characteristics.'
 	},
 	{
 		id: 1,
-		name: 'Sloop War',
+		name: 'Reinforced Sloop',
 		tier: 'Tier 1 Sloop',
-		baseHP: 140,
-		maxSpeed: 18.0,
-		cargoHold: 20,
-		cannons: 4,
-		baseCost: 400,
-		description: 'Up-gunned sloop sporting dual broadsides for harbor defense.'
+		baseHP: 130,
+		maxSpeed: 30.0,
+		cargoHold: 24,
+		cannons: 2,
+		baseCost: 350,
+		description: 'Durable reinforced timber hull with expanded hold for resilient trading runs.'
 	},
 	{
 		id: 2,
-		name: 'Sloop Trader',
+		name: 'Raider Sloop',
 		tier: 'Tier 1 Sloop',
-		baseHP: 120,
-		maxSpeed: 16.0,
-		cargoHold: 40,
-		cannons: 2,
-		baseCost: 500,
-		description: 'Expanded cargo hold tailored for island-to-island commodity runs.'
+		baseHP: 90,
+		maxSpeed: 40.0,
+		cargoHold: 12,
+		cannons: 4,
+		baseCost: 450,
+		description: 'Lightened aggressive corsair hunter built for high-speed interception and hit-and-run tactics.'
 	},
 	{
 		id: 3,
