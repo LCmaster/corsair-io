@@ -20,8 +20,8 @@ func TestParseFlags_Defaults(t *testing.T) {
 	if opts.ConfigPath != "" {
 		t.Errorf("expected default ConfigPath empty, got %q", opts.ConfigPath)
 	}
-	if opts.MaxPlayers != 32 {
-		t.Errorf("expected default MaxPlayers 32, got %d", opts.MaxPlayers)
+	if opts.MaxPlayers != 48 {
+		t.Errorf("expected default MaxPlayers 48, got %d", opts.MaxPlayers)
 	}
 }
 
@@ -108,14 +108,14 @@ func TestParseFlags_MaxPlayers(t *testing.T) {
 	}
 
 	// 3. Env variable CORSAIR_MAX_PLAYERS
-	os.Setenv("CORSAIR_MAX_PLAYERS", "48")
+	os.Setenv("CORSAIR_MAX_PLAYERS", "50")
 	opts, err = ParseFlags([]string{})
 	os.Unsetenv("CORSAIR_MAX_PLAYERS")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if opts.MaxPlayers != 48 {
-		t.Errorf("expected MaxPlayers 48 from CORSAIR_MAX_PLAYERS, got %d", opts.MaxPlayers)
+	if opts.MaxPlayers != 50 {
+		t.Errorf("expected MaxPlayers 50 from CORSAIR_MAX_PLAYERS, got %d", opts.MaxPlayers)
 	}
 
 	// 4. Env variable MAX_PLAYERS

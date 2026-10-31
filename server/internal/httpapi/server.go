@@ -115,7 +115,7 @@ func NewServer(cfg Config) *Server {
 		cfg.TokenSecret = []byte("corsair-dev-insecure-secret-key-32b")
 	}
 
-	maxPlayers := 32
+	maxPlayers := 48
 	if cfg.MaxPlayers > 0 {
 		maxPlayers = cfg.MaxPlayers
 	}

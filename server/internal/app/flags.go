@@ -36,7 +36,7 @@ func ParseFlags(args []string) (*Options, error) {
 		defaultConfig = env
 	}
 
-	defaultMaxPlayers := 32
+	defaultMaxPlayers := 48
 	if env := os.Getenv("CORSAIR_MAX_PLAYERS"); env != "" {
 		if val, err := strconv.Atoi(env); err == nil && val > 0 {
 			defaultMaxPlayers = val
@@ -52,7 +52,7 @@ func ParseFlags(args []string) (*Options, error) {
 	fs.StringVar(&opts.LogLevel, "log-level", defaultLogLevel, "log level: debug, info, warn, error")
 	fs.StringVar(&opts.ConfigPath, "config", defaultConfig, "path to session.json configuration file")
 	fs.BoolVar(&opts.ShowVersion, "version", false, "print version information and exit")
-	fs.IntVar(&opts.MaxPlayers, "max-players", defaultMaxPlayers, "maximum number of concurrent players (default 32)")
+	fs.IntVar(&opts.MaxPlayers, "max-players", defaultMaxPlayers, "maximum number of concurrent players (default 48)")
 	fs.IntVar(&opts.MaxPlayers, "maxplayers", defaultMaxPlayers, "alias for -max-players")
 
 	if err := fs.Parse(args); err != nil {

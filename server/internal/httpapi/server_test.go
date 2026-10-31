@@ -40,8 +40,8 @@ func TestHealthEndpoint(t *testing.T) {
 	if res.ProtocolVersion != 1 {
 		t.Errorf("expected protocolVersion 1, got %d", res.ProtocolVersion)
 	}
-	if res.MaxPlayers != 32 {
-		t.Errorf("expected default MaxPlayers 32, got %d", res.MaxPlayers)
+	if res.MaxPlayers != 48 {
+		t.Errorf("expected default MaxPlayers 48, got %d", res.MaxPlayers)
 	}
 	if res.ActivePlayers != 0 {
 		t.Errorf("expected ActivePlayers 0, got %d", res.ActivePlayers)

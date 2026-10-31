@@ -20,7 +20,7 @@ const (
 
 const (
 	// DefaultMaxPlayers is the standard player capacity per server.
-	DefaultMaxPlayers = 32
+	DefaultMaxPlayers = 48
 
 	// DefaultTargetBots is an alias for DefaultMaxPlayers for backward compatibility.
 	DefaultTargetBots = DefaultMaxPlayers
