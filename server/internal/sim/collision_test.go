@@ -171,7 +171,7 @@ func TestCollision_SandbarDraftModifier(t *testing.T) {
 	ship := sim.NewShipEntity(1, "Sloop", 300, 300)
 	ship.SetSpeed(20.0)
 
-	sandbar := config.Sandbar{
+	sandbarCircle := config.Sandbar{
 		Id:     1,
 		X:      305,
 		Z:      300,
@@ -179,9 +179,32 @@ func TestCollision_SandbarDraftModifier(t *testing.T) {
 	}
 
 	// Sloop draft is 100% shallow water friendly, but let's test draft modifier application
-	mod := sim.CalculateSandbarModifier(ship, []config.Sandbar{sandbar})
+	mod := sim.CalculateSandbarModifier(ship, []config.Sandbar{sandbarCircle})
 	if mod <= 0 || mod > 1.0 {
 		t.Fatalf("expected valid sandbar modifier in (0, 1], got %f", mod)
+	}
+
+	// Test polygon based sandbar collision
+	sandbarPoly := config.Sandbar{
+		Id: 2,
+		X:  300,
+		Z:  300,
+		Polygon: [][2]float32{
+			{-20, -20},
+			{20, -20},
+			{20, 20},
+			{-20, 20},
+		},
+	}
+	modInside := sim.CalculateSandbarModifier(ship, []config.Sandbar{sandbarPoly})
+	if modInside != 0.95 {
+		t.Fatalf("expected 0.95 for ship inside polygon sandbar, got %f", modInside)
+	}
+
+	outsideShip := sim.NewShipEntity(2, "Sloop", 400, 400)
+	modOutside := sim.CalculateSandbarModifier(outsideShip, []config.Sandbar{sandbarPoly})
+	if modOutside != 1.0 {
+		t.Fatalf("expected 1.0 for ship outside polygon sandbar, got %f", modOutside)
 	}
 }
 

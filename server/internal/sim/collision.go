@@ -153,10 +153,16 @@ func CalculateSandbarModifier(ship *ShipEntity, sandbars []config.Sandbar) float
 	for _, sb := range sandbars {
 		dx := ship.X() - sb.X
 		dz := ship.Z() - sb.Z
-		distSq := dx*dx + dz*dz
-		if distSq < sb.Radius*sb.Radius {
-			// Sloop has shallow draft (100% rated, minor 0.95 visual drag)
-			return 0.95
+		if len(sb.Polygon) >= 3 {
+			if PointInPolygon(dx, dz, sb.Polygon) {
+				// Sloop has shallow draft (100% rated, minor 0.95 visual drag)
+				return 0.95
+			}
+		} else {
+			distSq := dx*dx + dz*dz
+			if distSq < sb.Radius*sb.Radius {
+				return 0.95
+			}
 		}
 	}
 	return 1.0

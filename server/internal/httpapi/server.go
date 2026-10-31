@@ -164,6 +164,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("/api/markets", s.handleMarkets)
 	s.mux.HandleFunc("/api/market", s.handleMarkets)
 	s.mux.HandleFunc("/api/islands/", s.handleIslandResource)
+	s.mux.HandleFunc("/api/sandbars/", s.handleSandbarResource)
 	s.mux.Handle("/ws", s.wsManager)
 }
 

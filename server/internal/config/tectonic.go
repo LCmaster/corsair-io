@@ -317,11 +317,16 @@ func GenerateTectonicArchipelago(rng *rand.Rand, worldSize float32, margin float
 			continue
 		}
 
+		// Spine orientation along the tectonic arc tangent
+		straitAngle := float32(math.Atan2(float64(-perp.X), float64(perp.Z)))
+		poly := GenerateOrganicSandbarPolygon(sbRadius, straitAngle, int64(sandbarID)*1013904223)
+
 		sandbars = append(sandbars, Sandbar{
-			Id:     sandbarID,
-			X:      sbX,
-			Z:      sbZ,
-			Radius: sbRadius,
+			Id:      sandbarID,
+			X:       sbX,
+			Z:       sbZ,
+			Radius:  sbRadius,
+			Polygon: poly,
 		})
 		sandbarID++
 	}

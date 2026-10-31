@@ -330,11 +330,16 @@ func generateSandbarsBetweenIslands(rng *rand.Rand, islands []Island, worldSize,
 			continue
 		}
 
+		// Strait angle between the two candidate islands
+		straitAngle := float32(math.Atan2(float64(p.b.Z-p.a.Z), float64(p.b.X-p.a.X)))
+		poly := GenerateOrganicSandbarPolygon(sbRadius, straitAngle, int64(sandbarID)*1013904223)
+
 		sandbars = append(sandbars, Sandbar{
-			Id:     sandbarID,
-			X:      sbX,
-			Z:      sbZ,
-			Radius: sbRadius,
+			Id:      sandbarID,
+			X:       sbX,
+			Z:       sbZ,
+			Radius:  sbRadius,
+			Polygon: poly,
 		})
 		sandbarID++
 	}
