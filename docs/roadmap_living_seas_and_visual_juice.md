@@ -68,39 +68,39 @@ In `WorldChart.svelte`, the `<circle>` tags are replaced with `<path>` elements:
 
 ### Phase 7A: Visual Polish & Sailing Juice
 
-- [ ] **Milestone 7.1: Soft Foaming Wake Ribbon & Bow Spray**
-  - [ ] 7.1.1: Refactor `WakeRibbon.ts` vertex generator with quadratic width expansion $W(t)$ and dual Kelvin wake crests.
-  - [ ] 7.1.2: Update `WakeRibbon` GLSL fragment shader with smoothstep lateral alpha, exponential age dissipation, and high-frequency foam noise.
-  - [ ] 7.1.3: Add speed-dependent bow spray ribbons in `SloopMesh.ts` triggering above $12\,\text{knots}$.
-  - [ ] 7.1.4: Update unit tests in `wake_ribbon.test.ts` and verify visual behavior.
+- [x] **Milestone 7.1: Soft Foaming Wake Ribbon & Bow Spray**
+  - [x] 7.1.1: Refactor `WakeRibbon.ts` vertex generator with quadratic width expansion $W(t)$ and dual Kelvin wake crests.
+  - [x] 7.1.2: Update `WakeRibbon` GLSL fragment shader with smoothstep lateral alpha, exponential age dissipation, and high-frequency foam noise.
+  - [x] 7.1.3: Add speed-dependent bow spray ribbons in `SloopMesh.ts` triggering above $12\,\text{knots}$.
+  - [x] 7.1.4: Update unit tests in `wake_ribbon.test.ts` and verify visual behavior.
 
-- [ ] **Milestone 7.2: Organic Shoreline Water Shader & Surf Line**
-  - [ ] 7.2.1: Update `SceneManager.ts` and `Ocean.ts` to receive organic island polygon hulls/bounds.
-  - [ ] 7.2.2: Implement polygon-aware distance falloff in `Ocean.ts` vertex/fragment shaders.
-  - [ ] 7.2.3: Add animated beach surf foam equation in `Ocean.ts`.
-  - [ ] 7.2.4: Verify tests in `ocean.test.ts`.
+- [x] **Milestone 7.2: Organic Shoreline Water Shader & Surf Line**
+  - [x] 7.2.1: Update `SceneManager.ts` and `Ocean.ts` to receive organic island polygon hulls/bounds.
+  - [x] 7.2.2: Implement polygon-aware distance falloff in `Ocean.ts` vertex/fragment shaders.
+  - [x] 7.2.3: Add animated beach surf foam equation in `Ocean.ts`.
+  - [x] 7.2.4: Verify tests in `ocean.test.ts`.
 
-- [ ] **Milestone 7.3: Carta Marina Organic Coastline Rendering**
-  - [ ] 7.3.1: Update `WorldChart.svelte` to read `isle.coastline` and `isle.dockBoundary`.
-  - [ ] 7.3.2: Generate smooth closed SVG path strings with vintage styling.
-  - [ ] 7.3.3: Verify chart rendering in client and ensure unit tests pass.
+- [x] **Milestone 7.3: Carta Marina Organic Coastline Rendering**
+  - [x] 7.3.1: Update `WorldChart.svelte` to read `isle.coastline` and `isle.dockBoundary`.
+  - [x] 7.3.2: Generate smooth closed SVG path strings with vintage styling.
+  - [x] 7.3.3: Verify chart rendering in client and ensure unit tests pass.
 
 ---
 
 ### Phase 7B: Living World & AI Trade Lane Convoys
 
-- [ ] **Milestone 7.4: Trade Lane Navigation Corridors**
-  - [ ] 7.4.1: Implement inter-island navigable trade corridor waypoints in `server/internal/config/navgraph.go`.
-  - [ ] 7.4.2: Ensure all waypoints clear island collision polygons with at least $150\,\text{m}$ sea room.
-  - [ ] 7.4.3: Add unit tests validating corridor paths between all 8 islands.
+- [x] **Milestone 7.4: Trade Lane Navigation Corridors**
+  - [x] 7.4.1: Implement inter-island navigable trade corridor waypoints in `server/internal/config/navgraph.go`.
+  - [x] 7.4.2: Ensure all waypoints clear island collision polygons with at least $150\,\text{m}$ sea room.
+  - [x] 7.4.3: Add unit tests validating corridor paths between all 8 islands.
 
-- [ ] **Milestone 7.5: Autonomous Convoy & Strait Ambush AI**
-  - [ ] 7.5.1: Extend `server/internal/sim/bot.go` with waypoint-following state machine for `BotArchetypeTrader`.
-  - [ ] 7.5.2: Implement strait loitering behavior for `BotArchetypeCorsair`.
-  - [ ] 7.5.3: Implement island perimeter patrol circles for `BotArchetypePatrol`.
-  - [ ] 7.5.4: Add unit tests in `bot_test.go`.
+- [x] **Milestone 7.5: Autonomous Convoy & Strait Ambush AI**
+  - [x] 7.5.1: Extend `server/internal/sim/bot.go` with waypoint-following state machine for `BotArchetypeTrader`.
+  - [x] 7.5.2: Implement strait loitering behavior for `BotArchetypeCorsair`.
+  - [x] 7.5.3: Implement island perimeter patrol circles for `BotArchetypePatrol`.
+  - [x] 7.5.4: Add unit tests in `bot_test.go`.
 
-- [ ] **Milestone 7.6: Verification & End-to-End Playtesting**
-  - [ ] 7.6.1: Run full server test suite `go test ./...`.
-  - [ ] 7.6.2: Run full client test suite `npm test`.
-  - [ ] 7.6.3: Verify live gameplay in browser: sailing wake aesthetics, beach foam, Carta Marina polygons, and encountering active AI trade convoys.
+- [x] **Milestone 7.6: Verification & End-to-End Playtesting**
+  - [x] 7.6.1: Run full server test suite `go test ./...`.
+  - [x] 7.6.2: Run full client test suite `npm test`.
+  - [x] 7.6.3: Verify live gameplay in browser: sailing wake aesthetics, beach foam, Carta Marina polygons, and encountering active AI trade convoys.

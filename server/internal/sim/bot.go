@@ -70,15 +70,19 @@ var corsairCaptainNames = []string{
 var pirateCaptainNames = append(append(traderCaptainNames, patrolCaptainNames...), corsairCaptainNames...)
 
 type botShipRecord struct {
-	shipID         uint32
-	archetype      BotArchetype
-	targetX        float32
-	targetZ        float32
-	decisionTimer  float32
-	waypointTimer  float32
-	combatTargetID uint32
-	chaseTimer     float32
-	circlingDir    float32 // +1.0 for starboard circle, -1.0 for port circle
+	shipID          uint32
+	archetype       BotArchetype
+	targetX         float32
+	targetZ         float32
+	decisionTimer   float32
+	waypointTimer   float32
+	combatTargetID  uint32
+	chaseTimer      float32
+	circlingDir     float32 // +1.0 for starboard circle, -1.0 for port circle
+	homeIslandIdx   int     // Base origin island index
+	targetIslandIdx int     // Commercial destination island index
+	patrolAngle     float32 // Current perimeter orbit angle
+	dockWaitTimer   float32 // Harbor mooring/trade dwell timer in seconds
 }
 
 // BotManager coordinates autonomous AI pirate ships sailing the open sea.
@@ -391,7 +395,74 @@ func (bm *BotManager) Step(dt float32) {
 			}
 		}
 
-		// Priority E: Open-Sea Cruising between Waypoints
+		// Priority E: Cruising & Living NavGraph Navigation
+		if len(islands) >= 2 {
+			switch bot.archetype {
+			case BotArchetypeTrader:
+				// If docked at port, hold position/throttle 0 while trading
+				if bot.dockWaitTimer > 0 {
+					bot.dockWaitTimer -= dt
+					ship.SetThrottle(0)
+					ship.SetRudder(0)
+					if bot.dockWaitTimer <= 0 {
+						// Depart for the next island!
+						bot.homeIslandIdx = bot.targetIslandIdx
+						bot.targetIslandIdx = (bot.targetIslandIdx + 1 + rand.IntN(len(islands)-1)) % len(islands)
+						dest := islands[bot.targetIslandIdx]
+						bot.targetX = dest.X
+						bot.targetZ = dest.Z
+					}
+					continue
+				}
+
+				// Check arrival at destination port
+				targetIsle := islands[bot.targetIslandIdx]
+				dx := targetIsle.X - ship.X()
+				dz := targetIsle.Z - ship.Z()
+				distToDest := float32(math.Hypot(float64(dx), float64(dz)))
+
+				if distToDest < targetIsle.DockRadius+25.0 {
+					// Enter safe harbor & commence trading
+					bot.dockWaitTimer = 15.0 + rand.Float32()*15.0
+					ship.SetThrottle(0)
+					ship.SetRudder(0)
+					continue
+				}
+
+				// Sail along trade corridor towards destination port
+				bm.steerTowards(ship, targetIsle.X, targetIsle.Z, 3)
+				continue
+
+			case BotArchetypePatrol:
+				// Smooth perimeter orbit around home island
+				homeIsle := islands[bot.homeIslandIdx]
+				orbitR := homeIsle.DockRadius + 35.0
+				bot.patrolAngle += 0.035 * bot.circlingDir
+				bot.targetX = homeIsle.X + float32(math.Cos(float64(bot.patrolAngle)))*orbitR
+				bot.targetZ = homeIsle.Z + float32(math.Sin(float64(bot.patrolAngle)))*orbitR
+				bm.steerTowards(ship, bot.targetX, bot.targetZ, 3)
+				continue
+
+			case BotArchetypeCorsair:
+				// Loiter along trade corridor between home and target island
+				dx := bot.targetX - ship.X()
+				dz := bot.targetZ - ship.Z()
+				waypointDist := float32(math.Hypot(float64(dx), float64(dz)))
+
+				if bot.waypointTimer <= 0 || waypointDist < 75.0 {
+					home := islands[bot.homeIslandIdx]
+					dest := islands[bot.targetIslandIdx]
+					t := 0.2 + rand.Float32()*0.6
+					bot.targetX = home.X + (dest.X-home.X)*t + (rand.Float32()-0.5)*350.0
+					bot.targetZ = home.Z + (dest.Z-home.Z)*t + (rand.Float32()-0.5)*350.0
+					bot.waypointTimer = 25.0 + rand.Float32()*25.0
+				}
+				bm.steerTowards(ship, bot.targetX, bot.targetZ, 3)
+				continue
+			}
+		}
+
+		// Fallback open-sea cruising when islands are not generated (e.g. unit tests)
 		dx := bot.targetX - ship.X()
 		dz := bot.targetZ - ship.Z()
 		waypointDist := float32(math.Hypot(float64(dx), float64(dz)))
@@ -427,42 +498,145 @@ func (bm *BotManager) spawnBot() {
 		name = corsairCaptainNames[rand.IntN(len(corsairCaptainNames))]
 	}
 
-	spawnX, spawnZ := bm.mgr.sessionMgr.FindSafeSpawnCoordinates()
-
-	ship := bm.mgr.world.NewShip(shipID, name, spawnX, spawnZ)
-	// Archetype-themed starting cargo & gold for shipwreck salvage
-	switch archetype {
-	case BotArchetypeTrader:
-		ship.AddGold(uint32(120 + rand.IntN(120)))
-		ship.AddWood(uint16(20 + rand.IntN(20)))
-	case BotArchetypePatrol:
-		ship.AddGold(uint32(50 + rand.IntN(60)))
-		ship.AddWood(uint16(15 + rand.IntN(15)))
-	case BotArchetypeCorsair:
-		ship.AddGold(uint32(80 + rand.IntN(90)))
-		ship.AddWood(uint16(10 + rand.IntN(15)))
-	}
-
-	bm.mgr.world.AddEntity(ship)
-	bm.mgr.grid.Insert(ship.ID(), ship.X(), ship.Z())
-
-	worldSize := bm.mgr.worldSize
-	margin := float32(800.0)
-	usable := worldSize - 2*margin
+	islands := bm.mgr.world.Islands()
+	var spawnX, spawnZ float32
+	homeIdx := 0
+	targetIdx := 0
+	patrolAngle := rand.Float32() * 2 * float32(math.Pi)
+	var targetX, targetZ float32
 
 	circlingDir := float32(1.0)
 	if rand.IntN(2) == 0 {
 		circlingDir = -1.0
 	}
 
+	if len(islands) >= 2 {
+		homeIdx = rand.IntN(len(islands))
+		minD := float32(math.MaxFloat32)
+		for j := range islands {
+			if j == homeIdx {
+				continue
+			}
+			dx := islands[j].X - islands[homeIdx].X
+			dz := islands[j].Z - islands[homeIdx].Z
+			d := float32(math.Hypot(float64(dx), float64(dz)))
+			if d < minD {
+				minD = d
+				targetIdx = j
+			}
+		}
+
+		home := islands[homeIdx]
+		dest := islands[targetIdx]
+
+		switch archetype {
+		case BotArchetypeTrader:
+			dirX := dest.X - home.X
+			dirZ := dest.Z - home.Z
+			lenD := float32(math.Hypot(float64(dirX), float64(dirZ)))
+			if lenD > 1.0 {
+				dirX /= lenD
+				dirZ /= lenD
+			}
+			spawnDist := home.DockRadius + 40.0 + rand.Float32()*60.0
+			spawnX = home.X + dirX*spawnDist
+			spawnZ = home.Z + dirZ*spawnDist
+			targetX = dest.X
+			targetZ = dest.Z
+
+		case BotArchetypePatrol:
+			orbitR := home.DockRadius + 35.0
+			spawnX = home.X + float32(math.Cos(float64(patrolAngle)))*orbitR
+			spawnZ = home.Z + float32(math.Sin(float64(patrolAngle)))*orbitR
+			targetX = spawnX
+			targetZ = spawnZ
+
+		case BotArchetypeCorsair:
+			midX := (home.X + dest.X) * 0.5
+			midZ := (home.Z + dest.Z) * 0.5
+			jitterX := (rand.Float32() - 0.5) * 300.0
+			jitterZ := (rand.Float32() - 0.5) * 300.0
+			spawnX = midX + jitterX
+			spawnZ = midZ + jitterZ
+			targetX = home.X
+			targetZ = home.Z
+		}
+	} else {
+		spawnX, spawnZ = bm.mgr.sessionMgr.FindSafeSpawnCoordinates()
+		targetX = spawnX
+		targetZ = spawnZ
+	}
+
+	margin := float32(350.0)
+	if spawnX < margin {
+		spawnX = margin
+	}
+	if spawnX > bm.mgr.worldSize-margin {
+		spawnX = bm.mgr.worldSize - margin
+	}
+	if spawnZ < margin {
+		spawnZ = margin
+	}
+	if spawnZ > bm.mgr.worldSize-margin {
+		spawnZ = bm.mgr.worldSize - margin
+	}
+
+	ship := bm.mgr.world.NewShip(shipID, name, spawnX, spawnZ)
+	// Archetype-themed variants and starting cargo for shipwreck salvage
+	switch archetype {
+	case BotArchetypeTrader:
+		if rand.IntN(10) < 4 {
+			ship.SetShipVariant(6) // Trade Galleon
+			ship.SetHealth(ship.MaxHealth())
+			ship.AddGold(uint32(280 + rand.IntN(200)))
+			ship.AddWood(uint16(45 + rand.IntN(30)))
+		} else {
+			ship.SetShipVariant(0) // Standard Sloop
+			ship.SetHealth(ship.MaxHealth())
+			ship.AddGold(uint32(120 + rand.IntN(100)))
+			ship.AddWood(uint16(20 + rand.IntN(15)))
+		}
+	case BotArchetypePatrol:
+		if rand.IntN(10) < 3 {
+			ship.SetShipVariant(4) // Heavy Brig
+			ship.SetHealth(ship.MaxHealth())
+			ship.AddGold(uint32(90 + rand.IntN(60)))
+			ship.AddWood(uint16(25 + rand.IntN(20)))
+		} else {
+			ship.SetShipVariant(1) // Reinforced Sloop
+			ship.SetHealth(ship.MaxHealth())
+			ship.AddGold(uint32(50 + rand.IntN(50)))
+			ship.AddWood(uint16(15 + rand.IntN(15)))
+		}
+	case BotArchetypeCorsair:
+		if rand.IntN(10) < 4 {
+			ship.SetShipVariant(3) // Raider Brig
+			ship.SetHealth(ship.MaxHealth())
+			ship.AddGold(uint32(140 + rand.IntN(100)))
+			ship.AddWood(uint16(20 + rand.IntN(15)))
+		} else {
+			ship.SetShipVariant(2) // Raider Sloop
+			ship.SetHealth(ship.MaxHealth())
+			ship.AddGold(uint32(80 + rand.IntN(70)))
+			ship.AddWood(uint16(10 + rand.IntN(15)))
+		}
+	}
+
+	bm.mgr.world.AddEntity(ship)
+	bm.mgr.grid.Insert(ship.ID(), ship.X(), ship.Z())
+
 	bm.bots[shipID] = &botShipRecord{
-		shipID:        shipID,
-		archetype:     archetype,
-		targetX:       margin + rand.Float32()*usable,
-		targetZ:       margin + rand.Float32()*usable,
-		decisionTimer: rand.Float32() * 0.2,
-		waypointTimer: 20.0 + rand.Float32()*30.0,
-		circlingDir:   circlingDir,
+		shipID:          shipID,
+		archetype:       archetype,
+		targetX:         targetX,
+		targetZ:         targetZ,
+		decisionTimer:   rand.Float32() * 0.2,
+		waypointTimer:   20.0 + rand.Float32()*25.0,
+		circlingDir:     circlingDir,
+		homeIslandIdx:   homeIdx,
+		targetIslandIdx: targetIdx,
+		patrolAngle:     patrolAngle,
+		dockWaitTimer:   0,
 	}
 }
 

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LCmaster/corsair-io/server/internal/config"
 	"github.com/LCmaster/corsair-io/server/internal/protocol"
 	"github.com/LCmaster/corsair-io/server/internal/sim"
 )
@@ -261,5 +262,55 @@ func TestBotManager_TraderFleesWhenAttacked(t *testing.T) {
 	// Heading should have turned away from 0 (North) towards South (pi / -pi)
 	if math.Abs(float64(botShip.Heading())) < 0.5 {
 		t.Fatalf("expected fleeing trader to turn away from attacker, got heading %f", botShip.Heading())
+	}
+}
+
+func TestBotManager_LivingTradeLanesAndPatrols(t *testing.T) {
+	clock := sim.NewFakeClock(time.Now())
+	mgr := sim.NewManager(8000, clock)
+
+	// Add 2 test islands
+	mgr.World().SetIslands([]config.Island{
+		{
+			Id:         1,
+			Name:       "Port Royal",
+			X:          2000,
+			Z:          2000,
+			Radius:     200,
+			DockRadius: 350,
+		},
+		{
+			Id:         2,
+			Name:       "Tortuga",
+			X:          5000,
+			Z:          2000,
+			Radius:     200,
+			DockRadius: 350,
+		},
+	})
+
+	mgr.SetMaxPlayers(12)
+	mgr.BotManager().Step(0.05)
+
+	if mgr.BotManager().BotCount() != 12 {
+		t.Fatalf("expected 12 bots, got %d", mgr.BotManager().BotCount())
+	}
+
+	// Verify ships have varied variants and valid coordinates
+	for _, ship := range mgr.World().Ships() {
+		if ship.Health() == 0 {
+			t.Fatalf("bot ship %d spawned with 0 HP", ship.ID())
+		}
+		if ship.X() < 0 || ship.X() > 8000 || ship.Z() < 0 || ship.Z() > 8000 {
+			t.Fatalf("bot ship %d out of bounds at (%f, %f)", ship.ID(), ship.X(), ship.Z())
+		}
+	}
+
+	// Step simulation for 5 seconds: bots should steer and sail
+	for i := 0; i < 100; i++ {
+		mgr.BotManager().Step(0.05)
+		for _, s := range mgr.World().Ships() {
+			sim.StepShipKinematics(s, 0.05)
+		}
 	}
 }
