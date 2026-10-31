@@ -296,7 +296,7 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 		expect(shoalMesh).toBeDefined();
 		expect(shoalMesh.material.flatShading).toBe(false);
 		expect(shoalMesh.material.vertexColors).toBe(true);
-		expect(shoalMesh.material.roughness).toBe(0.82);
+		expect(shoalMesh.material.roughness).toBe(0.85);
 
 		const posAttr = shoalMesh.geometry.attributes.position;
 		const normAttr = shoalMesh.geometry.attributes.normal;
@@ -305,10 +305,14 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 		expect(posAttr).toBeDefined();
 		expect(normAttr).toBeDefined();
 		expect(colAttr).toBeDefined();
-		expect(posAttr.count).toBe((24 + 1) * (64 + 1));
+		expect(posAttr.count).toBe((32 + 1) * (64 + 1));
 
 		// Check center vertex elevation is submerged at -0.55m
 		expect(posAttr.getY(0)).toBeCloseTo(-0.55, 2);
+
+		// Check outer apron sinks seamlessly down to seabed depth (-11.5m)
+		const outerVertexIdx = posAttr.count - 1;
+		expect(posAttr.getY(outerVertexIdx)).toBeCloseTo(-11.5, 1);
 
 		// Check that the vast majority of front normals face upward (+Y > 0.5)
 		let upwardNormals = 0;
@@ -327,7 +331,7 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 
 		expect(sandbar.config.polygon).toBe(mockPoly);
 		const updatedMesh = sandbar.group.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
-		expect(updatedMesh.geometry.attributes.position.count).toBe((24 + 1) * (64 + 1));
+		expect(updatedMesh.geometry.attributes.position.count).toBe((32 + 1) * (64 + 1));
 		sandbar.dispose();
 	});
 });

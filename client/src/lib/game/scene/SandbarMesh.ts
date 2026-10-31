@@ -93,51 +93,71 @@ export class SandbarMesh {
 			return p0.radius + (p1.radius - p0.radius) * t;
 		};
 
-		// 24 concentric rings x 64 angular sectors for velvety smooth high-definition contour
-		const segmentsR = 24;
+		// 32 concentric rings x 64 angular sectors for buttery smooth, continuous bathymetric geometry
+		const segmentsR = 32;
 		const segmentsTheta = 64;
 		const vertices: number[] = [];
 		const colors: number[] = [];
 		const indices: number[] = [];
 
-		// Palette colors
-		// Crest: Warm golden Caribbean shoal sand in sunlight (#f5dfa2)
-		const colCrest = new THREE.Color(0xf5dfa2);
-		// Mid shelf: Submerged Caribbean turquoise (#80cbc4)
-		const colTurquoise = new THREE.Color(0x80cbc4);
-		// Deep edge: Deep seabed sand at -2.5m (#4a7c79)
-		const colSeabed = new THREE.Color(0x4a7c79);
+		// Natural marine sediment colors matching SeabedMesh exactly (zero artificial turquoise paint)
+		// Crest: Warm golden Caribbean sand (identical to SeabedMesh.uSandColor #f4dcb4)
+		const colSand = new THREE.Color(0xf4dcb4);
+		// Mid slope: Submerged wet marine sand
+		const colMidSand = new THREE.Color(0x948368);
+		// Deep skirt: Deep ocean floor silt (identical to SeabedMesh.uDeepSandColor #3e372c)
+		const colDeepSilt = new THREE.Color(0x3e372c);
 
 		for (let i = 0; i <= segmentsR; i++) {
 			const normR = i / segmentsR; // 0 to 1
 			for (let j = 0; j <= segmentsTheta; j++) {
 				const theta = (j / segmentsTheta) * Math.PI * 2 - Math.PI;
 				const rimR = sampleRimRadius(theta);
-				const currentR = normR * rimR;
+
+				// Radial expansion with extended submarine apron:
+				// From normR = 0 to 0.70: inner core defined by organic polygon
+				// From normR = 0.70 to 1.00: outer apron gently tapering out to 1.45x radius into the seabed
+				let currentR: number;
+				if (normR <= 0.70) {
+					currentR = (normR / 0.70) * rimR;
+				} else {
+					const apronT = (normR - 0.70) / 0.30;
+					currentR = rimR + apronT * 0.45 * rimR;
+				}
 
 				const x = Math.cos(theta) * currentR;
 				const z = Math.sin(theta) * currentR;
 
-				// Broad sunlit plateau: flat shallow crest from normR = 0 to 0.55 (-0.55m)
-				// Smoothly rolls down to -2.50m only along the outer perimeter (normR > 0.55)
-				const edgeT = Math.max(0, (normR - 0.52) / 0.48);
-				const smoothEdge = edgeT * edgeT * (3 - 2 * edgeT); // cubic smoothstep
-				const y = -0.55 - smoothEdge * 1.95;
+				// Seamless continuous bathymetric slope:
+				// - normR <= 0.40: shallow crest plateau (y = -0.55m to -1.00m)
+				// - normR 0.40 to 0.70: gentle shelf slope (y = -1.00m to -4.50m)
+				// - normR 0.70 to 1.00: deep submarine apron rolling smoothly down to -11.50m
+				// At -11.50m, it touches and sinks directly into the seabed floor (-12.0m)
+				let y: number;
+				if (normR <= 0.40) {
+					const t = normR / 0.40;
+					y = -0.55 - t * t * 0.45;
+				} else if (normR <= 0.70) {
+					const t = (normR - 0.40) / 0.30;
+					const st = t * t * (3 - 2 * t);
+					y = -1.00 - st * 3.50;
+				} else {
+					const t = (normR - 0.70) / 0.30;
+					const st = t * t * (3 - 2 * t);
+					y = -4.50 - st * 7.00;
+				}
 
 				vertices.push(x, y, z);
 
-				// Solid sunlit golden sand across the entire plateau body (no hollow/hole in center)
+				// Natural sediment color gradient matching SeabedMesh seamlessly:
+				// Golden sand across the shallow crest -> wet sand on shelf -> deep seabed silt at the floor
 				const vColor = new THREE.Color();
-				if (y > -1.35) {
-					vColor.copy(colCrest);
-				} else if (y > -1.95) {
-					// Soft transition into Caribbean turquoise on the outer shelf slope
-					const t = THREE.MathUtils.smoothstep(y, -1.95, -1.35);
-					vColor.copy(colTurquoise).lerp(colCrest, t);
+				if (y > -2.0) {
+					const t = THREE.MathUtils.smoothstep(y, -2.0, -0.55);
+					vColor.copy(colMidSand).lerp(colSand, t);
 				} else {
-					// Deep seabed sand at the -2.5m rim
-					const t = THREE.MathUtils.smoothstep(y, -2.5, -1.95);
-					vColor.copy(colSeabed).lerp(colTurquoise, t);
+					const t = THREE.MathUtils.smoothstep(y, -11.0, -2.0);
+					vColor.copy(colDeepSilt).lerp(colMidSand, t);
 				}
 				colors.push(vColor.r, vColor.g, vColor.b);
 			}
@@ -163,8 +183,8 @@ export class SandbarMesh {
 
 		const shoalMat = new THREE.MeshStandardMaterial({
 			vertexColors: true,
-			roughness: 0.82,
-			metalness: 0.05,
+			roughness: 0.85,
+			metalness: 0.04,
 			flatShading: false
 		});
 

@@ -272,11 +272,11 @@ export class Ocean {
 							waterColor = mix(uShallowColor, uDeepColor, t);
 							alpha = mix(0.55, 0.95, t);
 						}
-					} else if (minSandbarDist < 180.0) {
-						// Submerged shoal: crystal-clear Caribbean turquoise water letting the golden shoal mesh shine through
-						float t = clamp((minSandbarDist + 30.0) / 210.0, 0.0, 1.0);
-						waterColor = mix(uShallowColor, uDeepColor, t);
-						alpha = mix(0.38, 0.95, t);
+					} else if (minSandbarDist < 260.0) {
+						// Submerged shoal: crystal-clear tropical water with gentle wide falloff revealing the natural golden sandbar
+						float t = smoothstep(-60.0, 260.0, minSandbarDist);
+						waterColor = mix(mix(uDeepColor, uShallowColor, 0.45), uDeepColor, t);
+						alpha = mix(0.42, 0.95, t);
 					}
 
 					// 3. Modulate slightly with wave elevation for surface light play
