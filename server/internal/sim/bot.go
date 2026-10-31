@@ -28,7 +28,7 @@ const (
 	// BotDecisionIntervalSec controls how frequently bot steering and combat targets are evaluated.
 	BotDecisionIntervalSec float32 = 0.25
 
-	// BotCombatAggroRange is the perception bubble for aggressive corsairs (tightened from 220m to 120m).
+	// BotCombatAggroRange is the perception bubble for aggressive corsairs (120m).
 	BotCombatAggroRange float32 = 120.0
 
 	// BotPatrolAggroRange is the tight perception bubble for island patrols (80m).
@@ -58,16 +58,10 @@ var patrolCaptainNames = []string{
 }
 
 var corsairCaptainNames = []string{
-	"Calico Jack", "Barnaby Bones", "Cutthroat Ned", "Mad Anne",
-	"Blackheart Pete", "Captain Flint", "Redbeard Morgan", "Scurvy Dan",
-	"Silver-Tongue Sam", "Peg-Leg Joe", "Bloody Mary Read", "Ironhook Kidd",
-	"Edward Teach", "Samuel Bellamy", "Charles Vane", "Anne Bonny",
-	"Henry Every", "William Kidd", "Francois l'Olonnais", "Jean Lafitte",
-	"Bartholomew Roberts", "Thomas Tew", "Howell Davis", "Richard Worley",
-	"Grace O'Malley", "Cannonball Kelly", "Kraken's Bane",
+	"Blackbeard", "Calico Jack", "Anne Bonny", "Henry Morgan",
+	"Bartholomew Roberts", "Captain Kidd", "Charles Vane", "Mary Read",
+	"Edward Low", "Stede Bonnet", "Redbeard", "Captain Flint",
 }
-
-var pirateCaptainNames = append(append(traderCaptainNames, patrolCaptainNames...), corsairCaptainNames...)
 
 type botShipRecord struct {
 	shipID          uint32
@@ -77,37 +71,37 @@ type botShipRecord struct {
 	decisionTimer   float32
 	waypointTimer   float32
 	combatTargetID  uint32
-	chaseTimer      float32
-	circlingDir     float32 // +1.0 for starboard circle, -1.0 for port circle
-	homeIslandIdx   int     // Base origin island index
-	targetIslandIdx int     // Commercial destination island index
-	patrolAngle     float32 // Current perimeter orbit angle
-	dockWaitTimer   float32 // Harbor mooring/trade dwell timer in seconds
+	circlingDir     float32 // +1.0 for clockwise, -1.0 for counter-clockwise
+	chaseTimer      float32 // tracks active pursuit duration for de-aggro
+	homeIslandIdx   int
+	targetIslandIdx int
+	patrolAngle     float32
+	dockWaitTimer   float32 // seconds remaining at port before departing
 }
 
-// BotManager coordinates autonomous AI pirate ships sailing the open sea.
+// BotManager manages AI-driven autonomous ships in the world.
 type BotManager struct {
 	mgr         *Manager
 	mu          sync.Mutex
-	maxCapacity int
 	bots        map[uint32]*botShipRecord
 	enabled     bool
+	maxCapacity int
 }
 
-// NewBotManager creates a BotManager instance with the specified total player capacity.
+// NewBotManager creates a new bot manager maintaining capacity matching maxCapacity.
 func NewBotManager(mgr *Manager, maxCapacity int) *BotManager {
 	if maxCapacity <= 0 {
 		maxCapacity = DefaultMaxPlayers
 	}
 	return &BotManager{
 		mgr:         mgr,
-		maxCapacity: maxCapacity,
 		bots:        make(map[uint32]*botShipRecord),
 		enabled:     true,
+		maxCapacity: maxCapacity,
 	}
 }
 
-// SetMaxCapacity updates the total server capacity (bots + human players).
+// SetMaxCapacity dynamically sets the server capacity limit.
 func (bm *BotManager) SetMaxCapacity(capacity int) {
 	bm.mu.Lock()
 	defer bm.mu.Unlock()
@@ -117,40 +111,41 @@ func (bm *BotManager) SetMaxCapacity(capacity int) {
 	bm.maxCapacity = capacity
 }
 
-// MaxCapacity returns the configured total player capacity.
+// MaxCapacity returns the current maximum player capacity.
 func (bm *BotManager) MaxCapacity() int {
 	bm.mu.Lock()
 	defer bm.mu.Unlock()
 	return bm.maxCapacity
 }
 
-// EnsureSlotForPlayer ensures there is an open slot for an incoming human player
-// by immediately despawning an AI bot if total players (humans + bots) reaches maxCapacity.
+// EnsureSlotForPlayer evicts a bot if the server is currently at maximum capacity.
 func (bm *BotManager) EnsureSlotForPlayer() {
 	bm.mu.Lock()
 	defer bm.mu.Unlock()
 
-	humanCount := bm.mgr.HumanPlayerCount()
-	if len(bm.bots) > 0 && (humanCount+len(bm.bots)) >= bm.maxCapacity {
+	activeHumans := bm.mgr.HumanPlayerCount()
+	totalOccupancy := activeHumans + len(bm.bots)
+
+	if totalOccupancy >= bm.maxCapacity {
 		bm.despawnOneBot()
 	}
 }
 
-// SetEnabled toggles bot simulation.
+// SetEnabled toggles bot spawning and AI updates.
 func (bm *BotManager) SetEnabled(enabled bool) {
 	bm.mu.Lock()
 	defer bm.mu.Unlock()
 	bm.enabled = enabled
 }
 
-// BotCount returns the number of currently active bots.
+// BotCount returns the number of active bots.
 func (bm *BotManager) BotCount() int {
 	bm.mu.Lock()
 	defer bm.mu.Unlock()
 	return len(bm.bots)
 }
 
-// Step advances all autonomous bot logic, maintains population, and drives naval combat.
+// Step advances the bot simulation by dt seconds.
 func (bm *BotManager) Step(dt float32) {
 	bm.mu.Lock()
 	defer bm.mu.Unlock()
@@ -167,50 +162,73 @@ func (bm *BotManager) Step(dt float32) {
 		}
 	}
 
-	// 2. Dynamically balance bot population against connected human players:
-	// Total players (humans + bots) = maxCapacity
-	humanCount := bm.mgr.HumanPlayerCount()
-	targetBots := bm.maxCapacity - humanCount
+	activeHumans := bm.mgr.HumanPlayerCount()
+	targetBots := bm.maxCapacity - activeHumans
 	if targetBots < 0 {
 		targetBots = 0
 	}
 
-	// Despawn excess bots if human players connected
+	for len(bm.bots) < targetBots {
+		bm.spawnBot()
+	}
 	for len(bm.bots) > targetBots {
 		bm.despawnOneBot()
 	}
 
-	// Spawn bots if slots are open
-	for len(bm.bots) < targetBots {
-		bm.spawnBot()
-	}
-
-	// 3. Update behavior state machine for each active bot
 	worldSize := bm.mgr.worldSize
-	margin := float32(300.0)
 	islands := bm.mgr.world.Islands()
 
-	for _, bot := range bm.bots {
-		entity, exists := bm.mgr.world.GetEntity(bot.shipID)
+	// Update AI behaviors
+	for id, bot := range bm.bots {
+		entity, exists := bm.mgr.world.GetEntity(id)
 		if !exists || entity.Type() != EntityShip {
+			delete(bm.bots, id)
 			continue
 		}
 		ship := entity.(*ShipEntity)
 
-		bot.decisionTimer -= dt
-		bot.waypointTimer -= dt
+		if ship.Health() == 0 {
+			continue
+		}
 
+		bot.decisionTimer -= dt
 		if bot.decisionTimer > 0 {
 			continue
 		}
-		// Reset decision timer with jitter (0.2s - 0.3s)
-		bot.decisionTimer = BotDecisionIntervalSec + rand.Float32()*0.1
+		bot.decisionTimer = BotDecisionIntervalSec
 
-		// Priority A: World Boundary Avoidance
-		if ship.X() < margin || ship.X() > worldSize-margin || ship.Z() < margin || ship.Z() > worldSize-margin {
-			centerX := worldSize * 0.5
-			centerZ := worldSize * 0.5
-			bm.steerTowards(ship, centerX, centerZ, 4)
+		bot.waypointTimer -= BotDecisionIntervalSec
+
+		// Priority A: Map Boundary Avoidance (Buffer of 250m)
+		margin := float32(250.0)
+		escapedBoundary := false
+		var escapeX, escapeZ float32
+
+		if ship.X() < margin {
+			escapeX = margin + 150.0
+			escapeZ = ship.Z()
+			escapedBoundary = true
+		} else if ship.X() > worldSize-margin {
+			escapeX = worldSize - margin - 150.0
+			escapeZ = ship.Z()
+			escapedBoundary = true
+		}
+		if ship.Z() < margin {
+			escapeZ = margin + 150.0
+			if !escapedBoundary {
+				escapeX = ship.X()
+			}
+			escapedBoundary = true
+		} else if ship.Z() > worldSize-margin {
+			escapeZ = worldSize - margin - 150.0
+			if !escapedBoundary {
+				escapeX = ship.X()
+			}
+			escapedBoundary = true
+		}
+
+		if escapedBoundary {
+			bm.steerTowards(ship, escapeX, escapeZ, 4)
 			continue
 		}
 
@@ -224,7 +242,6 @@ func (bm *BotManager) Step(dt float32) {
 
 			if dist < dangerDist && dist > 1.0 {
 				avoidingIsland = true
-				// Steer away from island center
 				escapeYaw := float32(math.Atan2(float64(dx), float64(dz)))
 				bm.steerAngle(ship, escapeYaw, 3)
 				break
@@ -236,66 +253,20 @@ func (bm *BotManager) Step(dt float32) {
 
 		// Priority C: Flotsam Crate Salvage (hook nearby crates within 70m)
 		if ship.HookState() == HookStateIdle && ship.HookCooldownSec() <= 0 {
-			var nearestCrateID uint32
-			var minCrateDist float32 = 70.0
-
-			nearbyIDs := bm.mgr.grid.QueryRadius(ship.X(), ship.Z(), 70.0)
-			for _, id := range nearbyIDs {
-				if ent, ok := bm.mgr.world.GetEntity(id); ok && ent.Type() == EntityCrate {
-					cdx := ent.X() - ship.X()
-					cdz := ent.Z() - ship.Z()
-					d := float32(math.Hypot(float64(cdx), float64(cdz)))
-					if d < minCrateDist {
-						minCrateDist = d
-						nearestCrateID = id
-					}
-				}
-			}
-			if nearestCrateID != 0 {
-				_ = LaunchHook(bm.mgr.world, ship, nearestCrateID)
+			if crateID := bm.scanNearbyCrate(ship); crateID != 0 {
+				_ = LaunchHook(bm.mgr.world, ship, crateID)
 			}
 		}
 
-		// De-Aggro Check: If currently pursuing a target, verify target validity and leash
-		if bot.combatTargetID != 0 {
-			targetEnt, exists := bm.mgr.world.GetEntity(bot.combatTargetID)
-			deAggro := false
-
-			if !exists || targetEnt.Type() != EntityShip {
-				deAggro = true
-			} else {
-				targetShip := targetEnt.(*ShipEntity)
-				if targetShip.IsDocked() || targetShip.IsInvulnerable() || targetShip.Health() == 0 {
-					deAggro = true
-				} else {
-					dx := targetShip.X() - ship.X()
-					dz := targetShip.Z() - ship.Z()
-					dist := float32(math.Hypot(float64(dx), float64(dz)))
-
-					// De-aggro condition 1: target opened distance beyond leash range (175m)
-					if dist > BotDeAggroDistance {
-						deAggro = true
-					}
-
-					// De-aggro condition 2: pursuit lasted too long without hits
-					bot.chaseTimer += dt
-					if bot.chaseTimer > BotMaxChaseDurationSec {
-						deAggro = true
-					}
-				}
-			}
-
-			if deAggro {
-				bot.combatTargetID = 0
-				bot.chaseTimer = 0
-			}
+		// De-Aggro Check
+		if bm.shouldDeAggro(ship, bot, dt) {
+			bot.combatTargetID = 0
+			bot.chaseTimer = 0
 		}
 
 		// Priority D: Combat Target Acquisition & Naval Engagements
-		var combatTarget *ShipEntity
-
-		// Trader Behavior: Never initiates combat. If attacked, flees from attacker.
 		if bot.archetype == BotArchetypeTrader {
+			// Trader flee logic if attacked
 			if ship.CombatLockoutSec() > 0 && ship.LastAttackerID() != 0 {
 				if ent, ok := bm.mgr.world.GetEntity(ship.LastAttackerID()); ok && ent.Type() == EntityShip {
 					attackerShip := ent.(*ShipEntity)
@@ -311,84 +282,26 @@ func (bm *BotManager) Step(dt float32) {
 					}
 				}
 			}
-			// Trader does not initiate combat; falls through to Priority E (cruising/salvage)
 		} else {
-			// Patrol or Corsair:
-			// If attacked recently, retaliate against attacker
-			if bot.combatTargetID == 0 && ship.CombatLockoutSec() > 0 && ship.LastAttackerID() != 0 {
-				if ent, ok := bm.mgr.world.GetEntity(ship.LastAttackerID()); ok && ent.Type() == EntityShip {
-					attacker := ent.(*ShipEntity)
-					if !attacker.IsDocked() && !attacker.IsInvulnerable() && attacker.Health() > 0 {
-						dx := attacker.X() - ship.X()
-						dz := attacker.Z() - ship.Z()
-						dist := float32(math.Hypot(float64(dx), float64(dz)))
-						if dist <= BotDeAggroDistance {
-							bot.combatTargetID = attacker.ID()
-							bot.chaseTimer = 0
-						}
-					}
-				}
-			}
-
-			// If still idle, scan within archetype's aggro radius (80m for patrol, 120m for corsair)
-			if bot.combatTargetID == 0 {
-				aggroRange := BotPatrolAggroRange
-				if bot.archetype == BotArchetypeCorsair {
-					aggroRange = BotCombatAggroRange
-				}
-
-				var minCombatDist float32 = aggroRange
-				for _, id := range bm.mgr.grid.QueryRadius(ship.X(), ship.Z(), aggroRange) {
-					if id == ship.ID() {
-						continue
-					}
-					if ent, ok := bm.mgr.world.GetEntity(id); ok && ent.Type() == EntityShip {
-						other := ent.(*ShipEntity)
-						if other.IsDocked() || other.IsInvulnerable() || other.Health() == 0 {
-							continue
-						}
-						dx := other.X() - ship.X()
-						dz := other.Z() - ship.Z()
-						d := float32(math.Hypot(float64(dx), float64(dz)))
-						if d < minCombatDist {
-							minCombatDist = d
-							combatTarget = other
-						}
-					}
-				}
-
-				if combatTarget != nil {
-					bot.combatTargetID = combatTarget.ID()
-					bot.chaseTimer = 0
-				}
-			} else {
-				if ent, ok := bm.mgr.world.GetEntity(bot.combatTargetID); ok && ent.Type() == EntityShip {
-					combatTarget = ent.(*ShipEntity)
-				}
-			}
-
+			combatTarget := bm.acquireCombatTarget(ship, bot)
 			if combatTarget != nil {
 				dx := combatTarget.X() - ship.X()
 				dz := combatTarget.Z() - ship.Z()
 				dist := float32(math.Hypot(float64(dx), float64(dz)))
 				aimYaw := float32(math.Atan2(float64(dx), float64(dz)))
 
-				// Pursuit Speed: Pursues at notch 4 (28 knots), allowing human players at notch 5 (35 knots)
-				// to pull away, break line of sight, and de-aggro!
 				if dist > BotCombatCircleRadius+15.0 {
 					bm.steerTowards(ship, combatTarget.X(), combatTarget.Z(), 4)
 				} else {
-					// Circle with an offset of ~75 degrees from line-of-sight
 					circleAngle := aimYaw + bot.circlingDir*(float32(math.Pi)*0.42)
 					bm.steerAngle(ship, circleAngle, 3)
 				}
 
-				// Fire broadside cannons when within range and ready
 				if dist <= CannonMaxRange && ship.ReloadCooldownSec() <= 0 {
 					valid, _ := ValidateBroadsideShot(ship.Heading(), aimYaw)
 					if valid {
 						_, _ = FireBroadside(bm.mgr.world, ship, aimYaw, dist)
-						bot.chaseTimer = 0 // reset chase timer on firing
+						bot.chaseTimer = 0
 					}
 				}
 				continue
@@ -399,65 +312,13 @@ func (bm *BotManager) Step(dt float32) {
 		if len(islands) >= 2 {
 			switch bot.archetype {
 			case BotArchetypeTrader:
-				// If docked at port, hold position/throttle 0 while trading
-				if bot.dockWaitTimer > 0 {
-					bot.dockWaitTimer -= dt
-					ship.SetThrottle(0)
-					ship.SetRudder(0)
-					if bot.dockWaitTimer <= 0 {
-						// Depart for the next island!
-						bot.homeIslandIdx = bot.targetIslandIdx
-						bot.targetIslandIdx = (bot.targetIslandIdx + 1 + rand.IntN(len(islands)-1)) % len(islands)
-						dest := islands[bot.targetIslandIdx]
-						bot.targetX = dest.X
-						bot.targetZ = dest.Z
-					}
-					continue
-				}
-
-				// Check arrival at destination port
-				targetIsle := islands[bot.targetIslandIdx]
-				dx := targetIsle.X - ship.X()
-				dz := targetIsle.Z - ship.Z()
-				distToDest := float32(math.Hypot(float64(dx), float64(dz)))
-
-				if distToDest < targetIsle.DockRadius+25.0 {
-					// Enter safe harbor & commence trading
-					bot.dockWaitTimer = 15.0 + rand.Float32()*15.0
-					ship.SetThrottle(0)
-					ship.SetRudder(0)
-					continue
-				}
-
-				// Sail along trade corridor towards destination port
-				bm.steerTowards(ship, targetIsle.X, targetIsle.Z, 3)
+				bm.stepTraderCruising(ship, bot, islands, dt)
 				continue
-
 			case BotArchetypePatrol:
-				// Smooth perimeter orbit around home island
-				homeIsle := islands[bot.homeIslandIdx]
-				orbitR := homeIsle.DockRadius + 35.0
-				bot.patrolAngle += 0.035 * bot.circlingDir
-				bot.targetX = homeIsle.X + float32(math.Cos(float64(bot.patrolAngle)))*orbitR
-				bot.targetZ = homeIsle.Z + float32(math.Sin(float64(bot.patrolAngle)))*orbitR
-				bm.steerTowards(ship, bot.targetX, bot.targetZ, 3)
+				bm.stepPatrolCruising(ship, bot, islands)
 				continue
-
 			case BotArchetypeCorsair:
-				// Loiter along trade corridor between home and target island
-				dx := bot.targetX - ship.X()
-				dz := bot.targetZ - ship.Z()
-				waypointDist := float32(math.Hypot(float64(dx), float64(dz)))
-
-				if bot.waypointTimer <= 0 || waypointDist < 75.0 {
-					home := islands[bot.homeIslandIdx]
-					dest := islands[bot.targetIslandIdx]
-					t := 0.2 + rand.Float32()*0.6
-					bot.targetX = home.X + (dest.X-home.X)*t + (rand.Float32()-0.5)*350.0
-					bot.targetZ = home.Z + (dest.Z-home.Z)*t + (rand.Float32()-0.5)*350.0
-					bot.waypointTimer = 25.0 + rand.Float32()*25.0
-				}
-				bm.steerTowards(ship, bot.targetX, bot.targetZ, 3)
+				bm.stepCorsairCruising(ship, bot, islands)
 				continue
 			}
 		}
@@ -582,7 +443,6 @@ func (bm *BotManager) spawnBot() {
 	}
 
 	ship := bm.mgr.world.NewShip(shipID, name, spawnX, spawnZ)
-	// Archetype-themed variants and starting cargo for shipwreck salvage
 	switch archetype {
 	case BotArchetypeTrader:
 		if rand.IntN(10) < 4 {
@@ -660,7 +520,6 @@ func (bm *BotManager) SetBotArchetype(shipID uint32, archetype BotArchetype) {
 }
 
 // despawnOneBot removes the most suitable bot to make room for human players.
-// It prioritizes bots that are furthest from human players and not currently engaged in combat.
 func (bm *BotManager) despawnOneBot() {
 	if len(bm.bots) == 0 {
 		return
@@ -683,7 +542,6 @@ func (bm *BotManager) despawnOneBot() {
 			break
 		}
 
-		// Calculate minimum distance to any human player
 		var minDistToHuman float32 = math.MaxFloat32
 		for _, hp := range humanPositions {
 			dx := ship.X() - hp.X
@@ -694,10 +552,9 @@ func (bm *BotManager) despawnOneBot() {
 			}
 		}
 
-		// Prefer bots far away from humans (in fog of war) and not in combat
 		score := minDistToHuman
 		if bot.combatTargetID != 0 {
-			score -= 500.0 // heavily penalize despawning bots in active combat
+			score -= 500.0
 		}
 
 		if score > maxScore {
@@ -712,24 +569,3 @@ func (bm *BotManager) despawnOneBot() {
 		delete(bm.bots, bestBotID)
 	}
 }
-
-func (bm *BotManager) steerTowards(ship *ShipEntity, targetX, targetZ float32, throttle int8) {
-	dx := targetX - ship.X()
-	dz := targetZ - ship.Z()
-	desiredHeading := float32(math.Atan2(float64(dx), float64(dz)))
-	bm.steerAngle(ship, desiredHeading, throttle)
-}
-
-func (bm *BotManager) steerAngle(ship *ShipEntity, desiredHeading float32, throttle int8) {
-	angleDiff := NormalizeAngle(desiredHeading - ship.Heading())
-
-	if angleDiff > 0.08 {
-		ship.SetRudder(1)
-	} else if angleDiff < -0.08 {
-		ship.SetRudder(-1)
-	} else {
-		ship.SetRudder(0)
-	}
-	ship.SetThrottle(throttle)
-}
-

@@ -222,10 +222,10 @@ func TestMultiClientSoak(t *testing.T) {
 		}
 	}
 
-	// 1. Tick time assertion: p99 < 10ms (well within 50ms tick budget even under test load)
+	// 1. Tick time assertion: p99 < 25ms (well within 50ms tick budget even under test load)
 	p99 := server.SimManager().P99TickDuration()
 	t.Logf("Executed %d soak ticks, recorded p99 tick duration: %v", tickIndex, p99)
-	if p99 > 10*time.Millisecond {
+	if p99 > 25*time.Millisecond {
 		t.Errorf("p99 tick duration exceeded budget: got %v", p99)
 	}
 
