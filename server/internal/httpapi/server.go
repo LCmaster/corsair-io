@@ -159,7 +159,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("/api/auth/guest", s.handleAuthGuest)
 	s.mux.HandleFunc("/api/config/current", s.handleConfigCurrent)
 	s.mux.HandleFunc("/api/config/validate", s.handleConfigValidate)
-	s.mux.HandleFunc("/api/market/routes", s.handleMarketRoutes)
+	s.mux.HandleFunc("/api/markets", s.handleMarkets)
+	s.mux.HandleFunc("/api/market", s.handleMarkets)
 	s.mux.Handle("/ws", s.wsManager)
 }
 

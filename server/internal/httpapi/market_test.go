@@ -6,14 +6,13 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/LCmaster/corsair-io/server/internal/config"
 	"github.com/LCmaster/corsair-io/server/internal/httpapi"
 )
 
-func TestMarketRoutesEndpoint(t *testing.T) {
+func TestMarketsEndpoint(t *testing.T) {
 	session := config.Generate(42)
 	server := httpapi.NewServer(httpapi.Config{
 		Addr:          ":8080",
@@ -23,8 +22,8 @@ func TestMarketRoutesEndpoint(t *testing.T) {
 	})
 	handler := server.Handler()
 
-	t.Run("GET /api/market/routes returns 200 and routes", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/api/market/routes", nil)
+	t.Run("GET /api/markets returns 200 and markets array", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/api/markets", nil)
 		rec := httptest.NewRecorder()
 		handler.ServeHTTP(rec, req)
 
@@ -32,53 +31,38 @@ func TestMarketRoutesEndpoint(t *testing.T) {
 			t.Fatalf("expected 200, got %d", rec.Code)
 		}
 
-		var res httpapi.MarketRoutesResponse
-		if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
+		var markets []httpapi.Market
+		if err := json.Unmarshal(rec.Body.Bytes(), &markets); err != nil {
 			t.Fatalf("failed to decode response: %v", err)
 		}
 
-		if res.TotalRoutes == 0 {
-			t.Fatalf("expected trade routes to be generated, got 0")
-		}
-		if len(res.Routes) != res.TotalRoutes {
-			t.Fatalf("expected len(routes) == totalRoutes, got %d vs %d", len(res.Routes), res.TotalRoutes)
-		}
-		if len(res.Islands) != 8 {
-			t.Fatalf("expected 8 islands, got %d", len(res.Islands))
-		}
-		if len(res.RoundTripCircuits) == 0 {
-			t.Fatalf("expected at least 1 round trip circuit, got 0")
+		if len(markets) != 8 {
+			t.Fatalf("expected 8 markets, got %d", len(markets))
 		}
 
-		// First route should have maximum profit
-		if res.Routes[0].ProfitPerCrate <= 0 {
-			t.Errorf("expected positive profit for first route")
-		}
-	})
-
-	t.Run("GET /api/market/routes with horizon=short filter", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/api/market/routes?horizon=short", nil)
-		rec := httptest.NewRecorder()
-		handler.ServeHTTP(rec, req)
-
-		if rec.Code != http.StatusOK {
-			t.Fatalf("expected 200, got %d", rec.Code)
-		}
-
-		var res httpapi.MarketRoutesResponse
-		if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
-			t.Fatalf("failed to decode response: %v", err)
-		}
-
-		for _, r := range res.Routes {
-			if r.Horizon != "short" {
-				t.Errorf("expected only short routes, got %s", r.Horizon)
+		for _, m := range markets {
+			if m.Id == 0 || m.Name == "" {
+				t.Errorf("expected valid market id and name, got %d %s", m.Id, m.Name)
+			}
+			if len(m.Catalog) != 10 {
+				t.Errorf("expected 10 items in catalog for market %s, got %d", m.Name, len(m.Catalog))
+			}
+			for _, item := range m.Catalog {
+				if item.Name == "" {
+					t.Errorf("expected commodity name for item %d in market %s", item.Id, m.Name)
+				}
+				if item.Price <= 0 {
+					t.Errorf("expected positive price for item %d in market %s, got %d", item.Id, m.Name, item.Price)
+				}
+				if item.DefaultPrice <= 0 {
+					t.Errorf("expected positive defaultPrice for item %d in market %s, got %d", item.Id, m.Name, item.DefaultPrice)
+				}
 			}
 		}
 	})
 
-	t.Run("GET /api/market/routes with min_profit filter", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/api/market/routes?min_profit=60", nil)
+	t.Run("GET /api/market alias also works", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/api/market", nil)
 		rec := httptest.NewRecorder()
 		handler.ServeHTTP(rec, req)
 
@@ -86,37 +70,18 @@ func TestMarketRoutesEndpoint(t *testing.T) {
 			t.Fatalf("expected 200, got %d", rec.Code)
 		}
 
-		var res httpapi.MarketRoutesResponse
-		if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
+		var markets []httpapi.Market
+		if err := json.Unmarshal(rec.Body.Bytes(), &markets); err != nil {
 			t.Fatalf("failed to decode response: %v", err)
 		}
 
-		for _, r := range res.Routes {
-			if r.ProfitPerCrate < 60 {
-				t.Errorf("expected profit >= 60, got %d", r.ProfitPerCrate)
-			}
+		if len(markets) != 8 {
+			t.Fatalf("expected 8 markets, got %d", len(markets))
 		}
 	})
 
-	t.Run("GET /api/market/routes with format=text", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/api/market/routes?format=text", nil)
-		rec := httptest.NewRecorder()
-		handler.ServeHTTP(rec, req)
-
-		if rec.Code != http.StatusOK {
-			t.Fatalf("expected 200, got %d", rec.Code)
-		}
-		body := rec.Body.String()
-		if !strings.Contains(body, "CORSAIR.IO ACTIVE SESSION TRADE ROUTES") {
-			t.Errorf("expected text header in response: %s", body)
-		}
-		if !strings.Contains(body, "TOP 2-WAY ROUND TRIP CIRCUITS") {
-			t.Errorf("expected round trips section in text response")
-		}
-	})
-
-	t.Run("POST /api/market/routes returns 405", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodPost, "/api/market/routes", nil)
+	t.Run("POST /api/markets returns 405", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, "/api/markets", nil)
 		rec := httptest.NewRecorder()
 		handler.ServeHTTP(rec, req)
 
@@ -125,12 +90,12 @@ func TestMarketRoutesEndpoint(t *testing.T) {
 		}
 	})
 
-	t.Run("GET /api/market/routes with no session returns 404", func(t *testing.T) {
+	t.Run("GET /api/markets with no session returns 404", func(t *testing.T) {
 		nilServer := httpapi.NewServer(httpapi.Config{
 			Addr:   ":8080",
 			Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		})
-		req := httptest.NewRequest(http.MethodGet, "/api/market/routes", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/markets", nil)
 		rec := httptest.NewRecorder()
 		nilServer.Handler().ServeHTTP(rec, req)
 
