@@ -1,4 +1,6 @@
 <script lang="ts">
+	import NauticalPanel from '$lib/components/ui/NauticalPanel.svelte';
+
 	interface Props {
 		cannonReloadMs?: number;
 		hookCooldownMs?: number;
@@ -20,15 +22,10 @@
 	let hookPct = $derived(Math.max(0, Math.min(100, (1 - hookCooldownMs / 2000) * 100)));
 </script>
 
-<div
-	class="bg-gunpowder relative rounded-xl p-3 shadow-2xl flex flex-col space-y-2.5 min-w-[210px] select-none text-stone-100 pointer-events-auto border-2 border-[#545564]"
+<NauticalPanel
+	variant="gunpowder"
+	class="p-3 space-y-2.5 min-w-[210px] select-none text-stone-100 pointer-events-auto"
 >
-	<!-- Corner Iron Rivets -->
-	<div class="brass-rivet absolute top-1.5 left-1.5 opacity-80"></div>
-	<div class="brass-rivet absolute top-1.5 right-1.5 opacity-80"></div>
-	<div class="brass-rivet absolute bottom-1.5 left-1.5 opacity-80"></div>
-	<div class="brass-rivet absolute bottom-1.5 right-1.5 opacity-80"></div>
-
 	{#if isDocked}
 		<div
 			class="px-2 py-1 rounded bg-amber-950/90 border border-amber-500/70 text-center text-[10px] font-nautical font-bold text-amber-300 shadow"
@@ -123,4 +120,4 @@
 			></div>
 		</div>
 	</button>
-</div>
+</NauticalPanel>

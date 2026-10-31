@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { IslandData, MsgPortMarket } from '$lib/network/decoders';
+	import BrassRivets from '$lib/components/ui/BrassRivets.svelte';
 	import ShipyardTab from './port/ShipyardTab.svelte';
 	import MarketTab from './port/MarketTab.svelte';
 	import BankTab from './port/BankTab.svelte';
@@ -53,10 +54,7 @@
 		style="box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75), inset 0 0 100px rgba(120, 53, 15, 0.1);"
 	>
 		<!-- Decorative Brass Corner Rivets -->
-		<div class="brass-rivet absolute top-2.5 left-2.5 z-20"></div>
-		<div class="brass-rivet absolute top-2.5 right-2.5 z-20"></div>
-		<div class="brass-rivet absolute bottom-2.5 left-2.5 z-20"></div>
-		<div class="brass-rivet absolute bottom-2.5 right-2.5 z-20"></div>
+		<BrassRivets offset="lg" class="z-20" />
 
 		<!-- 1. Fixed Header: Island Crest, Safe Harbor Badge, Dual Gold & Cast Off Button -->
 		<div

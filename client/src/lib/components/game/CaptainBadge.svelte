@@ -1,4 +1,7 @@
 <script lang="ts">
+	import NauticalPanel from '$lib/components/ui/NauticalPanel.svelte';
+	import ParchmentSheet from '$lib/components/ui/ParchmentSheet.svelte';
+
 	interface Props {
 		captainName?: string;
 		gold?: number;
@@ -12,15 +15,7 @@
 	let hpPct = $derived(Math.max(0, Math.min(100, (hp / maxHp) * 100)));
 </script>
 
-<div
-	class="bg-wood-panel relative rounded-xl p-3 shadow-2xl flex flex-col min-w-[220px] select-none text-amber-50 pointer-events-auto border-2 border-[#5c351b]"
->
-	<!-- Decorative Brass Corner Rivets -->
-	<div class="brass-rivet absolute top-1.5 left-1.5"></div>
-	<div class="brass-rivet absolute top-1.5 right-1.5"></div>
-	<div class="brass-rivet absolute bottom-1.5 left-1.5"></div>
-	<div class="brass-rivet absolute bottom-1.5 right-1.5"></div>
-
+<NauticalPanel class="p-3 min-w-[220px] select-none text-amber-50 pointer-events-auto">
 	<!-- Captain Header -->
 	<div class="flex items-center justify-between px-1">
 		<div class="flex items-center space-x-2">
@@ -44,7 +39,7 @@
 	</div>
 
 	<!-- Hull Integrity Section (Parchment Ribbon) -->
-	<div class="mt-2.5 bg-parchment-sheet rounded-lg p-2 shadow-inner border border-[#c4a06d]">
+	<ParchmentSheet class="mt-2.5">
 		<div
 			class="flex justify-between items-center text-[10px] font-nautical font-bold text-[#422612] mb-1"
 		>
@@ -69,7 +64,7 @@
 				style="width: {hpPct}%; box-shadow: 0 0 6px rgba(16, 185, 129, 0.4);"
 			></div>
 		</div>
-	</div>
+	</ParchmentSheet>
 
 	<!-- Booty & Cargo (Gold Doubloons and Wood) -->
 	<div
@@ -91,4 +86,4 @@
 			<span class="text-[9px] uppercase text-amber-200/70">Wood</span>
 		</div>
 	</div>
-</div>
+</NauticalPanel>

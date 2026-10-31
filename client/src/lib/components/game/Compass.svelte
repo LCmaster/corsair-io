@@ -1,4 +1,6 @@
 <script lang="ts">
+	import NauticalPanel from '$lib/components/ui/NauticalPanel.svelte';
+
 	interface Props {
 		heading?: number; // radians [-PI, PI]
 	}
@@ -25,15 +27,7 @@
 	});
 </script>
 
-<div
-	class="bg-wood-panel relative rounded-xl p-3 shadow-2xl flex flex-col items-center min-w-[120px] select-none text-amber-50 pointer-events-auto border-2 border-[#5c351b]"
->
-	<!-- Decorative Brass Corner Rivets -->
-	<div class="brass-rivet absolute top-1.5 left-1.5"></div>
-	<div class="brass-rivet absolute top-1.5 right-1.5"></div>
-	<div class="brass-rivet absolute bottom-1.5 left-1.5"></div>
-	<div class="brass-rivet absolute bottom-1.5 right-1.5"></div>
-
+<NauticalPanel class="p-3 items-center min-w-[120px] select-none pointer-events-auto">
 	<span class="text-[9px] tracking-wider uppercase font-nautical text-amber-300/80 font-bold">
 		Mariner's Compass
 	</span>
@@ -164,4 +158,4 @@
 			</g>
 		</svg>
 	</div>
-</div>
+</NauticalPanel>

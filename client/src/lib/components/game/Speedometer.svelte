@@ -1,4 +1,7 @@
 <script lang="ts">
+	import NauticalPanel from '$lib/components/ui/NauticalPanel.svelte';
+	import ParchmentSheet from '$lib/components/ui/ParchmentSheet.svelte';
+
 	interface Props {
 		speed?: number;
 		throttle?: number;
@@ -25,15 +28,7 @@
 	});
 </script>
 
-<div
-	class="bg-wood-panel relative rounded-xl p-3 shadow-2xl flex flex-col items-center min-w-[145px] select-none text-amber-50 pointer-events-auto border-2 border-[#5c351b]"
->
-	<!-- Decorative Brass Corner Rivets -->
-	<div class="brass-rivet absolute top-1.5 left-1.5"></div>
-	<div class="brass-rivet absolute top-1.5 right-1.5"></div>
-	<div class="brass-rivet absolute bottom-1.5 left-1.5"></div>
-	<div class="brass-rivet absolute bottom-1.5 right-1.5"></div>
-
+<NauticalPanel class="p-3 items-center min-w-[145px] select-none pointer-events-auto">
 	<span class="text-[9px] tracking-wider uppercase font-nautical text-amber-300/80 font-bold">
 		Knotmeter
 	</span>
@@ -47,15 +42,13 @@
 	</div>
 
 	<!-- Sails Notch Meter (Parchment Tag) -->
-	<div
-		class="w-full bg-parchment-sheet rounded-md px-2 py-1 mt-1.5 flex justify-between items-center text-[10px] border border-[#c4a06d] shadow-inner"
-	>
+	<ParchmentSheet class="w-full px-2 py-1 mt-1.5 flex justify-between items-center text-[10px]">
 		<span class="font-nautical font-bold text-[#5c3619]">Sails:</span>
 		<span class="font-nautical font-black text-[#2e190b] flex items-center gap-1">
 			<span>{sailLabel.icon}</span>
 			<span>{sailLabel.name}</span>
 		</span>
-	</div>
+	</ParchmentSheet>
 
 	<!-- Rudder Direction (Ship's Wheel / Helm Indicator) -->
 	<div
@@ -70,4 +63,4 @@
 			{rudder < 0 ? '◄ Port' : rudder > 0 ? 'Starboard ►' : 'Centered ⚓'}
 		</span>
 	</div>
-</div>
+</NauticalPanel>

@@ -5,6 +5,8 @@
 	import GameHUD from '$lib/components/game/GameHUD.svelte';
 	import IslandPortModal from '$lib/components/game/IslandPortModal.svelte';
 	import DeathScreenModal from '$lib/components/game/DeathScreenModal.svelte';
+	import NauticalPanel from '$lib/components/ui/NauticalPanel.svelte';
+	import ParchmentSheet from '$lib/components/ui/ParchmentSheet.svelte';
 
 	const session = new GameSession();
 
@@ -36,19 +38,13 @@
 		<div
 			class="absolute inset-0 bg-[#0d0703]/85 backdrop-blur-md flex items-center justify-center p-4 z-50 select-none"
 		>
-			<div
-				class="bg-wood-panel relative rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-2xl flex flex-col items-center text-center border-4 border-[#5c351b]"
+			<NauticalPanel
+				variant="modal"
+				rivetOffset="lg"
+				class="p-6 sm:p-8 max-w-md w-full items-center text-center"
 			>
-				<!-- Brass Corner Studs -->
-				<div class="brass-rivet absolute top-2.5 left-2.5"></div>
-				<div class="brass-rivet absolute top-2.5 right-2.5"></div>
-				<div class="brass-rivet absolute bottom-2.5 left-2.5"></div>
-				<div class="brass-rivet absolute bottom-2.5 right-2.5"></div>
-
 				<!-- Parchment Commission Scroll -->
-				<div
-					class="w-full bg-parchment-sheet rounded-xl p-5 sm:p-6 border-2 border-[#c4a06d] shadow-inner flex flex-col items-center"
-				>
+				<ParchmentSheet class="w-full rounded-xl p-5 sm:p-6 border-2 flex flex-col items-center">
 					<div class="flex items-center justify-center space-x-2 mb-1">
 						<span class="text-2xl filter drop-shadow">⚔️</span>
 						<span class="text-3xl filter drop-shadow">📜</span>
@@ -109,7 +105,7 @@
 							{/if}
 						</button>
 					</form>
-				</div>
+				</ParchmentSheet>
 
 				<!-- Navigation Links -->
 				<div
@@ -119,7 +115,7 @@
 					<span>•</span>
 					<a href="/editor" class="hover:text-amber-300 underline transition-colors">Map Cartographer</a>
 				</div>
-			</div>
+			</NauticalPanel>
 		</div>
 	{/if}
 

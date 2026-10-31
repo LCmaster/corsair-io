@@ -305,3 +305,4 @@
 	onpointerup={handlePointerUp}
 	onmousemove={handleMouseMove}
 ></canvas>
+

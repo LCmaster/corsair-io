@@ -47,3 +47,4 @@ func (c *CrateEntity) SetLifetime(lt float32) { c.lifetimeSec = lt }
 func (c *CrateEntity) SetPos(x, z float32)    { c.x, c.z = x, z }
 func (c *CrateEntity) IsGolden() bool         { return c.isGolden }
 func (c *CrateEntity) SetGolden(g bool)       { c.isGolden = g }
+

@@ -69,3 +69,4 @@ func (bm *BotManager) stepCorsairCruising(ship *ShipEntity, bot *botShipRecord, 
 	}
 	bm.steerTowards(ship, bot.targetX, bot.targetZ, 3)
 }
+

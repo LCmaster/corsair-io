@@ -23,3 +23,4 @@ func (bm *BotManager) steerAngle(ship *ShipEntity, desiredHeading float32, throt
 	}
 	ship.SetThrottle(throttle)
 }
+

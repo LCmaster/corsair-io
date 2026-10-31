@@ -113,3 +113,4 @@ func (bm *BotManager) acquireCombatTarget(ship *ShipEntity, bot *botShipRecord) 
 
 	return nil
 }
+

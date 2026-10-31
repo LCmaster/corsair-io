@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { IslandData } from '$lib/network/decoders';
+	import BrassRivets from '$lib/components/ui/BrassRivets.svelte';
 
 	interface Props {
 		island: IslandData | null;
@@ -37,11 +38,7 @@
 		<div
 			class="bg-wood-panel relative rounded-2xl p-6 shadow-2xl flex flex-col items-center space-y-3 border-2 border-amber-400 bg-gradient-to-b from-[#2e190e] via-[#3a200f] to-[#1a0e07] text-amber-50 min-w-[280px]"
 		>
-			<!-- Decorative Brass Rivets -->
-			<div class="brass-rivet absolute top-2 left-2"></div>
-			<div class="brass-rivet absolute top-2 right-2"></div>
-			<div class="brass-rivet absolute bottom-2 left-2"></div>
-			<div class="brass-rivet absolute bottom-2 right-2"></div>
+			<BrassRivets offset="md" />
 
 			<!-- Circular Progress Meter with Anchor Center -->
 			<div class="relative w-20 h-20 flex items-center justify-center">
@@ -106,11 +103,7 @@
 			class="bg-wood-panel relative rounded-xl px-5 py-2.5 shadow-2xl flex items-center space-x-3 border-2 border-amber-400 hover:border-amber-300 active:scale-95 text-amber-50 cursor-pointer transition-transform hover:shadow-amber-500/20 hover:shadow-lg"
 			onclick={onToggleDock}
 		>
-			<!-- Brass Rivets -->
-			<div class="brass-rivet absolute top-1 left-1"></div>
-			<div class="brass-rivet absolute top-1 right-1"></div>
-			<div class="brass-rivet absolute bottom-1 left-1"></div>
-			<div class="brass-rivet absolute bottom-1 right-1"></div>
+			<BrassRivets offset="xs" />
 
 			<span class="text-2xl filter drop-shadow">⚓</span>
 			<div class="flex flex-col text-left">

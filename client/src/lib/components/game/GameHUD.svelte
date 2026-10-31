@@ -141,3 +141,4 @@
 	<span><strong class="text-amber-300">M</strong> Carta</span>
 	<span class="brass-rivet inline-block"></span>
 </div>
+

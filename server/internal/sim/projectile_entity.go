@@ -58,3 +58,4 @@ func (p *ProjectileEntity) Vz() float32 {
 	}
 	return (dz / dist) * p.speed
 }
+

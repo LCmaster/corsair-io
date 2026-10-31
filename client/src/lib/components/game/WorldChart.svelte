@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { EntityStore } from '$lib/game/entity_store';
 	import { worldToChart, headingToDegrees } from '$lib/game/minimap_math';
+	import BrassRivets from '$lib/components/ui/BrassRivets.svelte';
 
 	interface Props {
 		entityStore: EntityStore;
@@ -45,10 +46,7 @@
 			style="width: {chartSize + 48}px;"
 		>
 			<!-- Corner Brass Rivets -->
-			<div class="brass-rivet absolute top-2 left-2"></div>
-			<div class="brass-rivet absolute top-2 right-2"></div>
-			<div class="brass-rivet absolute bottom-2 left-2"></div>
-			<div class="brass-rivet absolute bottom-2 right-2"></div>
+			<BrassRivets offset="md" />
 
 			<!-- Chart Header -->
 			<div class="flex items-center justify-between pb-2 mb-2 border-b-2 border-[#c2a270]">
