@@ -103,3 +103,4 @@ func ClosestPointOnPolygon(px, pz float32, poly [][2]float32) (qx, qz, nx, nz, d
 
 	return bestQx, bestQz, bestNx, bestNz, dist, isInside
 }
+

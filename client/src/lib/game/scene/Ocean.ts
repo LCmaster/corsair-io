@@ -6,6 +6,7 @@ export interface TerrainItem {
 	z: number;
 	radius: number;
 	isSandbar?: boolean;
+	coastline?: [number, number][];
 }
 
 // 4-Harmonic Gerstner wave spectrum: all harmonics disperse naturally along the dominant
@@ -124,6 +125,26 @@ export class Ocean {
 			terrainVectors.push(new THREE.Vector4(0, 0, 0, 0));
 		}
 
+		// 32-sector radial distance map per island for organic shoreline evaluation
+		const texWidth = 32;
+		const texHeight = MAX_TERRAIN;
+		const initialShoreData = new Float32Array(texWidth * texHeight * 4);
+		for (let i = 0; i < texWidth * texHeight * 4; i += 4) {
+			initialShoreData[i] = 200.0;
+		}
+		const shorelineTexture = new THREE.DataTexture(
+			initialShoreData,
+			texWidth,
+			texHeight,
+			THREE.RGBAFormat,
+			THREE.FloatType
+		);
+		shorelineTexture.wrapS = THREE.RepeatWrapping;
+		shorelineTexture.wrapT = THREE.ClampToEdgeWrapping;
+		shorelineTexture.minFilter = THREE.LinearFilter;
+		shorelineTexture.magFilter = THREE.LinearFilter;
+		shorelineTexture.needsUpdate = true;
+
 		this.material = new THREE.ShaderMaterial({
 			transparent: true,
 			uniforms: {
@@ -135,6 +156,7 @@ export class Ocean {
 				uSunDir: { value: new THREE.Vector3(0.6, 0.7, 0.4).normalize() },
 				uTerrainCount: { value: 0 },
 				uTerrainPosRadius: { value: terrainVectors },
+				uShorelineMap: { value: shorelineTexture },
 				uFogColor: { value: new THREE.Color(0xb2ebf2) }, // Matching SkyDome horizon haze
 				uFogNear: { value: 380.0 },
 				uFogFar: { value: 800.0 }
@@ -199,6 +221,7 @@ export class Ocean {
 				uniform vec3 uSunDir;
 				uniform int uTerrainCount;
 				uniform vec4 uTerrainPosRadius[${MAX_TERRAIN}];
+				uniform sampler2D uShorelineMap;
 				uniform vec3 uFogColor;
 				uniform float uFogNear;
 				uniform float uFogFar;
@@ -215,7 +238,20 @@ export class Ocean {
 						if (i >= uTerrainCount) break;
 						vec4 t = uTerrainPosRadius[i];
 						float distToCenter = length(vWorldPos.xz - t.xy);
-						float distToShore = distToCenter - t.w;
+						float shoreRadius = t.w;
+
+						// If within range of an emergent island, sample the exact organic coastline radius
+						if (t.z < 0.5 && distToCenter < t.w * 1.6 + 60.0) {
+							float angle = atan(vWorldPos.z - t.y, vWorldPos.x - t.x);
+							float u = fract(angle / 6.2831853 + 1.0);
+							float v = (float(i) + 0.5) / float(${MAX_TERRAIN});
+							float sampledRadius = texture2D(uShorelineMap, vec2(u, v)).r;
+							if (sampledRadius > 5.0) {
+								shoreRadius = sampledRadius;
+							}
+						}
+
+						float distToShore = distToCenter - shoreRadius;
 						minShoreDist = min(minShoreDist, distToShore);
 						if (t.z < 0.5) {
 							// Island (emergent landmass with physical shoreline above water)
@@ -331,11 +367,30 @@ export class Ocean {
 		this.material.uniforms.uTerrainCount.value = count;
 
 		const arr = this.material.uniforms.uTerrainPosRadius.value as THREE.Vector4[];
+		const tex = this.material.uniforms.uShorelineMap.value as THREE.DataTexture;
+		const shoreData = tex.image.data as Float32Array;
+
 		for (let i = 0; i < count; i++) {
 			const item = terrains[i];
 			const scenePos = worldToScene(item.x, item.z);
 			arr[i].set(scenePos.x, scenePos.z, item.isSandbar ? 1.0 : 0.0, item.radius);
+
+			const rowOffset = i * 32 * 4;
+			if (!item.isSandbar && item.coastline && item.coastline.length > 0) {
+				const polyLen = item.coastline.length;
+				for (let j = 0; j < 32; j++) {
+					const polyIdx = Math.floor((j / 32) * polyLen);
+					const pt = item.coastline[polyIdx];
+					const r = Math.hypot(pt[0], pt[1]);
+					shoreData[rowOffset + j * 4] = r;
+				}
+			} else {
+				for (let j = 0; j < 32; j++) {
+					shoreData[rowOffset + j * 4] = item.radius;
+				}
+			}
 		}
+		tex.needsUpdate = true;
 	}
 
 	update(time: number, centerX = 0, centerZ = 0): void {
@@ -346,6 +401,10 @@ export class Ocean {
 
 	dispose(): void {
 		this.mesh.geometry.dispose();
+		const tex = this.material.uniforms.uShorelineMap?.value as THREE.DataTexture | undefined;
+		if (tex) {
+			tex.dispose();
+		}
 		this.material.dispose();
 	}
 }

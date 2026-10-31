@@ -186,6 +186,29 @@ export class EntityStore {
 		this.sandbars = terrain.sandbars;
 	}
 
+	async loadIslandGeometries(onLoaded?: () => void): Promise<void> {
+		if (typeof window === 'undefined' || typeof fetch === 'undefined') return;
+		let updated = false;
+		for (const island of this.islands) {
+			if (!island.coastline || island.coastline.length === 0) {
+				try {
+					const res = await fetch(`/api/islands/${island.id}/geometry`);
+					if (res.ok) {
+						const geo = await res.json();
+						if (geo.coastline) island.coastline = geo.coastline;
+						if (geo.boundary) island.boundary = geo.boundary;
+						updated = true;
+					}
+				} catch {
+					// Fallback gracefully
+				}
+			}
+		}
+		if (updated && onLoaded) {
+			onLoaded();
+		}
+	}
+
 	getIslands(): IslandData[] {
 		return this.islands;
 	}

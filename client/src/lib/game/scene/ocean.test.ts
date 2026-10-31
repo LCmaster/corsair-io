@@ -23,13 +23,27 @@ describe('Tropical Ocean System', () => {
 		expect(ocean.material.uniforms.uFogNear.value).toBe(380.0);
 		expect(ocean.material.uniforms.uFogFar.value).toBe(800.0);
 
-		// Set terrain data (island + sandbar)
+		// Set terrain data (island + sandbar with coastline)
 		ocean.setTerrain([
-			{ x: 1000, z: 2000, radius: 250, isSandbar: false },
+			{
+				x: 1000,
+				z: 2000,
+				radius: 250,
+				isSandbar: false,
+				coastline: [
+					[150, 0],
+					[0, 180],
+					[-160, 0],
+					[0, -170]
+				]
+			},
 			{ x: 500, z: 800, radius: 120, isSandbar: true }
 		]);
 
 		expect(ocean.material.uniforms.uTerrainCount.value).toBe(2);
+		expect(ocean.material.uniforms.uShorelineMap).toBeDefined();
+		const shoreTex = ocean.material.uniforms.uShorelineMap.value;
+		expect(shoreTex.image.data[0]).toBeCloseTo(150.0, 1);
 		const posRad = ocean.material.uniforms.uTerrainPosRadius.value;
 		expect(posRad[0].x).toBe(1000);
 		expect(posRad[0].y).toBe(-2000); // Three.js scene Z = -worldZ

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { sampleWaveHeight } from './Ocean';
-import { worldToScene, headingToSceneYaw } from './coords';
+import { worldToScene, headingToSceneYaw, sceneToWorld } from './coords';
 
 interface WakeSample {
 	time: number;
@@ -8,10 +8,10 @@ interface WakeSample {
 	right: THREE.Vector3;
 }
 
-const MAX_SAMPLES = 60;
-const WAKE_LIFETIME = 3.5; // seconds
+const MAX_SAMPLES = 80;
+const WAKE_LIFETIME = 4.0; // seconds of wake persistence
 const MIN_SPEED = 0.5;
-const SAMPLE_INTERVAL = 0.06; // ~16 Hz
+const SAMPLE_INTERVAL = 0.05; // 20 Hz sample rate matching simulation
 
 export class WakeRibbon {
 	public readonly mesh: THREE.Mesh;
@@ -61,26 +61,66 @@ export class WakeRibbon {
 			depthWrite: false,
 			side: THREE.DoubleSide,
 			uniforms: {
-				uColor: { value: new THREE.Color(0xf6fcff) }
+				uColor: { value: new THREE.Color(0xf6fcff) },
+				uSeafoamColor: { value: new THREE.Color(0xd7f4f8) },
+				uTime: { value: 0 }
 			},
 			vertexShader: `
 				varying vec2 vUv;
+				varying vec3 vWorldPos;
 				void main() {
 					vUv = uv;
+					vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
 					gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
 				}
 			`,
 			fragmentShader: `
 				uniform vec3 uColor;
+				uniform vec3 uSeafoamColor;
+				uniform float uTime;
 				varying vec2 vUv;
+				varying vec3 vWorldPos;
+
+				// Fast procedural hash noise for aerated foam bubbles
+				float hash(vec2 p) {
+					return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+				}
+
+				float noise(vec2 p) {
+					vec2 i = floor(p);
+					vec2 f = fract(p);
+					f = f * f * (3.0 - 2.0 * f);
+					return mix(
+						mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), f.x),
+						mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+						f.y
+					);
+				}
+
 				void main() {
 					// vUv.y: 0.0 at stern (fresh), 1.0 at tail (aged)
-					float ageFade = 1.0 - smoothstep(0.0, 1.0, vUv.y);
-					// Edge taper across width (vUv.x: 0.0 to 1.0)
-					float edgeFade = smoothstep(0.0, 0.25, vUv.x) * smoothstep(1.0, 0.75, vUv.x);
-					float alpha = ageFade * edgeFade * 0.7;
-					if (alpha < 0.01) discard;
-					gl_FragColor = vec4(uColor, alpha);
+					float ageFade = pow(1.0 - smoothstep(0.0, 1.0, vUv.y), 1.35);
+
+					// Dual Kelvin wake crests along outer edges with turbulent center churn
+					float dLeft = abs(vUv.x - 0.16);
+					float dRight = abs(vUv.x - 0.84);
+					float crests = exp(-dLeft * dLeft * 36.0) + exp(-dRight * dRight * 36.0);
+					float centerChurn = (1.0 - abs(vUv.x * 2.0 - 1.0)) * 0.45;
+
+					// Smooth lateral falloff at absolute edges (no harsh cutoff)
+					float edgeFade = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x);
+					float lateralProfile = (crests * 0.70 + centerChurn) * edgeFade;
+
+					// Animated frothy bubble noise pattern
+					vec2 foamUv = vec2(vUv.x * 9.0, vUv.y * 22.0 - uTime * 0.45);
+					float n = noise(foamUv);
+					float bubbleFleck = smoothstep(0.35, 0.75, n);
+
+					float alpha = ageFade * lateralProfile * (0.45 + 0.45 * bubbleFleck);
+					if (alpha < 0.008) discard;
+
+					vec3 finalColor = mix(uSeafoamColor, uColor, bubbleFleck * 0.75 + crests * 0.25);
+					gl_FragColor = vec4(finalColor, alpha);
 				}
 			`
 		});
@@ -90,6 +130,10 @@ export class WakeRibbon {
 	}
 
 	update(worldX: number, worldZ: number, heading: number, speed: number, elapsed: number): void {
+		if (this.material.uniforms.uTime) {
+			this.material.uniforms.uTime.value = elapsed;
+		}
+
 		// Prune expired samples
 		while (this.samples.length > 0 && elapsed - this.samples[0].time > WAKE_LIFETIME) {
 			this.samples.shift();
@@ -111,9 +155,9 @@ export class WakeRibbon {
 			const rightX = Math.cos(sceneYaw);
 			const rightZ = Math.sin(sceneYaw);
 
-			const halfWidth = 2.2;
+			const halfWidth = 2.0;
 			const wave = sampleWaveHeight(worldX, worldZ, elapsed);
-			const y = wave.y + 0.12; // Just above water surface
+			const y = wave.y + 0.14; // Just above water surface
 
 			const left = new THREE.Vector3(sternX - rightX * halfWidth, y, sternZ - rightZ * halfWidth);
 			const right = new THREE.Vector3(sternX + rightX * halfWidth, y, sternZ + rightZ * halfWidth);
@@ -135,27 +179,36 @@ export class WakeRibbon {
 			const s = this.samples[n - 1 - i]; // 0 is newest, n-1 is oldest
 			const ageFactor = Math.min(1.0, (elapsed - s.time) / WAKE_LIFETIME);
 
-			// Wake widens as it ages
-			const expand = 1.0 + ageFactor * 2.2;
+			// Wake widens smoothly with quadratic power expansion
+			const expand = 1.0 + Math.pow(ageFactor, 0.75) * 3.8;
 			const midX = (s.left.x + s.right.x) * 0.5;
 			const midZ = (s.left.z + s.right.z) * 0.5;
 			const dx = (s.right.x - s.left.x) * 0.5 * expand;
 			const dz = (s.right.z - s.left.z) * 0.5 * expand;
 
+			// Re-sample wave heights at the expanded lateral edges so the wake stays surface-conforming
+			const leftScene = { x: midX - dx, z: midZ - dz };
+			const rightScene = { x: midX + dx, z: midZ + dz };
+			const leftWorld = sceneToWorld(leftScene.x, leftScene.z);
+			const rightWorld = sceneToWorld(rightScene.x, rightScene.z);
+
+			const leftWave = sampleWaveHeight(leftWorld.worldX, leftWorld.worldZ, elapsed);
+			const rightWave = sampleWaveHeight(rightWorld.worldX, rightWorld.worldZ, elapsed);
+
 			const vIdx = i * 2;
 			const pIdx = vIdx * 3;
 
 			// Left vertex
-			this.positions[pIdx] = midX - dx;
-			this.positions[pIdx + 1] = s.left.y;
-			this.positions[pIdx + 2] = midZ - dz;
+			this.positions[pIdx] = leftScene.x;
+			this.positions[pIdx + 1] = leftWave.y + 0.12;
+			this.positions[pIdx + 2] = leftScene.z;
 			this.uvs[vIdx * 2] = 0.0;
 			this.uvs[vIdx * 2 + 1] = ageFactor;
 
 			// Right vertex
-			this.positions[pIdx + 3] = midX + dx;
-			this.positions[pIdx + 4] = s.right.y;
-			this.positions[pIdx + 5] = midZ + dz;
+			this.positions[pIdx + 3] = rightScene.x;
+			this.positions[pIdx + 4] = rightWave.y + 0.12;
+			this.positions[pIdx + 5] = rightScene.z;
 			this.uvs[(vIdx + 1) * 2] = 1.0;
 			this.uvs[(vIdx + 1) * 2 + 1] = ageFactor;
 		}

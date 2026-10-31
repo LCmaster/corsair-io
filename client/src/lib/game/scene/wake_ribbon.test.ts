@@ -18,6 +18,12 @@ describe('Dynamic Ship Wake Ribbon System', () => {
 
 		expect(wake.getPointCount()).toBeGreaterThanOrEqual(2);
 
+		// Verify dynamic shader uniforms
+		const mat = wake.mesh.material as any;
+		expect(mat.uniforms.uTime.value).toBe(1.2);
+		expect(mat.uniforms.uColor).toBeDefined();
+		expect(mat.uniforms.uSeafoamColor).toBeDefined();
+
 		// Clean disposal
 		expect(() => wake.dispose()).not.toThrow();
 	});
