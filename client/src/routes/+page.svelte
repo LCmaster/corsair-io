@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { connectionStore } from '$lib/stores/connection.js';
+	import ParchmentSheet from '$lib/components/ui/ParchmentSheet.svelte';
 </script>
 
 <svelte:head>
@@ -61,15 +62,11 @@
 		</div>
 
 		<!-- Parchment Scroll Storyboard -->
-		<div
-			class="bg-parchment-sheet max-w-xl w-full rounded-2xl p-6 sm:p-8 border-4 border-[#c4a06d] shadow-2xl relative"
+		<ParchmentSheet
+			class="max-w-xl w-full rounded-2xl p-6 sm:p-8 border-4 border-[#c4a06d] shadow-2xl relative"
+			rivets={true}
+			rivetOffset="sm"
 		>
-			<!-- Corner Brass Rivets on Scroll -->
-			<div class="brass-rivet absolute top-2.5 left-2.5"></div>
-			<div class="brass-rivet absolute top-2.5 right-2.5"></div>
-			<div class="brass-rivet absolute bottom-2.5 left-2.5"></div>
-			<div class="brass-rivet absolute bottom-2.5 right-2.5"></div>
-
 			<p class="font-parchment text-base sm:text-lg text-[#3f220d] leading-relaxed">
 				Step aboard thy Sloop into an authentic authoritative 3D naval archipelago. Maneuver with
 				authentic sail notches, broadside cannons primed with black powder, grapple floating cargo,
@@ -93,7 +90,7 @@
 					<span class="mt-1">Golden Booty</span>
 				</div>
 			</div>
-		</div>
+		</ParchmentSheet>
 
 		<!-- Action CTA Buttons -->
 		<div class="pt-2 flex flex-col sm:flex-row items-center gap-4">
