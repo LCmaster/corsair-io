@@ -158,7 +158,8 @@ export class SkyDome {
 
 			for (let p = 0; p < puffCount; p++) {
 				const sprite = new THREE.Sprite(this.cloudMaterial);
-				const offsetX = (p - (puffCount - 1) / 2) * (clusterScale * 0.38) + (Math.random() - 0.5) * 15;
+				const offsetX =
+					(p - (puffCount - 1) / 2) * (clusterScale * 0.38) + (Math.random() - 0.5) * 15;
 				const offsetY = (Math.random() - 0.4) * (clusterScale * 0.2);
 				const offsetZ = (Math.random() - 0.5) * 20;
 

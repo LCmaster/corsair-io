@@ -215,11 +215,7 @@ export class CameraController {
 
 		// Smooth spherical orbit interpolation
 		const orbitFactor = Math.min(1.0, dt * this.orbitSpeed);
-		this.currentOrbitYaw = interpolateAngle(
-			this.currentOrbitYaw,
-			this.targetOrbitYaw,
-			orbitFactor
-		);
+		this.currentOrbitYaw = interpolateAngle(this.currentOrbitYaw, this.targetOrbitYaw, orbitFactor);
 		this.currentOrbitPitch += (this.targetOrbitPitch - this.currentOrbitPitch) * orbitFactor;
 	}
 

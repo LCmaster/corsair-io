@@ -43,7 +43,9 @@
 	<!-- Risk Alert Comparison Cards -->
 	<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 		<!-- Card 1: Onboard Ship (Vulnerable) -->
-		<div class="bg-rose-50/90 border-2 border-rose-300 rounded-xl p-4 shadow-sm flex flex-col justify-between">
+		<div
+			class="bg-rose-50/90 border-2 border-rose-300 rounded-xl p-4 shadow-sm flex flex-col justify-between"
+		>
 			<div>
 				<div class="flex items-center space-x-2 mb-2">
 					<span class="text-2xl">🪙</span>
@@ -55,7 +57,8 @@
 					</div>
 				</div>
 				<p class="text-xs text-rose-950/80 font-serif leading-relaxed mt-1">
-					Coins carried aboard your vessel are dropped into floating salvage crates if your ship is struck and sunk by rivals or storms.
+					Coins carried aboard your vessel are dropped into floating salvage crates if your ship is
+					struck and sunk by rivals or storms.
 				</p>
 			</div>
 
@@ -66,7 +69,9 @@
 		</div>
 
 		<!-- Card 2: Iron Vault (Insured) -->
-		<div class="bg-emerald-50/90 border-2 border-emerald-400 rounded-xl p-4 shadow-sm flex flex-col justify-between">
+		<div
+			class="bg-emerald-50/90 border-2 border-emerald-400 rounded-xl p-4 shadow-sm flex flex-col justify-between"
+		>
 			<div>
 				<div class="flex items-center space-x-2 mb-2">
 					<span class="text-2xl">🏦</span>
@@ -78,13 +83,18 @@
 					</div>
 				</div>
 				<p class="text-xs text-emerald-950/80 font-serif leading-relaxed mt-1">
-					Gold securely stored in island vaults cannot be looted, sunk, or lost under any circumstance. Accessible at any safe harbor.
+					Gold securely stored in island vaults cannot be looted, sunk, or lost under any
+					circumstance. Accessible at any safe harbor.
 				</p>
 			</div>
 
-			<div class="mt-4 pt-3 border-t border-emerald-200 flex justify-between items-baseline font-mono">
+			<div
+				class="mt-4 pt-3 border-t border-emerald-200 flex justify-between items-baseline font-mono"
+			>
 				<span class="text-xs font-serif text-emerald-900">Vault Balance:</span>
-				<span class="text-xl font-black text-emerald-950">{market.bankGold.toLocaleString()} Gold</span>
+				<span class="text-xl font-black text-emerald-950"
+					>{market.bankGold.toLocaleString()} Gold</span
+				>
 			</div>
 		</div>
 	</div>
@@ -96,7 +106,10 @@
 				Vault Capacity Utilization
 			</span>
 			<span class="text-xs font-mono font-bold text-amber-950">
-				{market.bankGold.toLocaleString()} / {market.bankCap.toLocaleString()} Gold ({((market.bankGold / market.bankCap) * 100).toFixed(0)}%)
+				{market.bankGold.toLocaleString()} / {market.bankCap.toLocaleString()} Gold ({(
+					(market.bankGold / market.bankCap) *
+					100
+				).toFixed(0)}%)
 			</span>
 		</div>
 		<div class="w-full bg-stone-300 h-3.5 rounded-full overflow-hidden border border-amber-900/30">
@@ -222,4 +235,3 @@
 		</div>
 	</div>
 </div>
-

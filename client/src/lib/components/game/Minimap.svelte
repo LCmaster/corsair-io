@@ -256,8 +256,24 @@
 						<!-- Golden Treasure in Range: Red "X" Marks the Spot -->
 						<g transform="translate({pos.rx}, {pos.rz})">
 							<circle r="7" fill="rgba(239, 68, 68, 0.3)" />
-							<line x1="-5" y1="-5" x2="5" y2="5" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" />
-							<line x1="-5" y1="5" x2="5" y2="-5" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" />
+							<line
+								x1="-5"
+								y1="-5"
+								x2="5"
+								y2="5"
+								stroke="#ef4444"
+								stroke-width="2.2"
+								stroke-linecap="round"
+							/>
+							<line
+								x1="-5"
+								y1="5"
+								x2="5"
+								y2="-5"
+								stroke="#ef4444"
+								stroke-width="2.2"
+								stroke-linecap="round"
+							/>
 						</g>
 					{:else}
 						<!-- Distant Golden Treasure: Perimeter Directional Indicator -->
@@ -269,8 +285,24 @@
 						{@const rimY = half - (dz / dist) * rimRadius}
 						<g transform="translate({rimX}, {rimY})">
 							<circle r="6" fill="#b91c1c" stroke="#fef08a" stroke-width="1.2" />
-							<line x1="-3" y1="-3" x2="3" y2="3" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
-							<line x1="-3" y1="3" x2="3" y2="-3" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+							<line
+								x1="-3"
+								y1="-3"
+								x2="3"
+								y2="3"
+								stroke="#ffffff"
+								stroke-width="1.8"
+								stroke-linecap="round"
+							/>
+							<line
+								x1="-3"
+								y1="3"
+								x2="3"
+								y2="-3"
+								stroke="#ffffff"
+								stroke-width="1.8"
+								stroke-linecap="round"
+							/>
 						</g>
 					{/if}
 				{:else if pos.inBounds}

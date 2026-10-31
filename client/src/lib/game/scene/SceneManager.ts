@@ -279,9 +279,6 @@ export class SceneManager {
 		// 3. Update Camera follow
 		const targetScene = worldToScene(targetX, targetZ);
 		const shipY = this.selfShipMesh.group.position.y;
-		let camX = 0;
-		let camY = 0;
-		let camZ = 0;
 
 		if (this.cameraController.getMode() === 'chase') {
 			const pivotX = targetScene.x;
@@ -293,9 +290,9 @@ export class SceneManager {
 			this.cameraController.update(dt);
 
 			const offset = this.cameraController.getSphericalOffset();
-			camX = pivotX + offset.x;
-			camY = pivotY + offset.y;
-			camZ = pivotZ + offset.z;
+			const camX = pivotX + offset.x;
+			const camY = pivotY + offset.y;
+			const camZ = pivotZ + offset.z;
 
 			this.camera.position.set(camX, camY, camZ);
 			this.camera.lookAt(pivotX, pivotY, pivotZ);
@@ -318,9 +315,9 @@ export class SceneManager {
 			const camDistance = this.cameraController.getCurrentDistance();
 			const camHeight = this.cameraController.getCurrentHeight();
 
-			camX = targetScene.x + Math.sin(camAngle) * camDistance;
-			camZ = targetScene.z + Math.cos(camAngle) * camDistance;
-			camY = shipY + camHeight;
+			const camX = targetScene.x + Math.sin(camAngle) * camDistance;
+			const camZ = targetScene.z + Math.cos(camAngle) * camDistance;
+			const camY = shipY + camHeight;
 
 			this.camera.position.set(camX, camY, camZ);
 			this.camera.lookAt(targetScene.x, shipY + 4, targetScene.z);
@@ -411,7 +408,13 @@ export class SceneManager {
 		this.projectileManager.onCannonHit(x, z, damage, elapsed);
 	}
 
-	public onShipSunk(shipId: number, x: number, z: number, isSelf: boolean, onSelfDone?: () => void): void {
+	public onShipSunk(
+		shipId: number,
+		x: number,
+		z: number,
+		isSelf: boolean,
+		onSelfDone?: () => void
+	): void {
 		const scenePos = worldToScene(x, z);
 		if (isSelf) {
 			if (this.isSelfSinking) return;

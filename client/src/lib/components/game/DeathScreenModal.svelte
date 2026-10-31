@@ -54,8 +54,24 @@
 		<div class="skull-emblem" aria-hidden="true">
 			<svg viewBox="0 0 100 100" class="skull-svg">
 				<!-- Crossed Bones -->
-				<line x1="15" y1="85" x2="85" y2="15" stroke="#7f1d1d" stroke-width="8" stroke-linecap="round" />
-				<line x1="85" y1="85" x2="15" y2="15" stroke="#7f1d1d" stroke-width="8" stroke-linecap="round" />
+				<line
+					x1="15"
+					y1="85"
+					x2="85"
+					y2="15"
+					stroke="#7f1d1d"
+					stroke-width="8"
+					stroke-linecap="round"
+				/>
+				<line
+					x1="85"
+					y1="85"
+					x2="15"
+					y2="15"
+					stroke="#7f1d1d"
+					stroke-width="8"
+					stroke-linecap="round"
+				/>
 				<circle cx="15" cy="85" r="7" fill="#991b1b" />
 				<circle cx="85" cy="15" r="7" fill="#991b1b" />
 				<circle cx="85" cy="85" r="7" fill="#991b1b" />
@@ -66,7 +82,16 @@
 				<ellipse cx="40" cy="45" rx="6" ry="8" fill="#ef4444" />
 				<ellipse cx="60" cy="45" rx="6" ry="8" fill="#ef4444" />
 				<!-- Teeth/Jaw -->
-				<rect x="42" y="65" width="16" height="12" rx="2" fill="#1c1917" stroke="#dc2626" stroke-width="2" />
+				<rect
+					x="42"
+					y="65"
+					width="16"
+					height="12"
+					rx="2"
+					fill="#1c1917"
+					stroke="#dc2626"
+					stroke-width="2"
+				/>
 				<line x1="47" y1="65" x2="47" y2="77" stroke="#dc2626" stroke-width="1.5" />
 				<line x1="53" y1="65" x2="53" y2="77" stroke="#dc2626" stroke-width="1.5" />
 			</svg>
@@ -83,9 +108,7 @@
 
 		<!-- Action Options -->
 		<div class="actions">
-			<button class="btn-respawn" onclick={onRespawn}>
-				⚔️ Respawn Now
-			</button>
+			<button class="btn-respawn" onclick={onRespawn}> ⚔️ Respawn Now </button>
 			<button class="btn-lobby" onclick={onReturnToLobby}>
 				⚓ Return to Lobby <span class="kbd-hint">[ESC]</span>
 			</button>
@@ -101,7 +124,11 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: radial-gradient(circle at center, rgba(30, 10, 10, 0.88) 0%, rgba(5, 2, 2, 0.98) 100%);
+		background: radial-gradient(
+			circle at center,
+			rgba(30, 10, 10, 0.88) 0%,
+			rgba(5, 2, 2, 0.98) 100%
+		);
 		animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 		user-select: none;
 	}
@@ -125,7 +152,9 @@
 		background: linear-gradient(180deg, #181111 0%, #0d0a0a 100%);
 		border: 2px solid #7f1d1d;
 		border-radius: 8px;
-		box-shadow: 0 0 50px rgba(185, 28, 28, 0.45), 0 20px 40px rgba(0, 0, 0, 0.8);
+		box-shadow:
+			0 0 50px rgba(185, 28, 28, 0.45),
+			0 20px 40px rgba(0, 0, 0, 0.8);
 		animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 	}
 
@@ -149,7 +178,9 @@
 		letter-spacing: 0.25em;
 		margin: 0 0 0.5rem 0;
 		color: #ef4444;
-		text-shadow: 0 0 25px rgba(239, 68, 68, 0.7), 0 4px 8px rgba(0, 0, 0, 0.9);
+		text-shadow:
+			0 0 25px rgba(239, 68, 68, 0.7),
+			0 4px 8px rgba(0, 0, 0, 0.9);
 	}
 
 	.death-flavor {
@@ -245,8 +276,12 @@
 	}
 
 	@keyframes fadeIn {
-		from { opacity: 0; }
-		to { opacity: 1; }
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
 	}
 
 	@keyframes slideUp {

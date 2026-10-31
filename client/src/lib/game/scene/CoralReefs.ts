@@ -7,7 +7,7 @@ const CORAL_COLORS = [
 	0xce93d8, // Lilac purple
 	0x80cbc4, // Seafoam green
 	0xffab91, // Deep peach orange
-	0xffd54f  // Golden sea fan
+	0xffd54f // Golden sea fan
 ];
 
 export class CoralReefs {

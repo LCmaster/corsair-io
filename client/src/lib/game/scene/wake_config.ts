@@ -28,7 +28,7 @@ export const DefaultWakeConfig: WakeConfig = {
 	enabled: true,
 	lifetime: 4.5,
 	sampleInterval: 0.04, // 25 Hz
-	sampleDistance: 0.50, // smooth sampling every 0.5m
+	sampleDistance: 0.5, // smooth sampling every 0.5m
 	teleportDistanceThreshold: 25.0,
 
 	minSpeed: 0.8,

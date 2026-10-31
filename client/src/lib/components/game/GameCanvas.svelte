@@ -29,12 +29,19 @@
 
 	function computeAimInfo(): AimInfo {
 		const ray = sceneManager?.getCameraRay(mouseNormalized.x, mouseNormalized.y);
-		const currentPos = sceneManager?.getSelfPosition() ?? { x: session.selfPos.x, z: session.selfPos.z };
+		const currentPos = sceneManager?.getSelfPosition() ?? {
+			x: session.selfPos.x,
+			z: session.selfPos.z
+		};
 		const maxRange = session.activeTool === 'hook' ? HOOK_MAX_RANGE : CANNON_MAX_RANGE;
 
 		const baseAim = ray
 			? calculateAimFromRay(currentPos, ray, maxRange)
-			: { aimYaw: session.selfHeading, aimPitchDist: 50, waterHitPoint: { x: currentPos.x, z: currentPos.z } };
+			: {
+					aimYaw: session.selfHeading,
+					aimPitchDist: 50,
+					waterHitPoint: { x: currentPos.x, z: currentPos.z }
+				};
 
 		const arc = checkBroadsideArc(session.selfHeading, baseAim.aimYaw);
 
@@ -116,9 +123,9 @@
 		}
 		if (isOrbiting) {
 			isOrbiting = false;
-			try {
-				canvas?.releasePointerCapture(e.pointerId);
-			} catch {}
+			if (canvas?.hasPointerCapture(e.pointerId)) {
+				canvas.releasePointerCapture(e.pointerId);
+			}
 		}
 	}
 
@@ -305,4 +312,3 @@
 	onpointerup={handlePointerUp}
 	onmousemove={handleMouseMove}
 ></canvas>
-

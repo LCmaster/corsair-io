@@ -17,9 +17,11 @@ export function pointInPolygon(px: number, pz: number, poly: [number, number][])
 	let inside = false;
 	for (let i = 0; i < n; i++) {
 		const j = (i - 1 + n) % n;
-		const xi = poly[i][0], zi = poly[i][1];
-		const xj = poly[j][0], zj = poly[j][1];
-		const intersect = (zi > pz) !== (zj > pz) && px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi;
+		const xi = poly[i][0],
+			zi = poly[i][1];
+		const xj = poly[j][0],
+			zj = poly[j][1];
+		const intersect = zi > pz !== zj > pz && px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi;
 		if (intersect) inside = !inside;
 	}
 	return inside;

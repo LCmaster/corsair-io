@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { connectionStore } from '$lib/stores/connection.js';
 	import ParchmentSheet from '$lib/components/ui/ParchmentSheet.svelte';
 </script>
 
@@ -120,7 +119,7 @@
 	<footer
 		class="bg-wood-dark border-t-2 border-[#5c351b] py-3.5 px-6 text-center text-xs font-nautical text-amber-200/70 relative z-10"
 	>
-		<span>Anchor Status: <strong class="text-amber-300">{$connectionStore.state}</strong></span>
+		<span>Port Authority: <strong class="text-emerald-400">Archipelago Online</strong></span>
 		<span class="mx-2">•</span>
 		<span>Crafted with SvelteKit, Three.js, & Authoritative Go Server</span>
 	</footer>

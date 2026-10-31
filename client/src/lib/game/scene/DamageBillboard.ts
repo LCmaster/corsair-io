@@ -122,7 +122,8 @@ export class DamageBillboardManager {
 			const progress = item.elapsed / item.duration;
 
 			// Upward floating motion with slight deceleration
-			const currentY = item.startY + item.vy * item.elapsed - 0.5 * 1.5 * item.elapsed * item.elapsed;
+			const currentY =
+				item.startY + item.vy * item.elapsed - 0.5 * 1.5 * item.elapsed * item.elapsed;
 			item.sprite.position.y = currentY;
 
 			// Initial pop scale in the first 0.15s, then steady

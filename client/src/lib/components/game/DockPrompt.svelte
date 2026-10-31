@@ -93,33 +93,56 @@
 		</div>
 	</div>
 {:else if !isDocked && island}
-	<!-- Approaching Island Docking Perimeter: can dock immediately without waiting period -->
+	<!-- Approaching Island Docking Perimeter -->
 	<div
 		class="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 pointer-events-auto select-none animate-bounce-subtle"
 	>
-		<!-- Ready to Dock Button / Pill -->
-		<button
-			type="button"
-			class="bg-wood-panel relative rounded-xl px-5 py-2.5 shadow-2xl flex items-center space-x-3 border-2 border-amber-400 hover:border-amber-300 active:scale-95 text-amber-50 cursor-pointer transition-transform hover:shadow-amber-500/20 hover:shadow-lg"
-			onclick={onToggleDock}
-		>
-			<BrassRivets offset="xs" />
-
-			<span class="text-2xl filter drop-shadow">⚓</span>
-			<div class="flex flex-col text-left">
-				<span class="font-nautical font-black text-amber-300 text-sm tracking-wide uppercase">
-					Dock at {island.name}
-				</span>
-				<span class="text-[11px] text-amber-200/80 font-serif italic">
-					Enter safe harbor protection
+		{#if inCombat || combatLockoutSec > 0}
+			<!-- Combat Lockout Warning Banner -->
+			<div
+				class="bg-wood-panel relative rounded-xl px-5 py-2.5 shadow-2xl flex items-center space-x-3 border-2 border-red-500/80 bg-gradient-to-r from-red-950/90 via-[#2e190e]/95 to-red-950/90 text-red-100"
+			>
+				<BrassRivets offset="xs" />
+				<span class="text-2xl filter drop-shadow">⚔️</span>
+				<div class="flex flex-col text-left">
+					<span class="font-nautical font-black text-red-300 text-sm tracking-wide uppercase">
+						Docking Blocked — In Combat!
+					</span>
+					<span class="text-[11px] text-red-200/80 font-serif italic">
+						Disengage or wait {Math.ceil(combatLockoutSec)}s to drop anchor at {island.name}
+					</span>
+				</div>
+				<span
+					class="ml-2 px-2 py-1 bg-red-950/80 border border-red-500/60 rounded-md font-mono text-xs text-red-300 font-bold"
+				>
+					{Math.ceil(combatLockoutSec)}s
 				</span>
 			</div>
-			<span
-				class="ml-2 px-2.5 py-1 bg-[#1a0e07] border border-amber-500/60 rounded-md font-mono text-xs text-amber-300 font-bold shadow-inner"
+		{:else}
+			<!-- Ready to Dock Button / Pill -->
+			<button
+				type="button"
+				class="bg-wood-panel relative rounded-xl px-5 py-2.5 shadow-2xl flex items-center space-x-3 border-2 border-amber-400 hover:border-amber-300 active:scale-95 text-amber-50 cursor-pointer transition-transform hover:shadow-amber-500/20 hover:shadow-lg"
+				onclick={onToggleDock}
 			>
-				[E]
-			</span>
-		</button>
+				<BrassRivets offset="xs" />
+
+				<span class="text-2xl filter drop-shadow">⚓</span>
+				<div class="flex flex-col text-left">
+					<span class="font-nautical font-black text-amber-300 text-sm tracking-wide uppercase">
+						Dock at {island.name}
+					</span>
+					<span class="text-[11px] text-amber-200/80 font-serif italic">
+						Enter safe harbor protection
+					</span>
+				</div>
+				<span
+					class="ml-2 px-2.5 py-1 bg-[#1a0e07] border border-amber-500/60 rounded-md font-mono text-xs text-amber-300 font-bold shadow-inner"
+				>
+					[E]
+				</span>
+			</button>
+		{/if}
 	</div>
 {/if}
 

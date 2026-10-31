@@ -195,13 +195,19 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 		const shipPos = { x: 1000, z: -1000 }; // Scene coords
 
 		// Near island distance: |1500 - 1000| = 500m. 500 - 200 = 300m <= 800m -> visible
-		const nearDist = Math.hypot(nearIsland.group.position.x - shipPos.x, nearIsland.group.position.z - shipPos.z);
-		nearIsland.group.visible = (nearDist - nearIsland.config.radius) <= MAX_HORIZON_VISIBILITY;
+		const nearDist = Math.hypot(
+			nearIsland.group.position.x - shipPos.x,
+			nearIsland.group.position.z - shipPos.z
+		);
+		nearIsland.group.visible = nearDist - nearIsland.config.radius <= MAX_HORIZON_VISIBILITY;
 		expect(nearIsland.group.visible).toBe(true);
 
 		// Far island distance: |3000 - 1000| = 2000m. 2000 - 200 = 1800m > 800m -> culled
-		const farDist = Math.hypot(farIsland.group.position.x - shipPos.x, farIsland.group.position.z - shipPos.z);
-		farIsland.group.visible = (farDist - farIsland.config.radius) <= MAX_HORIZON_VISIBILITY;
+		const farDist = Math.hypot(
+			farIsland.group.position.x - shipPos.x,
+			farIsland.group.position.z - shipPos.z
+		);
+		farIsland.group.visible = farDist - farIsland.config.radius <= MAX_HORIZON_VISIBILITY;
 		expect(farIsland.group.visible).toBe(false);
 
 		nearIsland.dispose();
@@ -230,7 +236,8 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 
 		expect(island.group.children.length).toBeGreaterThanOrEqual(4);
 		// Find docking line child
-		const line = island.group.children.find((c) => c instanceof THREE.Line) as THREE.Line | undefined;
+		const line = island.group.children.find((c) => c instanceof THREE.Line) as
+			THREE.Line | undefined;
 		expect(line).toBeDefined();
 		expect(line!.geometry.attributes.position.count).toBe(boundary.length + 1); // Vertices + loop closure
 		island.dispose();
@@ -292,7 +299,10 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 			radius: 150
 		});
 
-		const shoalMesh = sandbar.group.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+		const shoalMesh = sandbar.group.children[0] as THREE.Mesh<
+			THREE.BufferGeometry,
+			THREE.MeshStandardMaterial
+		>;
 		expect(shoalMesh).toBeDefined();
 		expect(shoalMesh.material.flatShading).toBe(false);
 		expect(shoalMesh.material.vertexColors).toBe(true);
@@ -330,7 +340,10 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 		sandbar.applyPolygon(mockPoly);
 
 		expect(sandbar.config.polygon).toBe(mockPoly);
-		const updatedMesh = sandbar.group.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+		const updatedMesh = sandbar.group.children[0] as THREE.Mesh<
+			THREE.BufferGeometry,
+			THREE.MeshStandardMaterial
+		>;
 		expect(updatedMesh.geometry.attributes.position.count).toBe((32 + 1) * (64 + 1));
 		sandbar.dispose();
 	});

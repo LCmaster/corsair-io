@@ -130,4 +130,3 @@ export class SinkingWreckManager {
 		this.activeWrecks = [];
 	}
 }
-

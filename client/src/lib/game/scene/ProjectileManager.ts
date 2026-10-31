@@ -72,7 +72,11 @@ export class ProjectileManager {
 		const activeProjIds = new Set<number>();
 		for (const proj of activeProjectiles.values()) {
 			// Suppress remote clone if our local predicted cannonball is already actively rendering it
-			if (selfShipId !== null && proj.ownerId === selfShipId && this.localPredictedCannonballs.length > 0) {
+			if (
+				selfShipId !== null &&
+				proj.ownerId === selfShipId &&
+				this.localPredictedCannonballs.length > 0
+			) {
 				continue;
 			}
 

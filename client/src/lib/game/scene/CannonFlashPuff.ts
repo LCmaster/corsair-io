@@ -120,4 +120,3 @@ export class CannonFlashPuffManager {
 		this.pool.length = 0;
 	}
 }
-

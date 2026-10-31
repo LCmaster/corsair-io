@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { sampleWaveHeight } from './Ocean';
 import { worldToScene, headingToSceneYaw, sceneToWorld } from './coords';
 import { DefaultWakeConfig, type WakeConfig } from './wake_config';
-import { WakeHistory, type WakeSample } from './WakeHistory';
+import { WakeHistory } from './WakeHistory';
 
 const MAX_SAMPLES = 75;
 
@@ -185,7 +185,13 @@ export class WakeRibbon {
 		this.group.add(this.rightMesh);
 	}
 
-	public update(worldX: number, worldZ: number, heading: number, speed: number, elapsed: number): void {
+	public update(
+		worldX: number,
+		worldZ: number,
+		heading: number,
+		speed: number,
+		elapsed: number
+	): void {
 		if (this.material.uniforms.uTime) {
 			this.material.uniforms.uTime.value = elapsed;
 		}
@@ -256,12 +262,15 @@ export class WakeRibbon {
 			// Normalized vessel speed ratio
 			const speedRatio = Math.max(
 				0,
-				Math.min(1.0, (sampleSpeed - this.config.minSpeed) / (this.config.maxSpeed - this.config.minSpeed))
+				Math.min(
+					1.0,
+					(sampleSpeed - this.config.minSpeed) / (this.config.maxSpeed - this.config.minSpeed)
+				)
 			);
 
 			// Divergence: left and right trails move progressively outward from the central trajectory in an elegant V-cone
 			const divergence =
-				this.config.sternSeparation * 0.5 + Math.pow(ageFactor, 0.70) * this.config.maxDivergence;
+				this.config.sternSeparation * 0.5 + Math.pow(ageFactor, 0.7) * this.config.maxDivergence;
 
 			// Trail width: starts tapered at the stern corners, smoothly expanding into billowy foam
 			const width =

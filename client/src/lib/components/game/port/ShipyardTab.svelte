@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { SHIP_VARIANTS, UPGRADE_TRACKS, type ShipVariantMeta } from '$lib/game/port_constants';
+	import { SHIP_VARIANTS, UPGRADE_TRACKS } from '$lib/game/port_constants';
 	import type { MsgPortMarket } from '$lib/network/decoders';
 	import { PortActionType } from '$lib/network/messages';
 
@@ -45,9 +45,7 @@
 		return total;
 	});
 
-	let tradeInCredit = $derived(
-		Math.floor((currentVariant.baseCost + currentUpgradesValue) * 0.6)
-	);
+	let tradeInCredit = $derived(Math.floor((currentVariant.baseCost + currentUpgradesValue) * 0.6));
 
 	let selectedVariant = $derived(
 		SHIP_VARIANTS.find((v) => v.id === currentVariantId) ?? currentVariant
@@ -65,18 +63,6 @@
 	function repairWithGold() {
 		if (goldCanAffordUnits > 0) {
 			onAction(PortActionType.RepairGold, 0, goldCanAffordUnits * 5);
-		}
-	}
-
-	function quickFullRepair() {
-		if (wood >= neededWood) {
-			repairWithWood();
-		} else if (gold >= goldCostForFullRepair) {
-			repairWithGold();
-		} else if (wood > 0) {
-			repairWithWood();
-		} else {
-			repairWithGold();
 		}
 	}
 
@@ -113,7 +99,9 @@
 					<span>Hull Integrity</span>
 					<span>{hp} / {maxHp} HP</span>
 				</div>
-				<div class="w-full bg-stone-300 h-4 rounded-full overflow-hidden border border-amber-900/30">
+				<div
+					class="w-full bg-stone-300 h-4 rounded-full overflow-hidden border border-amber-900/30"
+				>
 					<div
 						class="h-full transition-all duration-300 {hp / maxHp > 0.6
 							? 'bg-emerald-600'
@@ -166,14 +154,16 @@
 					Vessel Showroom & 60% Trade-In
 				</h3>
 			</div>
-			<div class="text-xs font-mono font-bold text-emerald-800 bg-emerald-100/80 px-2.5 py-0.5 rounded-full border border-emerald-600/40">
+			<div
+				class="text-xs font-mono font-bold text-emerald-800 bg-emerald-100/80 px-2.5 py-0.5 rounded-full border border-emerald-600/40"
+			>
 				Trade-In Value: {tradeInCredit} Gold (60% of hull + upgrades)
 			</div>
 		</div>
 
 		<!-- Variant Selector Pills -->
 		<div class="flex flex-wrap gap-2 mb-4">
-			{#each SHIP_VARIANTS as variant}
+			{#each SHIP_VARIANTS as variant (variant.id)}
 				<button
 					type="button"
 					onclick={() => (selectedVariantId = variant.id)}
@@ -191,7 +181,9 @@
 		</div>
 
 		<!-- Selected Ship Details Card -->
-		<div class="bg-amber-50/90 rounded-lg p-4 border border-amber-900/30 grid grid-cols-1 md:grid-cols-2 gap-4">
+		<div
+			class="bg-amber-50/90 rounded-lg p-4 border border-amber-900/30 grid grid-cols-1 md:grid-cols-2 gap-4"
+		>
 			<div>
 				<div class="flex items-baseline space-x-2">
 					<h4 class="font-nautical font-black text-amber-950 text-lg">
@@ -211,7 +203,8 @@
 					</div>
 					<div class="bg-amber-100/80 p-2 rounded border border-amber-900/20">
 						<span class="text-stone-600 block text-[10px] uppercase font-bold">Top Speed</span>
-						<span class="font-bold text-amber-950">{selectedVariant.maxSpeed.toFixed(1)} knots</span>
+						<span class="font-bold text-amber-950">{selectedVariant.maxSpeed.toFixed(1)} knots</span
+						>
 					</div>
 					<div class="bg-amber-100/80 p-2 rounded border border-amber-900/20">
 						<span class="text-stone-600 block text-[10px] uppercase font-bold">Cargo Hold</span>
@@ -225,7 +218,9 @@
 			</div>
 
 			<!-- Price & Commission Action -->
-			<div class="flex flex-col justify-between bg-amber-200/50 p-4 rounded-lg border border-amber-900/20">
+			<div
+				class="flex flex-col justify-between bg-amber-200/50 p-4 rounded-lg border border-amber-900/20"
+			>
 				<div class="space-y-1.5 text-xs font-mono">
 					<div class="flex justify-between">
 						<span class="text-stone-600">Base Commission:</span>
@@ -235,15 +230,20 @@
 						<span>Less 60% Trade-In:</span>
 						<span class="font-bold">-{tradeInCredit} Gold</span>
 					</div>
-					<div class="border-t border-amber-900/20 pt-1 flex justify-between text-sm font-black text-amber-950">
+					<div
+						class="border-t border-amber-900/20 pt-1 flex justify-between text-sm font-black text-amber-950"
+					>
 						<span>Net Due:</span>
 						<span>{netShipCost} Gold</span>
 					</div>
 				</div>
 
 				{#if cargoOverCapacity}
-					<div class="mt-2 p-2 bg-rose-100 border border-rose-400 rounded text-rose-800 text-[11px] font-serif leading-tight">
-						⚠️ Your current cargo ({market.cargoSlotsUsed} slots) exceeds this vessel's hold ({selectedVariant.cargoHold} slots). Jettison or sell goods first.
+					<div
+						class="mt-2 p-2 bg-rose-100 border border-rose-400 rounded text-rose-800 text-[11px] font-serif leading-tight"
+					>
+						⚠️ Your current cargo ({market.cargoSlotsUsed} slots) exceeds this vessel's hold ({selectedVariant.cargoHold}
+						slots). Jettison or sell goods first.
 					</div>
 				{/if}
 
@@ -275,7 +275,7 @@
 		</div>
 
 		<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-			{#each UPGRADE_TRACKS as track}
+			{#each UPGRADE_TRACKS as track (track.track)}
 				{@const currentTier =
 					track.track === 0
 						? market.hullTier
@@ -284,7 +284,9 @@
 							: market.cannonTier}
 				{@const nextTierMeta = track.tiers.find((tm) => tm.tier === currentTier + 1)}
 
-				<div class="bg-amber-50/90 rounded-lg p-3 border border-amber-900/30 flex flex-col justify-between">
+				<div
+					class="bg-amber-50/90 rounded-lg p-3 border border-amber-900/30 flex flex-col justify-between"
+				>
 					<div>
 						<div class="flex items-center space-x-2">
 							<span class="text-lg">{track.icon}</span>
@@ -292,7 +294,7 @@
 						</div>
 
 						<div class="mt-2 flex space-x-1">
-							{#each [1, 2, 3] as t}
+							{#each [1, 2, 3] as t (t)}
 								<div
 									class="flex-1 h-2 rounded-full border border-amber-900/40 {t <= currentTier
 										? 'bg-amber-600'

@@ -16,16 +16,7 @@
 		onAction: (actionType: number, itemId: number, qty: number) => void;
 	}
 
-	let {
-		island,
-		market,
-		gold,
-		wood,
-		hp,
-		maxHp,
-		onCastOff,
-		onAction
-	}: Props = $props();
+	let { island, market, gold, wood, hp, maxHp, onCastOff, onAction }: Props = $props();
 
 	type TabType = 'shipyard' | 'market' | 'bank';
 	let activeTab = $state<TabType>('shipyard');
@@ -47,7 +38,9 @@
 <svelte:window onkeydown={handleKeyDown} />
 
 <!-- Modal Backdrop Blur -->
-<div class="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 select-none">
+<div
+	class="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 select-none"
+>
 	<!-- Parchment & Brass Ledger Frame -->
 	<div
 		class="relative w-full max-w-5xl max-h-[92vh] flex flex-col rounded-2xl shadow-2xl border-4 border-[#3a200f] bg-[#f9f3e3] text-stone-900 overflow-hidden"
@@ -79,7 +72,9 @@
 				>
 					<span class="text-base">🪙</span>
 					<div>
-						<span class="text-[10px] block text-amber-300/80 uppercase font-sans font-bold">Onboard</span>
+						<span class="text-[10px] block text-amber-300/80 uppercase font-sans font-bold"
+							>Onboard</span
+						>
 						<span class="font-bold text-amber-200">{gold.toLocaleString()}g</span>
 					</div>
 				</div>
@@ -91,7 +86,9 @@
 				>
 					<span class="text-base">🏦</span>
 					<div>
-						<span class="text-[10px] block text-emerald-300/80 uppercase font-sans font-bold">Vault</span>
+						<span class="text-[10px] block text-emerald-300/80 uppercase font-sans font-bold"
+							>Vault</span
+						>
 						<span class="font-bold text-emerald-200">
 							{market ? market.bankGold.toLocaleString() : '0'}g
 						</span>
@@ -99,10 +96,14 @@
 				</div>
 
 				<!-- Wood Planks -->
-				<div class="px-3 py-1.5 rounded-lg bg-black/40 border border-amber-500/40 flex items-center space-x-1.5">
+				<div
+					class="px-3 py-1.5 rounded-lg bg-black/40 border border-amber-500/40 flex items-center space-x-1.5"
+				>
 					<span class="text-base">🪵</span>
 					<div>
-						<span class="text-[10px] block text-amber-300/80 uppercase font-sans font-bold">Wood</span>
+						<span class="text-[10px] block text-amber-300/80 uppercase font-sans font-bold"
+							>Wood</span
+						>
 						<span class="font-bold text-amber-200">{wood}</span>
 					</div>
 				</div>
@@ -159,12 +160,14 @@
 		</div>
 
 		<!-- 3. Scrollable Active Tab Content Panel -->
-		<div class="flex-1 overflow-y-auto p-6 bg-gradient-to-b from-[#f9f3e3] via-[#f7eed8] to-[#f4e7cd]">
+		<div
+			class="flex-1 overflow-y-auto p-6 bg-gradient-to-b from-[#f9f3e3] via-[#f7eed8] to-[#f4e7cd]"
+		>
 			{#if market}
 				{#if activeTab === 'shipyard'}
 					<ShipyardTab {market} {gold} {wood} {hp} {maxHp} {onAction} />
 				{:else if activeTab === 'market'}
-					<MarketTab {market} {gold} {wood} {onAction} />
+					<MarketTab {market} {gold} {onAction} />
 				{:else if activeTab === 'bank'}
 					<BankTab {market} {gold} {onAction} />
 				{/if}
@@ -179,4 +182,3 @@
 		</div>
 	</div>
 </div>
-

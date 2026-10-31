@@ -118,10 +118,10 @@ export class SandbarMesh {
 				// From normR = 0 to 0.70: inner core defined by organic polygon
 				// From normR = 0.70 to 1.00: outer apron gently tapering out to 1.45x radius into the seabed
 				let currentR: number;
-				if (normR <= 0.70) {
-					currentR = (normR / 0.70) * rimR;
+				if (normR <= 0.7) {
+					currentR = (normR / 0.7) * rimR;
 				} else {
-					const apronT = (normR - 0.70) / 0.30;
+					const apronT = (normR - 0.7) / 0.3;
 					currentR = rimR + apronT * 0.45 * rimR;
 				}
 
@@ -134,17 +134,17 @@ export class SandbarMesh {
 				// - normR 0.70 to 1.00: deep submarine apron rolling smoothly down to -12.00m
 				// At -12.00m, it touches and sinks directly into the seabed floor (-12.0m)
 				let y: number;
-				if (normR <= 0.40) {
-					const t = normR / 0.40;
+				if (normR <= 0.4) {
+					const t = normR / 0.4;
 					y = -0.55 - t * t * 0.45;
-				} else if (normR <= 0.70) {
-					const t = (normR - 0.40) / 0.30;
+				} else if (normR <= 0.7) {
+					const t = (normR - 0.4) / 0.3;
 					const st = t * t * (3 - 2 * t);
-					y = -1.00 - st * 3.50;
+					y = -1.0 - st * 3.5;
 				} else {
-					const t = (normR - 0.70) / 0.30;
+					const t = (normR - 0.7) / 0.3;
 					const st = t * t * (3 - 2 * t);
-					y = -4.50 - st * 7.50; // Reaches exact -12.00m
+					y = -4.5 - st * 7.5; // Reaches exact -12.00m
 				}
 
 				vertices.push(x, y, z);

@@ -44,4 +44,3 @@ describe('DamageBillboardManager', () => {
 		expect(scene.children.length).toBe(0);
 	});
 });
-

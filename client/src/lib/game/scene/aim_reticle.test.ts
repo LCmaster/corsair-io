@@ -40,4 +40,3 @@ describe('Water-Surface Aim Reticle System', () => {
 		reticle.dispose();
 	});
 });
-

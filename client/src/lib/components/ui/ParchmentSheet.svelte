@@ -9,15 +9,12 @@
 		children?: Snippet;
 	}
 
-	let {
-		class: className = '',
-		rivets = false,
-		rivetOffset = 'sm',
-		children
-	}: Props = $props();
+	let { class: className = '', rivets = false, rivetOffset = 'sm', children }: Props = $props();
 </script>
 
-<div class="bg-parchment-sheet rounded-lg p-2 shadow-inner border border-[#c4a06d] relative {className}">
+<div
+	class="bg-parchment-sheet rounded-lg p-2 shadow-inner border border-[#c4a06d] relative {className}"
+>
 	{#if rivets}
 		<BrassRivets offset={rivetOffset} />
 	{/if}

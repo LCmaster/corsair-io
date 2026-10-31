@@ -37,14 +37,18 @@
 	<!-- Cannon Broadsides Battery -->
 	<button
 		type="button"
-		class="text-left w-full p-1.5 rounded-lg transition-all duration-150 border {activeTool === 'cannon'
+		class="text-left w-full p-1.5 rounded-lg transition-all duration-150 border {activeTool ===
+		'cannon'
 			? 'border-amber-400 bg-amber-950/40 ring-1 ring-amber-400/50'
-			: 'border-transparent hover:bg-stone-800/40'} {isDocked ? 'opacity-50 pointer-events-none' : ''}"
+			: 'border-transparent hover:bg-stone-800/40'} {isDocked
+			? 'opacity-50 pointer-events-none'
+			: ''}"
 		onclick={() => onSelectTool?.('cannon')}
 	>
 		<div class="flex justify-between items-center text-[10px] font-nautical font-bold mb-1 px-0.5">
 			<span class="flex items-center gap-1.5 text-amber-200">
-				<span class="text-xs">💣</span> Cannons <span class="text-[9px] text-amber-400/70 font-mono">[1]</span>
+				<span class="text-xs">💣</span> Cannons
+				<span class="text-[9px] text-amber-400/70 font-mono">[1]</span>
 			</span>
 			<span
 				class="text-[9px] font-pirate tracking-wider px-1.5 py-0.2 rounded border"
@@ -55,7 +59,11 @@
 				class:border-amber-600={cannonReloadMs > 0}
 				class:bg-amber-950={cannonReloadMs > 0}
 			>
-				{cannonReloadMs <= 0 ? (activeTool === 'cannon' ? 'ACTIVE 💥' : 'READY') : `${(cannonReloadMs / 1000).toFixed(1)}s`}
+				{cannonReloadMs <= 0
+					? activeTool === 'cannon'
+						? 'ACTIVE 💥'
+						: 'READY'
+					: `${(cannonReloadMs / 1000).toFixed(1)}s`}
 			</span>
 		</div>
 
@@ -81,14 +89,18 @@
 	<!-- Harpoon Grapple Hook Station -->
 	<button
 		type="button"
-		class="text-left w-full p-1.5 rounded-lg transition-all duration-150 border {activeTool === 'hook'
+		class="text-left w-full p-1.5 rounded-lg transition-all duration-150 border {activeTool ===
+		'hook'
 			? 'border-cyan-400 bg-cyan-950/40 ring-1 ring-cyan-400/50'
-			: 'border-transparent hover:bg-stone-800/40'} {isDocked ? 'opacity-50 pointer-events-none' : ''}"
+			: 'border-transparent hover:bg-stone-800/40'} {isDocked
+			? 'opacity-50 pointer-events-none'
+			: ''}"
 		onclick={() => onSelectTool?.('hook')}
 	>
 		<div class="flex justify-between items-center text-[10px] font-nautical font-bold mb-1 px-0.5">
 			<span class="flex items-center gap-1.5 text-stone-200">
-				<span class="text-xs">🪝</span> Salvage Hook <span class="text-[9px] text-cyan-400/70 font-mono">[2]</span>
+				<span class="text-xs">🪝</span> Salvage Hook
+				<span class="text-[9px] text-cyan-400/70 font-mono">[2]</span>
 			</span>
 			<span
 				class="text-[9px] font-pirate tracking-wider px-1.5 py-0.2 rounded border"
@@ -99,7 +111,11 @@
 				class:border-stone-600={hookCooldownMs > 0}
 				class:bg-stone-900={hookCooldownMs > 0}
 			>
-				{hookCooldownMs <= 0 ? (activeTool === 'hook' ? 'ACTIVE ⚓' : 'PRIMED') : `${(hookCooldownMs / 1000).toFixed(1)}s`}
+				{hookCooldownMs <= 0
+					? activeTool === 'hook'
+						? 'ACTIVE ⚓'
+						: 'PRIMED'
+					: `${(hookCooldownMs / 1000).toFixed(1)}s`}
 			</span>
 		</div>
 

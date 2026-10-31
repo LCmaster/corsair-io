@@ -131,4 +131,3 @@ export class AimReticle {
 		this.hookRangeMat.dispose();
 	}
 }
-

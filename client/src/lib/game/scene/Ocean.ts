@@ -40,10 +40,14 @@ export function sampleWaveHeight(
 	const k3 = (2.0 * Math.PI) / WaveParams.length3;
 	const k4 = (2.0 * Math.PI) / WaveParams.length4;
 
-	const phase1 = k1 * (WaveParams.dir1.x * worldX + WaveParams.dir1.y * worldZ) + WaveParams.speed1 * time;
-	const phase2 = k2 * (WaveParams.dir2.x * worldX + WaveParams.dir2.y * worldZ) + WaveParams.speed2 * time;
-	const phase3 = k3 * (WaveParams.dir3.x * worldX + WaveParams.dir3.y * worldZ) + WaveParams.speed3 * time;
-	const phase4 = k4 * (WaveParams.dir4.x * worldX + WaveParams.dir4.y * worldZ) + WaveParams.speed4 * time;
+	const phase1 =
+		k1 * (WaveParams.dir1.x * worldX + WaveParams.dir1.y * worldZ) + WaveParams.speed1 * time;
+	const phase2 =
+		k2 * (WaveParams.dir2.x * worldX + WaveParams.dir2.y * worldZ) + WaveParams.speed2 * time;
+	const phase3 =
+		k3 * (WaveParams.dir3.x * worldX + WaveParams.dir3.y * worldZ) + WaveParams.speed3 * time;
+	const phase4 =
+		k4 * (WaveParams.dir4.x * worldX + WaveParams.dir4.y * worldZ) + WaveParams.speed4 * time;
 
 	const h1 = WaveParams.amplitude1 * Math.sin(phase1);
 	const h2 = WaveParams.amplitude2 * Math.sin(phase2);
@@ -87,7 +91,7 @@ function createRadialOceanGeometry(size: number, segments: number): THREE.Buffer
 	// High vertex density near t=0 (under the ship), expanding outwards to `half`
 	const c1 = 0.06;
 	const c2 = 0.24;
-	const c3 = 0.70;
+	const c3 = 0.7;
 
 	for (let i = 0; i < pos.count; i++) {
 		const u = pos.getX(i) / half; // in [-1, 1]

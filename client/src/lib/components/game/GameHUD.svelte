@@ -83,12 +83,20 @@
 
 <!-- Top Right: Minimap -->
 <div class="absolute top-4 right-4 z-40">
-	<Minimap entityStore={session.entityStore} selfPos={session.selfPos} selfHeading={session.selfHeading} />
+	<Minimap
+		entityStore={session.entityStore}
+		selfPos={session.selfPos}
+		selfHeading={session.selfHeading}
+	/>
 </div>
 
 <!-- Bottom Left: Speedometer & Compass -->
 <div class="absolute bottom-4 left-4 z-40 flex items-end space-x-3">
-	<Speedometer speed={session.selfSpeed} throttle={session.selfThrottle} rudder={session.selfRudder} />
+	<Speedometer
+		speed={session.selfSpeed}
+		throttle={session.selfThrottle}
+		rudder={session.selfRudder}
+	/>
 	<Compass heading={session.selfHeading} />
 </div>
 
@@ -141,4 +149,3 @@
 	<span><strong class="text-amber-300">M</strong> Carta</span>
 	<span class="brass-rivet inline-block"></span>
 </div>
-

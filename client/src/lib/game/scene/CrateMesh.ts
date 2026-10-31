@@ -117,4 +117,3 @@ export function createGoldenCrateMesh(): THREE.Group {
 
 	return group;
 }
-

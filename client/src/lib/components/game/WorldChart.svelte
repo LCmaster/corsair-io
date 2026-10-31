@@ -236,9 +236,32 @@
 							<!-- Golden Royal Treasure: Red "X" Marks the Spot -->
 							<g transform="translate({pos.x}, {pos.y})">
 								<circle r="10" fill="rgba(220, 38, 38, 0.25)" />
-								<line x1="-7" y1="-7" x2="7" y2="7" stroke="#b91c1c" stroke-width="2.5" stroke-linecap="round" />
-								<line x1="-7" y1="7" x2="7" y2="-7" stroke="#b91c1c" stroke-width="2.5" stroke-linecap="round" />
-								<text y="-10" text-anchor="middle" font-size="9" fill="#7f1d1d" font-family="serif" font-weight="bold">
+								<line
+									x1="-7"
+									y1="-7"
+									x2="7"
+									y2="7"
+									stroke="#b91c1c"
+									stroke-width="2.5"
+									stroke-linecap="round"
+								/>
+								<line
+									x1="-7"
+									y1="7"
+									x2="7"
+									y2="-7"
+									stroke="#b91c1c"
+									stroke-width="2.5"
+									stroke-linecap="round"
+								/>
+								<text
+									y="-10"
+									text-anchor="middle"
+									font-size="9"
+									fill="#7f1d1d"
+									font-family="serif"
+									font-weight="bold"
+								>
 									👑 Royal Treasure
 								</text>
 							</g>

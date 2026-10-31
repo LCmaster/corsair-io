@@ -111,9 +111,12 @@
 				<div
 					class="mt-4 text-xs font-nautical text-amber-200/80 flex items-center space-x-4 tracking-wider"
 				>
-					<a href="/" class="hover:text-amber-300 underline transition-colors">Tavern (Main Menu)</a>
+					<a href="/" class="hover:text-amber-300 underline transition-colors">Tavern (Main Menu)</a
+					>
 					<span>•</span>
-					<a href="/editor" class="hover:text-amber-300 underline transition-colors">Map Cartographer</a>
+					<a href="/editor" class="hover:text-amber-300 underline transition-colors"
+						>Map Cartographer</a
+					>
 				</div>
 			</NauticalPanel>
 		</div>

@@ -67,4 +67,3 @@ describe('WakeHistory Trajectory Buffer', () => {
 		expect(history.getCount()).toBe(1);
 	});
 });
-

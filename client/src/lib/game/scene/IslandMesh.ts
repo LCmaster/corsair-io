@@ -24,7 +24,11 @@ function fbmNoise(theta: number, seed: number): number {
 }
 
 // Samples continuous shoreline radius at polar angle theta directly from authoritative coastline polygon
-function sampleCoastlineRadius(theta: number, coastline: [number, number][], fallbackR: number): number {
+function sampleCoastlineRadius(
+	theta: number,
+	coastline: [number, number][],
+	fallbackR: number
+): number {
 	const n = coastline.length;
 	if (n < 3) return fallbackR;
 
@@ -116,7 +120,7 @@ function findShorelineRadius(
 	}
 
 	if (!foundCrossing) {
-		return maxRadius * 0.70;
+		return maxRadius * 0.7;
 	}
 
 	for (let b = 0; b < 5; b++) {
@@ -133,10 +137,10 @@ function findShorelineRadius(
 }
 
 const COLOR_SUBMERGED = new THREE.Color(0xf3dcaf); // Submerged seabed golden sand matching SeabedMesh
-const COLOR_BEACH = new THREE.Color(0xe6cf9b);      // Warm Caribbean beach sand
-const COLOR_SHELF = new THREE.Color(0xd4b27d);      // Limestone / sandstone terrace
-const COLOR_JUNGLE = new THREE.Color(0x2e7d32);     // Lush emerald jungle plateau
-const COLOR_STONE = new THREE.Color(0x45403a);      // Dark slate / volcanic basalt summit
+const COLOR_BEACH = new THREE.Color(0xe6cf9b); // Warm Caribbean beach sand
+const COLOR_SHELF = new THREE.Color(0xd4b27d); // Limestone / sandstone terrace
+const COLOR_JUNGLE = new THREE.Color(0x2e7d32); // Lush emerald jungle plateau
+const COLOR_STONE = new THREE.Color(0x45403a); // Dark slate / volcanic basalt summit
 
 export function sampleTerrainColor(y: number, maxHeight: number): THREE.Color {
 	const c = new THREE.Color();
@@ -150,13 +154,13 @@ export function sampleTerrainColor(y: number, maxHeight: number): THREE.Color {
 		// Sandstone / limestone terrace shelf
 		const t = (y - 2.5) / 6.0;
 		c.lerpColors(COLOR_SHELF, COLOR_JUNGLE, t);
-	} else if (y <= maxHeight * 0.70) {
+	} else if (y <= maxHeight * 0.7) {
 		// Lush emerald jungle plateau
-		const t = (y - 8.5) / Math.max(1.0, maxHeight * 0.70 - 8.5);
+		const t = (y - 8.5) / Math.max(1.0, maxHeight * 0.7 - 8.5);
 		c.lerpColors(COLOR_JUNGLE, COLOR_STONE, t * 0.25);
 	} else {
 		// Volcanic summit crags
-		const t = Math.min(1.0, (y - maxHeight * 0.70) / Math.max(1.0, maxHeight * 0.30));
+		const t = Math.min(1.0, (y - maxHeight * 0.7) / Math.max(1.0, maxHeight * 0.3));
 		c.lerpColors(COLOR_JUNGLE, COLOR_STONE, 0.35 + t * 0.65);
 	}
 	return c;
@@ -207,7 +211,7 @@ export class IslandMesh {
 				} else {
 					// Submerged apron: rolls smoothly into seabed
 					const apronT = (normR - 0.88) / 0.12;
-					currentR = rShore + apronT * (rShore * 0.20);
+					currentR = rShore + apronT * (rShore * 0.2);
 				}
 
 				const x = Math.cos(theta) * currentR;
@@ -221,7 +225,7 @@ export class IslandMesh {
 					y = 0.2 - t * 2.0;
 				} else if (normR > 0.68) {
 					// Gentle sandy beach slope: 0.2m to 2.2m
-					const t = (normR - 0.68) / 0.20;
+					const t = (normR - 0.68) / 0.2;
 					y = 2.2 - t * 2.0;
 				} else if (normR > 0.35) {
 					// Lush jungle highland plateau: 2.2m to maxHeight * 0.65
@@ -317,7 +321,11 @@ export class IslandMesh {
 		const palmTrunkGeo = new THREE.CylinderGeometry(0.25, 0.45, 6, 6);
 		const palmTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 0.9 });
 		const palmFrondGeo = new THREE.ConeGeometry(2.6, 2.2, 6);
-		const palmFrondMat = new THREE.MeshStandardMaterial({ color: 0x388e3c, roughness: 0.75, flatShading: true });
+		const palmFrondMat = new THREE.MeshStandardMaterial({
+			color: 0x388e3c,
+			roughness: 0.75,
+			flatShading: true
+		});
 
 		const treeCount = Math.min(24, Math.max(10, Math.floor(r * 0.1)));
 		const trunkInst = new THREE.InstancedMesh(palmTrunkGeo, palmTrunkMat, treeCount);

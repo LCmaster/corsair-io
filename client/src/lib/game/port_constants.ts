@@ -81,7 +81,8 @@ export const SHIP_VARIANTS: ShipVariantMeta[] = [
 		cargoHold: 12,
 		cannons: 4,
 		baseCost: 450,
-		description: 'Lightened aggressive corsair hunter built for high-speed interception and hit-and-run tactics.'
+		description:
+			'Lightened aggressive corsair hunter built for high-speed interception and hit-and-run tactics.'
 	},
 	{
 		id: 3,
@@ -173,4 +174,3 @@ export const UPGRADE_TRACKS: UpgradeTrackMeta[] = [
 		]
 	}
 ];
-

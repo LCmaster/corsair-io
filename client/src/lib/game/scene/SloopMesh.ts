@@ -119,7 +119,8 @@ export class SloopMesh {
 	private chaseSailOpacity = 1.0;
 	private useGLTF = false;
 	private readonly isSelf: boolean;
-	private readonly shipMaterials: (THREE.Material & { opacity: number; transparent: boolean })[] = [];
+	private readonly shipMaterials: (THREE.Material & { opacity: number; transparent: boolean })[] =
+		[];
 
 	constructor(isSelf = false) {
 		this.isSelf = isSelf;
@@ -324,9 +325,15 @@ export class SloopMesh {
 		// Triangular Jib Sail
 		const jibGeo = new THREE.BufferGeometry();
 		const jibVertices = new Float32Array([
-			0, 16.0, -1.0, // Masthead
-			0, 4.5, -13.5, // Bowsprit tip
-			0, 3.2, -6.5   // Bow cutwater
+			0,
+			16.0,
+			-1.0, // Masthead
+			0,
+			4.5,
+			-13.5, // Bowsprit tip
+			0,
+			3.2,
+			-6.5 // Bow cutwater
 		]);
 		jibGeo.setAttribute('position', new THREE.BufferAttribute(jibVertices, 3));
 		jibGeo.computeVertexNormals();
@@ -365,14 +372,7 @@ export class SloopMesh {
 		riggingGroup.add(rigging);
 		this.proceduralGroup.add(riggingGroup);
 
-		this.shipMaterials.push(
-			oakWoodMat,
-			darkTrimMat,
-			ironMat,
-			brassMat,
-			this.sailMaterial,
-			lineMat
-		);
+		this.shipMaterials.push(oakWoodMat, darkTrimMat, ironMat, brassMat, this.sailMaterial, lineMat);
 
 		// Initialize with GLTF model if preloaded or asynchronously in browser
 		if (gltfShipTemplate) {

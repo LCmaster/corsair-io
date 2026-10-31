@@ -36,7 +36,7 @@ export class ReefMesh {
 			const angle = i * 2.399963 + seed; // Golden ratio spiral
 			const dist = r * (0.2 + 0.65 * Math.abs(Math.sin(i * 7 + seed)));
 
-			const cragRadius = Math.max(4.0, (r * 0.25) * (0.6 + 0.5 * Math.abs(Math.cos(i * 11 + seed))));
+			const cragRadius = Math.max(4.0, r * 0.25 * (0.6 + 0.5 * Math.abs(Math.cos(i * 11 + seed))));
 			const cragHeight = cragRadius * 1.8;
 
 			// Dodecahedron / cone crag
@@ -85,4 +85,3 @@ export class ReefMesh {
 		});
 	}
 }
-

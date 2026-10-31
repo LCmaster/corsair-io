@@ -1,8 +1,13 @@
 import { EntityStore } from '$lib/game/entity_store';
 import { InputController, InputFlag, type SampledCommand } from '$lib/game/input';
 import { ChartToggle } from '$lib/game/chart_toggle';
-import { CANNON_MAX_RANGE, HOOK_MAX_RANGE } from '$lib/game/constants';
-import { encodeCmdAuth, encodeCmdInput, encodeCmdPortAction, ShipFlag } from '$lib/network/messages';
+import { HOOK_MAX_RANGE } from '$lib/game/constants';
+import {
+	encodeCmdAuth,
+	encodeCmdInput,
+	encodeCmdPortAction,
+	ShipFlag
+} from '$lib/network/messages';
 import { decodeServerMessage, type MsgPortMarket } from '$lib/network/decoders';
 
 export interface AimInfo {
@@ -17,7 +22,13 @@ export interface AimInfo {
 export interface GameSessionCallbacks {
 	onInitTerrain?: () => void;
 	onCannonHit?: (x: number, z: number, damage: number) => void;
-	onShipSunk?: (targetId: number, x: number, z: number, isSelf: boolean, onComplete: () => void) => void;
+	onShipSunk?: (
+		targetId: number,
+		x: number,
+		z: number,
+		isSelf: boolean,
+		onComplete: () => void
+	) => void;
 	onRestoreSelfShip?: () => void;
 	onAimModeChange?: (tool: 'cannon' | 'hook') => void;
 	onControlsChange?: (rudder: number, throttle: number) => void;
@@ -80,7 +91,9 @@ export class GameSession {
 	// Svelte 5 Derived Properties
 	public isDocked = $derived((this.selfFlags & ShipFlag.Docked) !== 0);
 	public inCombat = $derived((this.selfFlags & ShipFlag.InCombat) !== 0);
-	public nearbyIsland = $derived(this.entityStore.getNearbyDockableIsland(this.selfPos.x, this.selfPos.z));
+	public nearbyIsland = $derived(
+		this.entityStore.getNearbyDockableIsland(this.selfPos.x, this.selfPos.z)
+	);
 	public activeGoldenCrate = $derived.by(() => {
 		void this.selfPos;
 		return this.entityStore.getActiveGoldenCrate();
@@ -129,7 +142,8 @@ export class GameSession {
 			const { token } = await authRes.json();
 
 			// 2. Open WebSocket
-			const wsProtocol = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+			const wsProtocol =
+				typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 			const wsHost = typeof window !== 'undefined' ? window.location.host : 'localhost:8080';
 			const wsUrl = `${wsProtocol}//${wsHost}/ws`;
 			this.socket = new WebSocket(wsUrl);
@@ -187,16 +201,26 @@ export class GameSession {
 			this.entityStore.applySnapshot(msg, now);
 
 			if (msg.selfState) {
-				if (this.isDead && msg.selfState.health > 0 && (!this.selfShipId || msg.selfState.shipId !== this.selfShipId)) {
+				if (
+					this.isDead &&
+					msg.selfState.health > 0 &&
+					(!this.selfShipId || msg.selfState.shipId !== this.selfShipId)
+				) {
 					this.selfShipId = msg.selfState.shipId;
 					this.isDead = false;
 					this.showDeathModal = false;
 					this.callbacks.onRestoreSelfShip?.();
 				} else if (!this.isDead && msg.selfState.health === 0) {
 					this.isDead = true;
-					this.callbacks.onShipSunk?.(this.selfShipId, msg.selfState.x, msg.selfState.z, true, () => {
-						this.showDeathModal = true;
-					});
+					this.callbacks.onShipSunk?.(
+						this.selfShipId,
+						msg.selfState.x,
+						msg.selfState.z,
+						true,
+						() => {
+							this.showDeathModal = true;
+						}
+					);
 				}
 				this.selfSpeed = msg.selfState.speed;
 				this.selfHeading = msg.selfState.yaw;
@@ -308,7 +332,9 @@ export class GameSession {
 		}
 	}
 
-	public triggerHook(aim: Pick<AimInfo, 'aimYaw' | 'aimPitchDist' | 'waterHitPoint' | 'hitCrate'>): void {
+	public triggerHook(
+		aim: Pick<AimInfo, 'aimYaw' | 'aimPitchDist' | 'waterHitPoint' | 'hitCrate'>
+	): void {
 		if (this.isDocked || this.hookCooldownMs > 0) return;
 		this.hookCooldownMs = 2000;
 		this.inputController.setFlag(InputFlag.ThrowHook, true);
@@ -330,7 +356,10 @@ export class GameSession {
 		this.inputController.requestRespawn();
 		this.showDeathModal = false;
 		if (this.socket && this.socket.readyState === WebSocket.OPEN) {
-			const cmd = this.inputController.sampleCommand({ aimYaw: this.selfHeading, aimPitchDist: 50 });
+			const cmd = this.inputController.sampleCommand({
+				aimYaw: this.selfHeading,
+				aimPitchDist: 50
+			});
 			const packet = encodeCmdInput(cmd);
 			this.socket.send(packet);
 		}
@@ -344,11 +373,16 @@ export class GameSession {
 		this.callbacks.onRestoreSelfShip?.();
 	}
 
-	public sampleInputTick(aim: { aimYaw: number; aimPitchDist: number } | null): SampledCommand | null {
+	public sampleInputTick(
+		aim: { aimYaw: number; aimPitchDist: number } | null
+	): SampledCommand | null {
 		if (!this.socket || this.socket.readyState !== WebSocket.OPEN) return null;
 
 		if (this.isDead) {
-			const cmd = this.inputController.sampleCommand({ aimYaw: this.selfHeading, aimPitchDist: 50 });
+			const cmd = this.inputController.sampleCommand({
+				aimYaw: this.selfHeading,
+				aimPitchDist: 50
+			});
 			if ((cmd.flags & InputFlag.Respawn) !== 0) {
 				const packet = encodeCmdInput(cmd);
 				this.socket.send(packet);
