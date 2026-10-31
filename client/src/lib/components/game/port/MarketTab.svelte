@@ -3,6 +3,7 @@
 	import { getCommodityMeta } from '$lib/game/port_constants';
 	import type { MsgPortMarket } from '$lib/network/decoders';
 	import { PortActionType } from '$lib/network/messages';
+	import PortStatRow from '$lib/components/ui/PortStatRow.svelte';
 
 	interface Props {
 		market: MsgPortMarket;
@@ -175,19 +176,12 @@
 			</div>
 
 			<!-- Meter -->
-			<div class="space-y-1.5 mb-4">
-				<div class="flex justify-between text-xs font-bold text-amber-950 font-mono">
-					<span>Capacity Utilization</span>
-					<span>{market.cargoSlotsUsed} / {market.maxCargoSlots} Slots</span>
-				</div>
-				<div
-					class="w-full bg-stone-300 h-3 rounded-full overflow-hidden border border-amber-900/30"
-				>
-					<div
-						class="h-full bg-amber-700 transition-all duration-300"
-						style="width: {(market.cargoSlotsUsed / market.maxCargoSlots) * 100}%"
-					></div>
-				</div>
+			<div class="mb-4">
+				<PortStatRow
+					label="Capacity Utilization"
+					value="{market.cargoSlotsUsed} / {market.maxCargoSlots} Slots"
+					progress={market.cargoSlotsUsed / market.maxCargoSlots}
+				/>
 			</div>
 
 			<!-- Market Value of Hold -->

@@ -2,6 +2,7 @@
 	import { SHIP_VARIANTS, UPGRADE_TRACKS } from '$lib/game/port_constants';
 	import type { MsgPortMarket } from '$lib/network/decoders';
 	import { PortActionType } from '$lib/network/messages';
+	import PortStatRow from '$lib/components/ui/PortStatRow.svelte';
 
 	interface Props {
 		market: MsgPortMarket;
@@ -94,23 +95,17 @@
 
 		<div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
 			<!-- HP Gauge -->
-			<div class="space-y-1.5">
-				<div class="flex justify-between text-xs font-bold text-amber-950 font-mono">
-					<span>Hull Integrity</span>
-					<span>{hp} / {maxHp} HP</span>
-				</div>
-				<div
-					class="w-full bg-stone-300 h-4 rounded-full overflow-hidden border border-amber-900/30"
-				>
-					<div
-						class="h-full transition-all duration-300 {hp / maxHp > 0.6
-							? 'bg-emerald-600'
-							: hp / maxHp > 0.3
-								? 'bg-amber-600'
-								: 'bg-rose-600'}"
-						style="width: {(hp / maxHp) * 100}%"
-					></div>
-				</div>
+			<div>
+				<PortStatRow
+					label="Hull Integrity"
+					value="{hp} / {maxHp} HP"
+					progress={hp / maxHp}
+					progressColor={hp / maxHp > 0.6
+						? 'bg-emerald-600'
+						: hp / maxHp > 0.3
+							? 'bg-amber-600'
+							: 'bg-rose-600'}
+				/>
 			</div>
 
 			<!-- Wood Repair -->
