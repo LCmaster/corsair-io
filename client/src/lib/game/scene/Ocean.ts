@@ -251,9 +251,9 @@ export class Ocean {
 							float distToShore = distToCenter - shoreRadius;
 							minIslandShoreDist = min(minIslandShoreDist, distToShore);
 						} else {
-							// Submerged sandbar shoal
-							float distToShore = distToCenter - shoreRadius;
-							minSandbarDist = min(minSandbarDist, distToShore);
+							// Submerged sandbar shoal: effective radius covers the extended submarine apron (1.45x)
+							float distToShoal = distToCenter - (shoreRadius * 1.45);
+							minSandbarDist = min(minSandbarDist, distToShoal);
 						}
 					}
 
@@ -272,10 +272,10 @@ export class Ocean {
 							waterColor = mix(uShallowColor, uDeepColor, t);
 							alpha = mix(0.55, 0.95, t);
 						}
-					} else if (minSandbarDist < 260.0) {
-						// Submerged shoal: crystal-clear tropical water with gentle wide falloff revealing the natural golden sandbar
-						float t = smoothstep(-60.0, 260.0, minSandbarDist);
-						waterColor = mix(mix(uDeepColor, uShallowColor, 0.45), uDeepColor, t);
+					} else if (minSandbarDist < 160.0) {
+						// Submerged shoal: gentle 300m cubic falloff matching the submarine apron
+						float t = smoothstep(-140.0, 160.0, minSandbarDist);
+						waterColor = mix(mix(uDeepColor, uShallowColor, 0.40), uDeepColor, t);
 						alpha = mix(0.42, 0.95, t);
 					}
 

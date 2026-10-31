@@ -41,16 +41,19 @@ export class SeabedMesh {
 					// Base ocean trench depth: -12.0m
 					worldPosition.y = -12.0;
 
-					// Smooth bathymetric slope: rises cleanly to -2.5m around islands and sandbars
+					// Smooth bathymetric slope: rises cleanly to -2.5m around islands ONLY
+					// Sandbars have their own dedicated smooth 3D bathymetric mesh that slopes down to -12.0m
 					float maxShoalLift = 0.0;
 					for (int i = 0; i < ${MAX_TERRAIN}; i++) {
 						if (i >= uTerrainCount) break;
 						vec4 t = uTerrainPosRadius[i];
-						float dist = length(worldPosition.xz - t.xy);
-						float normDist = dist / (t.w * 1.8);
-						if (normDist < 1.0) {
-							float lift = (1.0 - normDist * normDist) * 9.5;
-							maxShoalLift = max(maxShoalLift, lift);
+						if (t.z < 0.5) { // Islands only
+							float dist = length(worldPosition.xz - t.xy);
+							float normDist = dist / (t.w * 1.8);
+							if (normDist < 1.0) {
+								float lift = (1.0 - normDist * normDist) * 9.5;
+								maxShoalLift = max(maxShoalLift, lift);
+							}
 						}
 					}
 					worldPosition.y += maxShoalLift;
@@ -88,7 +91,7 @@ export class SeabedMesh {
 		for (let i = 0; i < count; i++) {
 			const item = terrains[i];
 			const scenePos = worldToScene(item.x, item.z);
-			arr[i].set(scenePos.x, scenePos.z, 0, item.radius);
+			arr[i].set(scenePos.x, scenePos.z, item.isSandbar ? 1.0 : 0.0, item.radius);
 		}
 	}
 

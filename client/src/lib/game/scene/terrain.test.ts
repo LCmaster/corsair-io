@@ -310,9 +310,9 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 		// Check center vertex elevation is submerged at -0.55m
 		expect(posAttr.getY(0)).toBeCloseTo(-0.55, 2);
 
-		// Check outer apron sinks seamlessly down to seabed depth (-11.5m)
+		// Check outer apron sinks seamlessly down to seabed depth (-12.0m)
 		const outerVertexIdx = posAttr.count - 1;
-		expect(posAttr.getY(outerVertexIdx)).toBeCloseTo(-11.5, 1);
+		expect(posAttr.getY(outerVertexIdx)).toBeCloseTo(-12.0, 1);
 
 		// Check that the vast majority of front normals face upward (+Y > 0.5)
 		let upwardNormals = 0;

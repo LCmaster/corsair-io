@@ -131,8 +131,8 @@ export class SandbarMesh {
 				// Seamless continuous bathymetric slope:
 				// - normR <= 0.40: shallow crest plateau (y = -0.55m to -1.00m)
 				// - normR 0.40 to 0.70: gentle shelf slope (y = -1.00m to -4.50m)
-				// - normR 0.70 to 1.00: deep submarine apron rolling smoothly down to -11.50m
-				// At -11.50m, it touches and sinks directly into the seabed floor (-12.0m)
+				// - normR 0.70 to 1.00: deep submarine apron rolling smoothly down to -12.00m
+				// At -12.00m, it touches and sinks directly into the seabed floor (-12.0m)
 				let y: number;
 				if (normR <= 0.40) {
 					const t = normR / 0.40;
@@ -144,7 +144,7 @@ export class SandbarMesh {
 				} else {
 					const t = (normR - 0.70) / 0.30;
 					const st = t * t * (3 - 2 * t);
-					y = -4.50 - st * 7.00;
+					y = -4.50 - st * 7.50; // Reaches exact -12.00m
 				}
 
 				vertices.push(x, y, z);
@@ -156,7 +156,7 @@ export class SandbarMesh {
 					const t = THREE.MathUtils.smoothstep(y, -2.0, -0.55);
 					vColor.copy(colMidSand).lerp(colSand, t);
 				} else {
-					const t = THREE.MathUtils.smoothstep(y, -11.0, -2.0);
+					const t = THREE.MathUtils.smoothstep(y, -11.5, -2.0);
 					vColor.copy(colDeepSilt).lerp(colMidSand, t);
 				}
 				colors.push(vColor.r, vColor.g, vColor.b);
