@@ -53,10 +53,14 @@ flowchart TD
   - Reduced `routes/editor/+page.svelte` from 522 lines to 198 lines.
 * **Verification**: `npm test` + `npm run check` + `npm run lint`.
 
-### Milestone 5: Port UI Micro-Component Suite (COMPLETED - Commit `95e0377`)
-* **Goal**: Reduce boilerplate across `ShipyardTab.svelte` and `MarketTab.svelte`.
+### Milestone 5: Port UI Micro-Component Suite (COMPLETED - Commits `95e0377`, `73ac6b6`, `5c54b29`, `15c6b24`)
+* **Goal**: Reduce boilerplate across `ShipyardTab.svelte`, `MarketTab.svelte`, and `BankTab.svelte`.
 * **Deliverables**:
   - `client/src/lib/components/ui/PortStatRow.svelte`: Reusable label/value stat indicator with progress bars.
   - `client/src/lib/components/ui/PortActionButton.svelte`: Standardized brass/wood nautical button.
-  - Integrated into `ShipyardTab.svelte` and `MarketTab.svelte`.
-* **Verification**: `npm test` + `npm run check` + `npm run lint`.
+  - `client/src/lib/components/game/port/MarketCatalogRow.svelte`: Port commodity purchase list item with quantity sliders and cost breakdown.
+  - `client/src/lib/components/game/port/HoldCargoRow.svelte`: Ship cargo hold sell list item.
+  - `client/src/lib/components/game/port/VesselCard.svelte`: Vertical vessel card with ship thumbnail, stat badges, and upgrade/switch actions.
+  - `client/src/lib/components/game/port/BankTransferCard.svelte`: Parameterized deposit and withdrawal card with quick percentage buttons, bounds validation, and custom color themes.
+  - Streamlined `MarketTab.svelte` (254 -> 134 lines), `ShipyardTab.svelte` (338 -> 180 lines), and `BankTab.svelte` (237 -> 119 lines).
+* **Verification**: `npm test` (38 suites, 154 tests passed) + `npm run check` (0 errors) + `npm run lint` (0 warnings).
