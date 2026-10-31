@@ -100,6 +100,7 @@ type Server struct {
 	wsManager     *wsapi.Manager
 	simManager    *sim.Manager
 	limiter       *rateLimiter
+	hmCache       *heightmapCache
 }
 
 // NewServer creates a new HTTP Server instance.
@@ -148,6 +149,7 @@ func NewServer(cfg Config) *Server {
 		wsManager:     wsMgr,
 		simManager:    simMgr,
 		limiter:       newRateLimiter(5.0, 30.0), // 5 req/sec, burst 30
+		hmCache:       newHeightmapCache(),
 	}
 
 	s.routes()
@@ -161,6 +163,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("/api/config/validate", s.handleConfigValidate)
 	s.mux.HandleFunc("/api/markets", s.handleMarkets)
 	s.mux.HandleFunc("/api/market", s.handleMarkets)
+	s.mux.HandleFunc("/api/islands/", s.handleIslandResource)
 	s.mux.Handle("/ws", s.wsManager)
 }
 
