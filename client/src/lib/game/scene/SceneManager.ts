@@ -131,8 +131,16 @@ export class SceneManager {
 		const raycaster = new THREE.Raycaster();
 		raycaster.setFromCamera(new THREE.Vector2(normalizedX, normalizedY), this.camera);
 		return {
-			origin: raycaster.ray.origin.clone(),
-			direction: raycaster.ray.direction.clone()
+			origin: new THREE.Vector3(
+				raycaster.ray.origin.x,
+				raycaster.ray.origin.y,
+				-raycaster.ray.origin.z
+			),
+			direction: new THREE.Vector3(
+				raycaster.ray.direction.x,
+				raycaster.ray.direction.y,
+				-raycaster.ray.direction.z
+			)
 		};
 	}
 
