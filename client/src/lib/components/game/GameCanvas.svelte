@@ -5,6 +5,7 @@
 	import { calculateAimFromRay } from '$lib/game/aim';
 	import { checkBroadsideArc } from '$lib/game/aim_arc';
 	import { CANNON_MAX_RANGE, HOOK_MAX_RANGE } from '$lib/game/constants';
+	import { soundEngine } from '$lib/game/audio/AudioController';
 
 	interface Props {
 		session: GameSession;
@@ -94,6 +95,8 @@
 	}
 
 	function handlePointerDown(e: PointerEvent): void {
+		soundEngine.ensureContext();
+
 		// Orbit on Middle mouse (button 1) or Shift + Left click
 		if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
 			isOrbiting = true;
@@ -158,6 +161,8 @@
 	}
 
 	function handleKeyDown(e: KeyboardEvent): void {
+		soundEngine.ensureContext();
+
 		// F3: Authoritative collision debug overlay toggle
 		if (e.code === 'F3') {
 			e.preventDefault();
@@ -220,6 +225,16 @@
 	}
 
 	onMount(() => {
+		soundEngine.preload([
+			'cannon_fire',
+			'hull_hit',
+			'water_splash',
+			'ship_sink',
+			'creak_warning',
+			'repair',
+			'gold_pickup'
+		]);
+
 		if (canvas) {
 			sceneManager = new SceneManager({
 				canvas,

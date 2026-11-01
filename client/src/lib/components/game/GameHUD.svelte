@@ -62,6 +62,7 @@
 		wood={session.selfWood}
 		hp={session.selfHp}
 		maxHp={session.selfMaxHp}
+		isDamageFlash={session.isDamageFlash}
 	/>
 </div>
 

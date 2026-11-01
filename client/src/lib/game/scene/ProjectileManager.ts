@@ -13,6 +13,7 @@ export class ProjectileManager {
 	public readonly plungePuffs: WaterPlungePuffManager;
 	public readonly flashPuffs: CannonFlashPuffManager;
 	public readonly damageBillboardManager: DamageBillboardManager;
+	public onSplashCallback?: (x: number, z: number) => void;
 
 	constructor(private readonly scene: THREE.Scene) {
 		this.plungePuffs = new WaterPlungePuffManager(scene);
@@ -40,6 +41,7 @@ export class ProjectileManager {
 		const cView = new CannonballView(worldPos.x, worldPos.z, vx, vz, aimPitchDist);
 		cView.onSplash = (splashX, splashZ) => {
 			this.plungePuffs.spawn(splashX, splashZ);
+			this.onSplashCallback?.(splashX, splashZ);
 		};
 		this.scene.add(cView.group);
 		this.localPredictedCannonballs.push(cView);

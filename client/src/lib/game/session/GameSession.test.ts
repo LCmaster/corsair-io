@@ -114,22 +114,25 @@ describe('GameSession', () => {
 		vi.useRealTimers();
 	});
 
-	it('dispatches combat hit events to callbacks', () => {
+	it('dispatches combat hit events to callbacks and triggers damage flash on self', () => {
 		const onCannonHit = vi.fn();
 		session.callbacks.onCannonHit = onCannonHit;
+		session.selfShipId = 42;
 
 		const writer = new BinaryWriter();
 		writer.writeU8(Opcode.MsgCombatEvent);
-		writer.writeU8(3); // eventType = CannonHit
+		writer.writeU8(1); // eventType = CombatEventCannonHit
 		writer.writeU32(10); // sourceId
-		writer.writeU32(42); // targetId
+		writer.writeU32(42); // targetId (self)
 		writer.writeF32(50.0); // x
 		writer.writeF32(-70.0); // z
 		writer.writeU32(25); // gold
 		writer.writeU16(0); // wood
 
+		expect(session.isDamageFlash).toBe(false);
 		session.handleServerMessage(writer.toBuffer());
 		expect(onCannonHit).toHaveBeenCalledWith(50, -70, 25);
+		expect(session.isDamageFlash).toBe(true);
 	});
 
 	it('handles ship repair triggering and combat repair tick messages', () => {

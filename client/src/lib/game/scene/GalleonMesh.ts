@@ -57,6 +57,7 @@ export class GalleonMesh {
 	private isInvulnerable = false;
 	private currentShipOpacity = 1.0;
 	private chaseSailOpacity = 1.0;
+	private healthRatio = 1.0;
 	private useGLTF = false;
 	private readonly isSelf: boolean;
 	private readonly shipMaterials: (THREE.Material & { opacity: number; transparent: boolean })[] =
@@ -212,6 +213,10 @@ export class GalleonMesh {
 		}
 	}
 
+	setHealth(health: number, maxHealth: number): void {
+		this.healthRatio = Math.max(0, Math.min(1.0, maxHealth > 0 ? health / maxHealth : 1.0));
+	}
+
 	updatePose(
 		worldX: number,
 		worldZ: number,
@@ -224,7 +229,9 @@ export class GalleonMesh {
 		const wave = sampleWaveHeight(worldX, worldZ, waveTime);
 		const scenePos = worldToScene(worldX, worldZ);
 
-		this.group.position.set(scenePos.x, wave.y - 0.4, scenePos.z);
+		// Progressive sinking as hull takes waterlogging damage (up to -0.45m at 0 HP)
+		const damageSink = -0.45 * (1.0 - this.healthRatio);
+		this.group.position.set(scenePos.x, wave.y - 0.4 + damageSink, scenePos.z);
 
 		const sceneYaw = headingToSceneYaw(heading);
 		this.group.rotation.set(0, sceneYaw, 0);

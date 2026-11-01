@@ -12,6 +12,7 @@ import { normalizeAngle } from '../math';
 import { WorldEnvironment } from './WorldEnvironment';
 import { ProjectileManager } from './ProjectileManager';
 import { CrateManager } from './CrateManager';
+import { soundEngine } from '$lib/game/audio/AudioController';
 
 export type ShipType = 'skiff' | 'sloop' | 'galleon';
 export type ShipMeshInstance = SkiffMesh | SloopMesh | GalleonMesh;
@@ -125,6 +126,10 @@ export class SceneManager {
 		// 3. Subsystem Controllers
 		this.environment = new WorldEnvironment(this.scene);
 		this.projectileManager = new ProjectileManager(this.scene);
+		this.projectileManager.onSplashCallback = (x, z) => {
+			const self = this.entityStore.getSelfState();
+			soundEngine.playWaterSplash(x, z, self?.x ?? 0, self?.z ?? 0, self?.yaw ?? 0);
+		};
 		this.crateManager = new CrateManager(this.scene);
 
 		// 4. Local Self Ship (Starter Skiff)
@@ -268,6 +273,10 @@ export class SceneManager {
 	public triggerPlayerFire(aimYaw: number, aimPitchDist: number, side: 'port' | 'starboard'): void {
 		const gunwaleWorld = this.selfShipMesh.getGunwaleWorldPos(side);
 		this.projectileManager.triggerPlayerFire(gunwaleWorld, aimYaw, aimPitchDist);
+
+		const self = this.entityStore.getSelfState();
+		const worldPos = sceneToWorld(gunwaleWorld.x, gunwaleWorld.z);
+		soundEngine.playCannonBlast(worldPos.x, worldPos.z, self?.x ?? 0, self?.z ?? 0, self?.yaw ?? 0);
 	}
 
 	public triggerSalvageReel(crateId: number, crateX: number, crateZ: number): void {
@@ -329,6 +338,7 @@ export class SceneManager {
 				targetHeading = selfState.yaw;
 			}
 
+			this.selfShipMesh.setHealth(selfState.health, selfState.maxHealth);
 			this.selfShipMesh.billboard.update('You', selfState.health, selfState.maxHealth, 1);
 		}
 
@@ -450,6 +460,7 @@ export class SceneManager {
 				mesh.setDocked(isRemoteDocked);
 				mesh.setInvulnerable(isRemoteInvulnerable);
 				mesh.updateDockedOpacity(dt);
+				mesh.setHealth(remoteShipData?.health ?? 200, remoteShipData?.maxHealth ?? 200);
 				mesh.billboard.update(
 					`Ship #${shipPose.id}`,
 					remoteShipData?.health ?? 200,
@@ -495,11 +506,15 @@ export class SceneManager {
 	public onCannonHit(x: number, z: number, damage = 25): void {
 		const elapsed = (performance.now() - this.startTime) / 1000;
 		this.projectileManager.onCannonHit(x, z, damage, elapsed);
+
+		const self = this.entityStore.getSelfState();
+		soundEngine.playWoodImpact(x, z, self?.x ?? 0, self?.z ?? 0, self?.yaw ?? 0);
 	}
 
 	public onShipRepair(x: number, z: number, heal = 10): void {
 		const elapsed = (performance.now() - this.startTime) / 1000;
 		this.projectileManager.onShipRepair(x, z, heal, elapsed);
+		soundEngine.playRepair();
 	}
 
 	public onShipSunk(
@@ -509,6 +524,9 @@ export class SceneManager {
 		isSelf: boolean,
 		onSelfDone?: () => void
 	): void {
+		const self = this.entityStore.getSelfState();
+		soundEngine.playShipSink(x, z, self?.x ?? 0, self?.z ?? 0, self?.yaw ?? 0);
+
 		const scenePos = worldToScene(x, z);
 		if (isSelf) {
 			if (this.isSelfSinking) return;

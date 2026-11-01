@@ -9,6 +9,7 @@ import {
 	ShipFlag
 } from '$lib/network/messages';
 import { decodeServerMessage, type MsgPortMarket } from '$lib/network/decoders';
+import { soundEngine } from '$lib/game/audio/AudioController';
 
 export interface AimInfo {
 	aimYaw: number;
@@ -85,6 +86,7 @@ export class GameSession {
 	public chartOpen = $state(false);
 	public isDead = $state(false);
 	public showDeathModal = $state(false);
+	public isDamageFlash = $state(false);
 
 	// Floating loot & repair notifications
 	public lootNotifications = $state<
@@ -244,9 +246,12 @@ export class GameSession {
 				this.inputController.setMoored((this.selfFlags & ShipFlag.Docked) !== 0);
 			}
 		} else if (msg.type === 'combatEvent') {
-			if (msg.eventType === 3) {
-				// CombatEventCannonHit (0x03)
+			if (msg.eventType === 1) {
+				// CombatEventCannonHit (0x01)
 				this.callbacks.onCannonHit?.(msg.x, msg.z, 25);
+				if (msg.targetId === this.selfShipId) {
+					this.triggerDamageFlash();
+				}
 			} else if (msg.eventType === 2) {
 				// CombatEventShipSunk (0x02)
 				const isSelf = msg.targetId === this.selfShipId;
@@ -275,7 +280,15 @@ export class GameSession {
 		}
 	}
 
+	public triggerDamageFlash(): void {
+		this.isDamageFlash = true;
+		setTimeout(() => {
+			this.isDamageFlash = false;
+		}, 350);
+	}
+
 	public triggerLootPopup(gold: number, wood: number): void {
+		soundEngine.playGoldChime();
 		const id = this.nextLootId++;
 		let text = `+${gold} Gold`;
 		if (wood > 0) text += ` • +${wood} Wood`;
@@ -444,6 +457,11 @@ export class GameSession {
 		this.cannonCooldownMs = Math.max(0, this.cannonCooldownMs - 50);
 		this.hookCooldownMs = Math.max(0, this.hookCooldownMs - 50);
 		this.repairCooldownMs = Math.max(0, this.repairCooldownMs - 50);
+
+		// Critical structural integrity warning (< 25% HP)
+		if (!this.isDead && this.selfHp > 0 && this.selfHp <= this.selfMaxHp * 0.25) {
+			soundEngine.playCreakWarning();
+		}
 
 		// Manage anchor-drop channeling countdown
 		if (this.dockingChannelRemaining > 0) {

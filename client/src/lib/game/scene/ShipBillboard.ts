@@ -25,7 +25,8 @@ export class ShipBillboard {
 		}
 
 		this.sprite = new THREE.Sprite(this.material);
-		// Compact sleek health bar hovering clearly above the 19.5m masthead
+		// Overhead health bars hidden for clean, immersive naval visual combat
+		this.sprite.visible = false;
 		this.sprite.scale.set(10, 1.4, 1);
 		this.sprite.position.y = 21.5;
 	}

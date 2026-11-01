@@ -8,9 +8,17 @@
 		wood?: number;
 		hp?: number;
 		maxHp?: number;
+		isDamageFlash?: boolean;
 	}
 
-	let { captainName = 'Captain', gold = 0, wood = 0, hp = 200, maxHp = 200 }: Props = $props();
+	let {
+		captainName = 'Captain',
+		gold = 0,
+		wood = 0,
+		hp = 200,
+		maxHp = 200,
+		isDamageFlash = false
+	}: Props = $props();
 
 	let hpPct = $derived(Math.max(0, Math.min(100, (hp / maxHp) * 100)));
 </script>
@@ -44,13 +52,23 @@
 			class="flex justify-between items-center text-[10px] font-nautical font-bold text-[#422612] mb-1"
 		>
 			<span class="flex items-center gap-1">
-				<span>⛵</span> Hull Integrity
+				<span>{hpPct <= 25 ? '⚠️' : '⛵'}</span> Hull Integrity {hpPct <= 25 ? '(CRITICAL)' : ''}
 			</span>
-			<span class="tabular-nums font-black text-[#631a0e]">{hp} / {maxHp}</span>
+			<span
+				class="tabular-nums font-black transition-colors {hpPct <= 25
+					? 'text-rose-700 animate-pulse font-extrabold'
+					: 'text-[#631a0e]'}"
+			>
+				{hp} / {maxHp}
+			</span>
 		</div>
 		<!-- Wood-rimmed HP Trench -->
 		<div
-			class="w-full bg-[#2a160a] h-2.5 rounded-full overflow-hidden p-0.5 border border-[#5a341a] shadow-inner"
+			class="w-full bg-[#2a160a] h-2.5 rounded-full overflow-hidden p-0.5 border shadow-inner transition-all duration-150 {isDamageFlash
+				? 'border-rose-500 ring-2 ring-rose-500 animate-bounce-subtle'
+				: hpPct <= 25
+					? 'border-rose-600 ring-1 ring-rose-500/70 animate-pulse'
+					: 'border-[#5a341a]'}"
 		>
 			<div
 				class="h-full rounded-full transition-all duration-200"
@@ -61,7 +79,11 @@
 				class:to-amber-400={hpPct <= 40 && hpPct > 20}
 				class:from-rose-700={hpPct <= 20}
 				class:to-rose-500={hpPct <= 20}
-				style="width: {hpPct}%; box-shadow: 0 0 6px rgba(16, 185, 129, 0.4);"
+				style="width: {hpPct}%; box-shadow: {isDamageFlash
+					? '0 0 10px rgba(239, 68, 68, 0.9)'
+					: hpPct <= 25
+						? '0 0 8px rgba(225, 29, 72, 0.7)'
+						: '0 0 6px rgba(16, 185, 129, 0.4)'};"
 			></div>
 		</div>
 	</ParchmentSheet>

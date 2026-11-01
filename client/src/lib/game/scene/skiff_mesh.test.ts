@@ -28,6 +28,19 @@ describe('SkiffMesh', () => {
 		}).not.toThrow();
 	});
 
+	it('progressively sinks hull into water as health declines', () => {
+		const skiff = new SkiffMesh(false);
+		skiff.setHealth(100, 100);
+		skiff.updatePose(0, 0, 0, 0);
+		const fullHealthY = skiff.group.position.y;
+
+		skiff.setHealth(0, 100);
+		skiff.updatePose(0, 0, 0, 0);
+		const zeroHealthY = skiff.group.position.y;
+
+		expect(zeroHealthY).toBeCloseTo(fullHealthY - 0.45, 2);
+	});
+
 	it('adjusts dynamic sail opacity and clamps values between 0.1 and 1.0', () => {
 		const skiff = new SkiffMesh(true);
 		expect(skiff.getSailOpacity()).toBeCloseTo(1.0);
