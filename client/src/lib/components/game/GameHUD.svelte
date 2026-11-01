@@ -65,17 +65,29 @@
 	/>
 </div>
 
-<!-- Floating Loot Notifications -->
+<!-- Floating Loot & Repair Notifications -->
 {#if session.lootNotifications.length > 0}
 	<div
 		class="fixed top-24 left-4 z-50 pointer-events-none flex flex-col space-y-1.5 animate-fade-in select-none"
 	>
 		{#each session.lootNotifications as notif (notif.id)}
 			<div
-				class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#2e190e] via-[#432317] to-[#1a0e07] border border-amber-400 text-amber-100 font-nautical font-black text-xs shadow-2xl flex items-center space-x-2 animate-bounce-subtle"
+				class="px-3.5 py-1.5 rounded-xl border font-nautical font-black text-xs shadow-2xl flex items-center space-x-2 animate-bounce-subtle {notif.isRepair
+					? 'bg-gradient-to-r from-[#0d2818] via-[#164223] to-[#081c10] border-emerald-400 text-emerald-100'
+					: notif.isWarning
+						? 'bg-gradient-to-r from-[#3f0f0f] via-[#521515] to-[#260606] border-rose-500 text-rose-100'
+						: 'bg-gradient-to-r from-[#2e190e] via-[#432317] to-[#1a0e07] border-amber-400 text-amber-100'}"
 			>
-				<span class="text-base">🪙</span>
-				<span class="text-amber-300 font-mono font-bold text-xs">{notif.text}</span>
+				<span class="text-base">{notif.isRepair ? '🔨' : notif.isWarning ? '⚠️' : '🪙'}</span>
+				<span
+					class="{notif.isRepair
+						? 'text-emerald-300'
+						: notif.isWarning
+							? 'text-rose-300'
+							: 'text-amber-300'} font-mono font-bold text-xs"
+				>
+					{notif.text}
+				</span>
 			</div>
 		{/each}
 	</div>
@@ -105,9 +117,14 @@
 	<Cooldowns
 		cannonReloadMs={session.cannonCooldownMs}
 		hookCooldownMs={session.hookCooldownMs}
+		repairCooldownMs={session.repairCooldownMs}
+		woodCount={session.selfWood}
+		hp={session.selfHp}
+		maxHp={session.selfMaxHp}
 		activeTool={session.activeTool}
 		isDocked={session.isDocked}
 		onSelectTool={(tool) => session.setTool(tool)}
+		onRepair={() => session.triggerRepair()}
 	/>
 </div>
 

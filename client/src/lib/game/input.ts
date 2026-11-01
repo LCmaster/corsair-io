@@ -108,6 +108,9 @@ export class InputController {
 					this.furlSails();
 				}
 				break;
+			case 'KeyR':
+				this.flags |= InputFlag.ToggleRepair;
+				break;
 		}
 	}
 
@@ -199,6 +202,10 @@ export class InputController {
 		}
 	}
 
+	requestRepair(): void {
+		this.flags |= InputFlag.ToggleRepair;
+	}
+
 	requestRespawn(): void {
 		this.reset();
 		this.flags |= InputFlag.Respawn;
@@ -226,12 +233,13 @@ export class InputController {
 			flags: this.flags
 		};
 
-		// One-shot flags (fire, hook throw, toggle dock, respawn) are cleared after sampling
+		// One-shot flags (fire, hook throw, toggle dock, toggle repair, respawn) are cleared after sampling
 		this.flags &= ~(
 			InputFlag.FirePort |
 			InputFlag.FireStbd |
 			InputFlag.ThrowHook |
 			InputFlag.ToggleDock |
+			InputFlag.ToggleRepair |
 			InputFlag.Respawn
 		);
 

@@ -31,7 +31,9 @@ func TestSimulationManager_TickAndBroadcast(t *testing.T) {
 
 	// Advance 50ms (1 tick)
 	clock.Advance(50 * time.Millisecond)
-	time.Sleep(10 * time.Millisecond)
+	for i := 0; i < 20 && len(broadcaster.snapshots) == 0; i++ {
+		time.Sleep(5 * time.Millisecond)
+	}
 
 	if len(broadcaster.snapshots) != 1 {
 		t.Fatalf("expected 1 broadcasted snapshot, got %d", len(broadcaster.snapshots))
@@ -79,7 +81,9 @@ func TestSimulationManager_DispatchesCombatEventsAndDeadSnapshot(t *testing.T) {
 
 	// Advance 1 tick
 	clock.Advance(50 * time.Millisecond)
-	time.Sleep(10 * time.Millisecond)
+	for i := 0; i < 20 && len(victimEvents) == 0; i++ {
+		time.Sleep(5 * time.Millisecond)
+	}
 
 	// 1. Victim should receive the ShipSunk combat event!
 	if len(victimEvents) != 1 {

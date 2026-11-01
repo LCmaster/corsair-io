@@ -131,4 +131,51 @@ describe('GameSession', () => {
 		session.handleServerMessage(writer.toBuffer());
 		expect(onCannonHit).toHaveBeenCalledWith(50, -70, 25);
 	});
+
+	it('handles ship repair triggering and combat repair tick messages', () => {
+		const onShipRepair = vi.fn();
+		session.callbacks.onShipRepair = onShipRepair;
+
+		// Default state: hp=200, maxHp=200, wood=0
+		session.selfHp = 200;
+		session.selfMaxHp = 200;
+		session.selfWood = 5;
+
+		// Full health should reject repair
+		expect(session.triggerRepair()).toBe(false);
+		expect(session.lootNotifications.length).toBe(1);
+		expect(session.lootNotifications[0].text).toContain('already at full integrity');
+
+		// Damaged but no wood should reject
+		session.selfHp = 100;
+		session.selfWood = 0;
+		expect(session.triggerRepair()).toBe(false);
+		expect(session.lootNotifications[1].text).toContain('No wood planks');
+
+		// Damaged with wood should succeed
+		session.selfShipId = 42;
+		session.selfWood = 3;
+		expect(session.triggerRepair()).toBe(true);
+		expect(session.repairCooldownMs).toBe(1000);
+
+		// Cooldown prevents immediate re-trigger
+		expect(session.triggerRepair()).toBe(false);
+
+		// Receive CombatEventRepairTick from server
+		const writer = new BinaryWriter();
+		writer.writeU8(Opcode.MsgCombatEvent);
+		writer.writeU8(5); // eventType = CombatEventRepairTick
+		writer.writeU32(42); // sourceId
+		writer.writeU32(42); // targetId (self)
+		writer.writeF32(100.0); // x
+		writer.writeF32(200.0); // z
+		writer.writeU32(0); // gold
+		writer.writeU16(1); // wood (1 wood consumed)
+
+		session.handleServerMessage(writer.toBuffer());
+		expect(onShipRepair).toHaveBeenCalledWith(100, 200, 10);
+		const repairNotif = session.lootNotifications.find((n) => n.isRepair);
+		expect(repairNotif).toBeDefined();
+		expect(repairNotif?.text).toContain('+10 Hull HP (-1 Wood)');
+	});
 });

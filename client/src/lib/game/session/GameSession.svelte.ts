@@ -35,6 +35,7 @@ export interface GameSessionCallbacks {
 	onBroadsideFired?: (aimYaw: number, aimPitchDist: number, side: 'port' | 'starboard') => void;
 	onSalvageReeled?: (crateId: number, x: number, z: number) => void;
 	onSalvageMissed?: (targetX: number, targetZ: number) => void;
+	onShipRepair?: (x: number, z: number, heal: number) => void;
 }
 
 export class GameSession {
@@ -72,6 +73,7 @@ export class GameSession {
 	public activeTool = $state<'cannon' | 'hook'>('cannon');
 	public cannonCooldownMs = $state(0);
 	public hookCooldownMs = $state(0);
+	public repairCooldownMs = $state(0);
 
 	// Safe Harbor & Docking Channeling State
 	public dockingChannelRemaining = $state(0);
@@ -84,8 +86,10 @@ export class GameSession {
 	public isDead = $state(false);
 	public showDeathModal = $state(false);
 
-	// Floating loot notifications
-	public lootNotifications = $state<Array<{ id: number; text: string }>>([]);
+	// Floating loot & repair notifications
+	public lootNotifications = $state<
+		Array<{ id: number; text: string; isRepair?: boolean; isWarning?: boolean }>
+	>([]);
 	private nextLootId = 0;
 
 	// Svelte 5 Derived Properties
@@ -254,6 +258,13 @@ export class GameSession {
 						this.showDeathModal = true;
 					}
 				});
+			} else if (msg.eventType === 5) {
+				// CombatEventRepairTick (0x05)
+				const restoredHp = msg.wood > 0 ? msg.wood * 10 : 10;
+				this.callbacks.onShipRepair?.(msg.x, msg.z, restoredHp);
+				if (msg.targetId === this.selfShipId || msg.sourceId === this.selfShipId) {
+					this.triggerRepairNotification(`+${restoredHp} Hull HP (-${msg.wood || 1} Wood)`, 'repair');
+				}
 			} else if (msg.eventType === 7 && (msg.sourceId === this.selfShipId || msg.sourceId === 0)) {
 				// CombatEventCrateCollected (0x07)
 				this.triggerLootPopup(msg.gold, msg.wood);
@@ -272,6 +283,35 @@ export class GameSession {
 		setTimeout(() => {
 			this.lootNotifications = this.lootNotifications.filter((n) => n.id !== id);
 		}, 2800);
+	}
+
+	public triggerRepairNotification(text: string, type: 'repair' | 'warning' = 'repair'): void {
+		const id = this.nextLootId++;
+		this.lootNotifications = [
+			...this.lootNotifications,
+			{ id, text, isRepair: type === 'repair', isWarning: type === 'warning' }
+		];
+		setTimeout(() => {
+			this.lootNotifications = this.lootNotifications.filter((n) => n.id !== id);
+		}, 2800);
+	}
+
+	public triggerRepair(): boolean {
+		if (this.isDead) return false;
+		if (this.selfHp >= this.selfMaxHp) {
+			this.triggerRepairNotification('Hull is already at full integrity!', 'warning');
+			return false;
+		}
+		if (this.selfWood <= 0) {
+			this.triggerRepairNotification('No wood planks to repair hull!', 'warning');
+			return false;
+		}
+		if (this.repairCooldownMs > 0) {
+			return false;
+		}
+		this.repairCooldownMs = 1000;
+		this.inputController.requestRepair();
+		return true;
 	}
 
 	public setTool(tool: 'cannon' | 'hook'): void {
@@ -403,6 +443,7 @@ export class GameSession {
 
 		this.cannonCooldownMs = Math.max(0, this.cannonCooldownMs - 50);
 		this.hookCooldownMs = Math.max(0, this.hookCooldownMs - 50);
+		this.repairCooldownMs = Math.max(0, this.repairCooldownMs - 50);
 
 		// Manage anchor-drop channeling countdown
 		if (this.dockingChannelRemaining > 0) {

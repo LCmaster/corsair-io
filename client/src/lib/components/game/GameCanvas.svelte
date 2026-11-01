@@ -197,6 +197,11 @@
 			return;
 		}
 
+		if (e.code === 'KeyR' && !e.repeat) {
+			session.triggerRepair();
+			return;
+		}
+
 		session.inputController.handleKeyDown(e.code);
 
 		if (e.code === 'Space' && !e.repeat) {
@@ -245,7 +250,8 @@
 				onBroadsideFired: (aimYaw, aimPitchDist, side) =>
 					sceneManager?.triggerPlayerFire(aimYaw, aimPitchDist, side),
 				onSalvageReeled: (crateId, x, z) => sceneManager?.triggerSalvageReel(crateId, x, z),
-				onSalvageMissed: (targetX, targetZ) => sceneManager?.triggerSalvageMiss(targetX, targetZ)
+				onSalvageMissed: (targetX, targetZ) => sceneManager?.triggerSalvageMiss(targetX, targetZ),
+				onShipRepair: (x, z, heal) => sceneManager?.onShipRepair(x, z, heal)
 			};
 
 			sceneManager.setPointerScreenPosition(mouseNormalized.x, mouseNormalized.y);

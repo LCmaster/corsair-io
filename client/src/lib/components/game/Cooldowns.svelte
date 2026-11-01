@@ -4,22 +4,33 @@
 	interface Props {
 		cannonReloadMs?: number;
 		hookCooldownMs?: number;
+		repairCooldownMs?: number;
+		woodCount?: number;
+		hp?: number;
+		maxHp?: number;
 		activeTool?: 'cannon' | 'hook';
 		isDocked?: boolean;
 		onSelectTool?: (tool: 'cannon' | 'hook') => void;
+		onRepair?: () => void;
 	}
 
 	let {
 		cannonReloadMs = 0,
 		hookCooldownMs = 0,
+		repairCooldownMs = 0,
+		woodCount = 0,
+		hp = 100,
+		maxHp = 100,
 		activeTool = 'cannon',
 		isDocked = false,
-		onSelectTool
+		onSelectTool,
+		onRepair
 	}: Props = $props();
 
-	// Standard calibrated cooldown totals (2000ms base each)
+	// Standard calibrated cooldown totals (2000ms base each, 1000ms repair)
 	let cannonPct = $derived(Math.max(0, Math.min(100, (1 - cannonReloadMs / 2000) * 100)));
 	let hookPct = $derived(Math.max(0, Math.min(100, (1 - hookCooldownMs / 2000) * 100)));
+	let repairPct = $derived(Math.max(0, Math.min(100, (1 - repairCooldownMs / 1000) * 100)));
 </script>
 
 <NauticalPanel
@@ -132,6 +143,61 @@
 				class:to-sky-300={hookCooldownMs <= 0}
 				style="width: {hookPct}%; box-shadow: {hookCooldownMs <= 0
 					? '0 0 8px rgba(56, 189, 248, 0.6)'
+					: 'none'};"
+			></div>
+		</div>
+	</button>
+
+	<!-- Field Hull Repair Station -->
+	<button
+		type="button"
+		class="text-left w-full p-1.5 rounded-lg transition-all duration-150 border {repairCooldownMs > 0
+			? 'border-emerald-900 bg-emerald-950/20'
+			: hp < maxHp && woodCount > 0
+				? 'border-emerald-500/80 bg-emerald-950/40 ring-1 ring-emerald-400/40 hover:bg-emerald-900/50 cursor-pointer'
+				: 'border-transparent opacity-60 hover:bg-stone-800/40'}"
+		onclick={() => onRepair?.()}
+		title="Repair Hull (R): Consumes 1 Wood to restore 10 HP"
+	>
+		<div class="flex justify-between items-center text-[10px] font-nautical font-bold mb-1 px-0.5">
+			<span class="flex items-center gap-1.5 text-stone-200">
+				<span class="text-xs">🔨</span> Field Repair
+				<span class="text-[9px] text-emerald-400/80 font-mono">[R]</span>
+			</span>
+			<span
+				class="text-[9px] font-pirate tracking-wider px-1.5 py-0.2 rounded border"
+				class:text-emerald-300={repairCooldownMs <= 0 && hp < maxHp && woodCount > 0}
+				class:border-emerald-600={repairCooldownMs <= 0 && hp < maxHp && woodCount > 0}
+				class:bg-emerald-950={repairCooldownMs <= 0 && hp < maxHp && woodCount > 0}
+				class:text-stone-400={hp >= maxHp || woodCount <= 0 || repairCooldownMs > 0}
+				class:border-stone-700={hp >= maxHp || woodCount <= 0 || repairCooldownMs > 0}
+				class:bg-stone-900={hp >= maxHp || woodCount <= 0 || repairCooldownMs > 0}
+			>
+				{#if repairCooldownMs > 0}
+					{(repairCooldownMs / 1000).toFixed(1)}s
+				{:else if hp >= maxHp}
+					FULL
+				{:else if woodCount <= 0}
+					NO WOOD
+				{:else}
+					REPAIR (+10)
+				{/if}
+			</span>
+		</div>
+
+		<!-- Repair Progress / Cooldown Trench -->
+		<div
+			class="w-full bg-[#121318] h-2.5 rounded-full overflow-hidden p-0.5 border border-[#3f404d] shadow-inner"
+		>
+			<div
+				class="h-full rounded-full transition-all duration-75"
+				class:bg-gradient-to-r={true}
+				class:from-stone-600={repairCooldownMs > 0}
+				class:to-stone-400={repairCooldownMs > 0}
+				class:from-emerald-500={repairCooldownMs <= 0}
+				class:to-teal-300={repairCooldownMs <= 0}
+				style="width: {repairPct}%; box-shadow: {repairCooldownMs <= 0 && hp < maxHp && woodCount > 0
+					? '0 0 8px rgba(52, 211, 153, 0.6)'
 					: 'none'};"
 			></div>
 		</div>

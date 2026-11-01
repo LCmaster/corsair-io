@@ -51,6 +51,12 @@ export class ProjectileManager {
 		this.damageBillboardManager.spawn(scenePos.x, waveY, scenePos.z, damage);
 	}
 
+	public onShipRepair(x: number, z: number, heal: number, elapsed: number): void {
+		const scenePos = worldToScene(x, z);
+		const { y: waveY } = sampleWaveHeight(x, z, elapsed);
+		this.damageBillboardManager.spawnRepair(scenePos.x, waveY, scenePos.z, heal);
+	}
+
 	public update(
 		now: number,
 		dt: number,

@@ -497,6 +497,11 @@ export class SceneManager {
 		this.projectileManager.onCannonHit(x, z, damage, elapsed);
 	}
 
+	public onShipRepair(x: number, z: number, heal = 10): void {
+		const elapsed = (performance.now() - this.startTime) / 1000;
+		this.projectileManager.onShipRepair(x, z, heal, elapsed);
+	}
+
 	public onShipSunk(
 		shipId: number,
 		x: number,

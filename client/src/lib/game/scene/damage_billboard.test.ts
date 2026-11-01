@@ -35,6 +35,16 @@ describe('DamageBillboardManager', () => {
 		expect(scene.children.length).toBe(0);
 	});
 
+	it('spawns a floating healing repair sprite in scene', () => {
+		manager.spawnRepair(150, 0, 250, 10);
+		expect(scene.children.length).toBe(1);
+		const sprite = scene.children[0] as THREE.Sprite;
+		expect(sprite).toBeInstanceOf(THREE.Sprite);
+		expect(sprite.position.x).toBe(150);
+		expect(sprite.position.y).toBe(4.0);
+		expect(sprite.position.z).toBe(250);
+	});
+
 	it('disposes all active billboards properly', () => {
 		manager.spawn(10, 0, 10, 25);
 		manager.spawn(20, 0, 20, 50);

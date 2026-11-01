@@ -255,6 +255,9 @@ func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
 						ship.SetHookCooldownSec(sim.HookCooldownDurationSec)
 					}
 				}
+				if input.Flags&protocol.InputFlagToggleRepair != 0 {
+					_, _ = sim.RepairShip(m.simManager.World(), ship)
+				}
 			}
 		}
 	}

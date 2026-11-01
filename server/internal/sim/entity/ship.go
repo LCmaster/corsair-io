@@ -25,6 +25,7 @@ type ShipEntity struct {
 	maxHealth            uint16
 	reloadCooldownSec    float32
 	hookCooldownSec      float32
+	repairCooldownSec    float32
 	hookState            uint8
 	reelingCrateID       uint32
 	reelTimerSec         float32
@@ -144,6 +145,8 @@ func (s *ShipEntity) ApplyDamage(dmg uint16) bool {
 }
 func (s *ShipEntity) HookCooldownSec() float32        { return s.hookCooldownSec }
 func (s *ShipEntity) SetHookCooldownSec(cd float32)   { s.hookCooldownSec = cd }
+func (s *ShipEntity) RepairCooldownSec() float32      { return s.repairCooldownSec }
+func (s *ShipEntity) SetRepairCooldownSec(cd float32) { s.repairCooldownSec = cd }
 func (s *ShipEntity) HookState() uint8                { return s.hookState }
 func (s *ShipEntity) SetHookState(st uint8)           { s.hookState = st }
 func (s *ShipEntity) ReelingCrateID() uint32          { return s.reelingCrateID }
@@ -326,6 +329,12 @@ func (s *ShipEntity) StepCooldowns(dt float32) {
 		s.hookCooldownSec -= dt
 		if s.hookCooldownSec < 0 {
 			s.hookCooldownSec = 0
+		}
+	}
+	if s.repairCooldownSec > 0 {
+		s.repairCooldownSec -= dt
+		if s.repairCooldownSec < 0 {
+			s.repairCooldownSec = 0
 		}
 	}
 	if s.combatLockoutSec > 0 {

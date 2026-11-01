@@ -212,4 +212,25 @@ describe('InputController', () => {
 		expect(cmd.flags & InputFlag.ToggleDock).toBe(InputFlag.ToggleDock);
 		expect(cmd.throttle).toBe(1);
 	});
+
+	it('triggers and samples ToggleRepair flag via KeyR and requestRepair() as one-shot', () => {
+		const controller = new InputController();
+
+		// Press KeyR
+		controller.handleKeyDown('KeyR');
+		const cmd1 = controller.sampleCommand({ aimYaw: 0, aimPitchDist: 100 });
+		expect(cmd1.flags & InputFlag.ToggleRepair).toBe(InputFlag.ToggleRepair);
+
+		// Next sample has cleared the one-shot flag
+		const cmd2 = controller.sampleCommand({ aimYaw: 0, aimPitchDist: 100 });
+		expect(cmd2.flags & InputFlag.ToggleRepair).toBe(0);
+
+		// Method call (e.g. from UI button click)
+		controller.requestRepair();
+		const cmd3 = controller.sampleCommand({ aimYaw: 0, aimPitchDist: 100 });
+		expect(cmd3.flags & InputFlag.ToggleRepair).toBe(InputFlag.ToggleRepair);
+
+		const cmd4 = controller.sampleCommand({ aimYaw: 0, aimPitchDist: 100 });
+		expect(cmd4.flags & InputFlag.ToggleRepair).toBe(0);
+	});
 });
