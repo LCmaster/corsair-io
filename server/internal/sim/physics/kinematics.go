@@ -1,7 +1,9 @@
-package sim
+package physics
 
 import (
 	"math"
+
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
 )
 
 const (
@@ -40,7 +42,7 @@ func NormalizeAngle(angle float32) float32 {
 }
 
 // StepShipKinematics integrates ship speed, heading, and position over dt.
-func StepShipKinematics(ship *ShipEntity, dt float32) {
+func StepShipKinematics(ship *entity.ShipEntity, dt float32) {
 	// Record previous position for continuous swept collision detection
 	ship.SetPrevPos(ship.X(), ship.Z())
 

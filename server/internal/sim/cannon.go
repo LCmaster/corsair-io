@@ -95,36 +95,7 @@ func FireBroadside(world *World, ship *ShipEntity, aimYaw, aimPitchDist float32)
 
 // StepShipCooldowns decrements weapon and combat lockout timers.
 func StepShipCooldowns(ship *ShipEntity, dt float32) {
-	if ship.reloadCooldownSec > 0 {
-		ship.reloadCooldownSec -= dt
-		if ship.reloadCooldownSec < 0 {
-			ship.reloadCooldownSec = 0
-		}
-	}
-	if ship.hookCooldownSec > 0 {
-		ship.hookCooldownSec -= dt
-		if ship.hookCooldownSec < 0 {
-			ship.hookCooldownSec = 0
-		}
-	}
-	if ship.combatLockoutSec > 0 {
-		ship.combatLockoutSec -= dt
-		if ship.combatLockoutSec < 0 {
-			ship.combatLockoutSec = 0
-		}
-	}
-	if ship.collisionEscapeTimer > 0 {
-		ship.collisionEscapeTimer -= dt
-		if ship.collisionEscapeTimer < 0 {
-			ship.collisionEscapeTimer = 0
-		}
-	}
-	if ship.invulnerableSec > 0 {
-		ship.invulnerableSec -= dt
-		if ship.invulnerableSec < 0 {
-			ship.invulnerableSec = 0
-		}
-	}
+	ship.StepCooldowns(dt)
 }
 
 // StepProjectiles advances active cannonballs along their trajectories and despawns them upon landing.

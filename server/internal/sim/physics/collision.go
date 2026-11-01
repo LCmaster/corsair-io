@@ -1,21 +1,23 @@
-package sim
+package physics
 
 import (
 	"math"
 
 	"github.com/LCmaster/corsair-io/server/internal/config"
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
+	"github.com/LCmaster/corsair-io/server/internal/sim/spatial"
 )
 
 // ResolveShipCollisions detects overlapping ships.
 // Ship-to-ship ramming, physical separation, and speed damping have been removed:
 // players pass freely through each other's ships without slowing down or taking collision damage.
-func ResolveShipCollisions(ships []*ShipEntity) {
+func ResolveShipCollisions(ships []*entity.ShipEntity) {
 	// No-op: ships pass through each other freely without slowing or taking damage.
 }
 
 // ResolveIslandCollisions checks all undocked ships against static island shorelines,
 // clamping positions to the shore perimeter, applying tangential sliding, and deflecting heading outward.
-func ResolveIslandCollisions(ships []*ShipEntity, islands []config.Island) {
+func ResolveIslandCollisions(ships []*entity.ShipEntity, islands []config.Island) {
 	for _, ship := range ships {
 		if ship.IsDocked() {
 			continue
@@ -31,7 +33,7 @@ func ResolveIslandCollisions(ships []*ShipEntity, islands []config.Island) {
 // applies angle-based speed retention with a 5-knot gliding floor, and activates
 // a 0.5s escape steering lock.
 // Uses swept segment anti-tunneling against the expanded collision polygon.
-func ResolveIslandCollision(ship *ShipEntity, island config.Island) {
+func ResolveIslandCollision(ship *entity.ShipEntity, island config.Island) {
 	shipR := ship.Radius()
 	if shipR <= 0 {
 		shipR = 12.0
@@ -53,13 +55,13 @@ func ResolveIslandCollision(ship *ShipEntity, island config.Island) {
 
 	if len(island.Coastline) >= 3 {
 		// 1. Expand coastline polygon by vessel radius to form the authoritative Minkowski collision envelope
-		collPoly := ExpandPolygon(island.Coastline, shipR)
+		collPoly := spatial.ExpandPolygon(island.Coastline, shipR)
 
 		// 2. Swept segment vs collision polygon anti-tunneling check
-		hit, contact, sweepNormal, _ := SegmentIntersectsPolygon(pPrev, pCurr, collPoly)
+		hit, contact, sweepNormal, _ := spatial.SegmentIntersectsPolygon(pPrev, pCurr, collPoly)
 
 		// 3. Point-in-polygon penetration check for current position
-		insideCurr := PointInPolygon(pCurr[0], pCurr[1], collPoly)
+		insideCurr := spatial.PointInPolygon(pCurr[0], pCurr[1], collPoly)
 
 		if hit {
 			colliding = true
@@ -69,14 +71,14 @@ func ResolveIslandCollision(ship *ShipEntity, island config.Island) {
 			clampZ = island.Z + contact[1] + nz*0.05
 		} else if insideCurr {
 			// Inside collision envelope without swept intersection (e.g. spawned/teleported inside)
-			qx, qz, outNx, outNz, _, _ := ClosestPointOnPolygon(pCurr[0], pCurr[1], collPoly)
+			qx, qz, outNx, outNz, _, _ := spatial.ClosestPointOnPolygon(pCurr[0], pCurr[1], collPoly)
 			colliding = true
 			nx, nz = outNx, outNz
 			clampX = island.X + qx + nx*0.05
 			clampZ = island.Z + qz + nz*0.05
 		} else {
 			// Proximity check to coastline
-			qx, qz, outNx, outNz, edgeDist, insideCoast := ClosestPointOnPolygon(pCurr[0], pCurr[1], island.Coastline)
+			qx, qz, outNx, outNz, edgeDist, insideCoast := spatial.ClosestPointOnPolygon(pCurr[0], pCurr[1], island.Coastline)
 			if insideCoast || edgeDist < shipR {
 				colliding = true
 				nx, nz = outNx, outNz
@@ -106,7 +108,7 @@ func ResolveIslandCollision(ship *ShipEntity, island config.Island) {
 			subDist := float32(math.Max(2.0, float64(ship.Speed()*0.05)))
 			subP2 := [2]float32{subP1[0] + tx*subDist, subP1[1] + tz*subDist}
 
-			subHit, subContact, subNorm, _ := SegmentIntersectsPolygon(subP1, subP2, collPoly)
+			subHit, subContact, subNorm, _ := spatial.SegmentIntersectsPolygon(subP1, subP2, collPoly)
 			if subHit {
 				// Secondary collision detected in the same tick: evaluate crease angle
 				cosCrease := nx*subNorm[0] + nz*subNorm[1]
@@ -225,7 +227,7 @@ func EvaluateSandbarDepth(worldX, worldZ float32, sb config.Sandbar) (depth floa
 	const rimDepth float32 = -2.50     // Outer footprint perimeter depth
 
 	if len(sb.Polygon) >= 3 {
-		_, _, _, _, dist, isInside := ClosestPointOnPolygon(dx, dz, sb.Polygon)
+		_, _, _, _, dist, isInside := spatial.ClosestPointOnPolygon(dx, dz, sb.Polygon)
 		if isInside {
 			// Inside footprint: interpolate from crestDepth at spine to rimDepth at perimeter
 			centerDist := float32(math.Sqrt(float64(dx*dx + dz*dz)))
@@ -280,7 +282,7 @@ func EvaluateSandbarDepth(worldX, worldZ float32, sb config.Sandbar) (depth floa
 // - C > 0.60m: full speed (multiplier 1.0)
 // - 0.0 < C <= 0.60m: shallow water turbulence drag (0.85 to 1.0)
 // - C <= 0.0m: keel grounding on sand (0.35 to 0.60 progressive braking)
-func CalculateSandbarModifier(ship *ShipEntity, sandbars []config.Sandbar) float32 {
+func CalculateSandbarModifier(ship *entity.ShipEntity, sandbars []config.Sandbar) float32 {
 	if len(sandbars) == 0 {
 		return 1.0
 	}
@@ -325,7 +327,7 @@ func CalculateSandbarModifier(ship *ShipEntity, sandbars []config.Sandbar) float
 
 // ClampWorldBounds restricts ship position within [radius, worldSize - radius]
 // and applies smooth perimeter sliding without collision damage.
-func ClampWorldBounds(ship *ShipEntity, worldSize float32) {
+func ClampWorldBounds(ship *entity.ShipEntity, worldSize float32) {
 	radius := ship.Radius()
 	if radius <= 0 {
 		radius = 12.0
@@ -380,7 +382,7 @@ func ClampWorldBounds(ship *ShipEntity, worldSize float32) {
 }
 
 // ClampCrateBounds restricts floating loot crates within [margin, worldSize - margin].
-func ClampCrateBounds(crate *CrateEntity, worldSize float32) {
+func ClampCrateBounds(crate *entity.CrateEntity, worldSize float32) {
 	const margin float32 = 4.0
 	x := crate.X()
 	z := crate.Z()

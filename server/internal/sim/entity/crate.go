@@ -1,4 +1,4 @@
-package sim
+package entity
 
 // CrateEntity represents floating loot.
 type CrateEntity struct {

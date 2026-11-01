@@ -106,3 +106,4 @@ describe('GalleonMesh', () => {
 		expect(galleonBeam).toBeGreaterThan(sloopBeam * 1.5);
 	});
 });
+

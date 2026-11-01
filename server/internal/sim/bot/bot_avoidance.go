@@ -1,13 +1,14 @@
-package sim
+package bot
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
 	"math"
 
 	"github.com/LCmaster/corsair-io/server/internal/config"
 )
 
 // CheckBoundaryAvoidance checks if the vessel is near the world edge (buffer: 250m).
-func CheckBoundaryAvoidance(ship *ShipEntity, worldSize float32) (escapeX, escapeZ float32, needed bool) {
+func CheckBoundaryAvoidance(ship *entity.ShipEntity, worldSize float32) (escapeX, escapeZ float32, needed bool) {
 	margin := float32(250.0)
 
 	if ship.X() < margin {
@@ -38,7 +39,7 @@ func CheckBoundaryAvoidance(ship *ShipEntity, worldSize float32) (escapeX, escap
 }
 
 // CheckIslandAvoidance checks if the vessel is too close to an island coastline (radius + 90m).
-func CheckIslandAvoidance(ship *ShipEntity, islands []config.Island) (escapeYaw float32, needed bool) {
+func CheckIslandAvoidance(ship *entity.ShipEntity, islands []config.Island) (escapeYaw float32, needed bool) {
 	for _, isle := range islands {
 		dx := ship.X() - isle.X
 		dz := ship.Z() - isle.Z

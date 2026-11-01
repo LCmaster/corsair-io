@@ -1,6 +1,7 @@
-package sim
+package bot
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
 	"math"
 	"math/rand/v2"
 
@@ -8,7 +9,7 @@ import (
 )
 
 // stepTraderCruising handles merchant routes from port to port with cargo trading.
-func (bm *BotManager) stepTraderCruising(ship *ShipEntity, bot *botShipRecord, islands []config.Island, dt float32) {
+func (bm *BotManager) stepTraderCruising(ship *entity.ShipEntity, bot *botShipRecord, islands []config.Island, dt float32) {
 	// If docked at port, hold position/throttle 0 while trading
 	if bot.dockWaitTimer > 0 {
 		bot.dockWaitTimer -= dt
@@ -44,7 +45,7 @@ func (bm *BotManager) stepTraderCruising(ship *ShipEntity, bot *botShipRecord, i
 }
 
 // stepPatrolCruising handles coastal defense perimeter patrols around an island.
-func (bm *BotManager) stepPatrolCruising(ship *ShipEntity, bot *botShipRecord, islands []config.Island) {
+func (bm *BotManager) stepPatrolCruising(ship *entity.ShipEntity, bot *botShipRecord, islands []config.Island) {
 	homeIsle := islands[bot.homeIslandIdx]
 	orbitR := homeIsle.DockRadius + 35.0
 	bot.patrolAngle += 0.035 * bot.circlingDir
@@ -54,7 +55,7 @@ func (bm *BotManager) stepPatrolCruising(ship *ShipEntity, bot *botShipRecord, i
 }
 
 // stepCorsairCruising handles pirate ambush routes along sea lanes.
-func (bm *BotManager) stepCorsairCruising(ship *ShipEntity, bot *botShipRecord, islands []config.Island) {
+func (bm *BotManager) stepCorsairCruising(ship *entity.ShipEntity, bot *botShipRecord, islands []config.Island) {
 	dx := bot.targetX - ship.X()
 	dz := bot.targetZ - ship.Z()
 	waypointDist := float32(math.Hypot(float64(dx), float64(dz)))

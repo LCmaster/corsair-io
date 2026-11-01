@@ -1,10 +1,12 @@
-package sim
+package economy
 
 import (
 	"errors"
 	"math"
 
 	"github.com/LCmaster/corsair-io/server/internal/config"
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
+	"github.com/LCmaster/corsair-io/server/internal/sim/spatial"
 )
 
 const (
@@ -21,7 +23,7 @@ var (
 )
 
 // FindNearestIslandForDocking finds an island whose territory boundary (or DockRadius fallback) contains the ship.
-func FindNearestIslandForDocking(islands []config.Island, ship *ShipEntity) (config.Island, bool) {
+func FindNearestIslandForDocking(islands []config.Island, ship *entity.ShipEntity) (config.Island, bool) {
 	var nearest config.Island
 	minDist := float32(math.MaxFloat32)
 	found := false
@@ -34,7 +36,7 @@ func FindNearestIslandForDocking(islands []config.Island, ship *ShipEntity) (con
 		isInside := false
 		if len(isle.Boundary) > 0 {
 			// Shape-aware territory check: ship can initiate docking anywhere inside island boundary
-			isInside = PointInPolygon(dx, dz, isle.Boundary)
+			isInside = spatial.PointInPolygon(dx, dz, isle.Boundary)
 		} else {
 			// Legacy fallback circular docking perimeter
 			isInside = dist <= isle.DockRadius
@@ -53,13 +55,13 @@ func FindNearestIslandForDocking(islands []config.Island, ship *ShipEntity) (con
 }
 
 // ToggleDock switches a ship's state between moored in safe harbor and active sailing.
-func ToggleDock(world *World, ship *ShipEntity) (bool, error) {
+func ToggleDock(islands []config.Island, ship *entity.ShipEntity) (bool, error) {
 	if ship.IsDocked() {
 		// Undock / Cast off: apply gentle outward unmooring impulse away from island center
 		dockedIslandId := ship.DockedIslandID()
 		var isleCenter config.Island
 		found := false
-		for _, isle := range world.Islands() {
+		for _, isle := range islands {
 			if uint8(isle.Id) == dockedIslandId {
 				isleCenter = isle
 				found = true
@@ -67,7 +69,7 @@ func ToggleDock(world *World, ship *ShipEntity) (bool, error) {
 			}
 		}
 		if !found {
-			isleCenter, found = FindNearestIslandForDocking(world.Islands(), ship)
+			isleCenter, found = FindNearestIslandForDocking(islands, ship)
 		}
 
 		ship.SetDocked(false, 0)
@@ -89,7 +91,7 @@ func ToggleDock(world *World, ship *ShipEntity) (bool, error) {
 	}
 
 	// Must be within an island's safe harbor dock radius (upon entering the ring, docking is allowed without waiting period)
-	island, found := FindNearestIslandForDocking(world.Islands(), ship)
+	island, found := FindNearestIslandForDocking(islands, ship)
 	if !found {
 		return false, ErrDockNotNearIsland
 	}
@@ -101,10 +103,8 @@ func ToggleDock(world *World, ship *ShipEntity) (bool, error) {
 }
 
 // StepDocking handles docked ship constraints (keeping them anchored) and anti-drift boundary checks.
-func StepDocking(world *World, dt float32) {
-	islands := world.Islands()
-
-	for _, ship := range world.Ships() {
+func StepDocking(islands []config.Island, ships []*entity.ShipEntity, dt float32) {
+	for _, ship := range ships {
 		if !ship.IsDocked() {
 			continue
 		}
@@ -128,7 +128,7 @@ func StepDocking(world *World, dt float32) {
 				outside := false
 				if len(isle.Boundary) > 0 {
 					// Polygon boundary check with 15m safety tolerance
-					_, _, _, _, edgeDist, inside := ClosestPointOnPolygon(dx, dz, isle.Boundary)
+					_, _, _, _, edgeDist, inside := spatial.ClosestPointOnPolygon(dx, dz, isle.Boundary)
 					if !inside && edgeDist > 15.0 {
 						outside = true
 					}

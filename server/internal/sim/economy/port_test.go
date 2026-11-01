@@ -1,4 +1,4 @@
-package sim_test
+package economy_test
 
 import (
 	"testing"

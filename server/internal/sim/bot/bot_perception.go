@@ -1,15 +1,19 @@
-package sim
+package bot
 
-import "math"
+import (
+	"math"
+
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
+)
 
 // scanNearbyCrate finds the closest floating flotsam crate within 70m salvage hook range.
-func (bm *BotManager) scanNearbyCrate(ship *ShipEntity) uint32 {
+func (bm *BotManager) scanNearbyCrate(ship *entity.ShipEntity) uint32 {
 	var nearestCrateID uint32
 	var minCrateDist float32 = 70.0
 
-	nearbyIDs := bm.mgr.grid.QueryRadius(ship.X(), ship.Z(), 70.0)
+	nearbyIDs := bm.host.Grid().QueryRadius(ship.X(), ship.Z(), 70.0)
 	for _, id := range nearbyIDs {
-		if ent, ok := bm.mgr.world.GetEntity(id); ok && ent.Type() == EntityCrate {
+		if ent, ok := bm.host.GetEntity(id); ok && ent.Type() == entity.EntityCrate {
 			cdx := ent.X() - ship.X()
 			cdz := ent.Z() - ship.Z()
 			d := float32(math.Hypot(float64(cdx), float64(cdz)))
@@ -23,17 +27,17 @@ func (bm *BotManager) scanNearbyCrate(ship *ShipEntity) uint32 {
 }
 
 // shouldDeAggro determines if a bot should break pursuit due to distance or timeout.
-func (bm *BotManager) shouldDeAggro(ship *ShipEntity, bot *botShipRecord, dt float32) bool {
+func (bm *BotManager) shouldDeAggro(ship *entity.ShipEntity, bot *botShipRecord, dt float32) bool {
 	if bot.combatTargetID == 0 {
 		return false
 	}
 
-	targetEnt, exists := bm.mgr.world.GetEntity(bot.combatTargetID)
-	if !exists || targetEnt.Type() != EntityShip {
+	targetEnt, exists := bm.host.GetEntity(bot.combatTargetID)
+	if !exists || targetEnt.Type() != entity.EntityShip {
 		return true
 	}
 
-	targetShip := targetEnt.(*ShipEntity)
+	targetShip := targetEnt.(*entity.ShipEntity)
 	if targetShip.IsDocked() || targetShip.IsInvulnerable() || targetShip.Health() == 0 {
 		return true
 	}
@@ -53,11 +57,11 @@ func (bm *BotManager) shouldDeAggro(ship *ShipEntity, bot *botShipRecord, dt flo
 }
 
 // acquireCombatTarget finds the best viable target based on recent attackers or perception range.
-func (bm *BotManager) acquireCombatTarget(ship *ShipEntity, bot *botShipRecord) *ShipEntity {
+func (bm *BotManager) acquireCombatTarget(ship *entity.ShipEntity, bot *botShipRecord) *entity.ShipEntity {
 	// 1. If retaliating against recent attacker
 	if bot.combatTargetID == 0 && ship.CombatLockoutSec() > 0 && ship.LastAttackerID() != 0 {
-		if ent, ok := bm.mgr.world.GetEntity(ship.LastAttackerID()); ok && ent.Type() == EntityShip {
-			attacker := ent.(*ShipEntity)
+		if ent, ok := bm.host.GetEntity(ship.LastAttackerID()); ok && ent.Type() == entity.EntityShip {
+			attacker := ent.(*entity.ShipEntity)
 			if !attacker.IsDocked() && !attacker.IsInvulnerable() && attacker.Health() > 0 {
 				dx := attacker.X() - ship.X()
 				dz := attacker.Z() - ship.Z()
@@ -79,14 +83,14 @@ func (bm *BotManager) acquireCombatTarget(ship *ShipEntity, bot *botShipRecord) 
 		}
 
 		var minCombatDist float32 = aggroRange
-		var combatTarget *ShipEntity
+		var combatTarget *entity.ShipEntity
 
-		for _, id := range bm.mgr.grid.QueryRadius(ship.X(), ship.Z(), aggroRange) {
+		for _, id := range bm.host.Grid().QueryRadius(ship.X(), ship.Z(), aggroRange) {
 			if id == ship.ID() {
 				continue
 			}
-			if ent, ok := bm.mgr.world.GetEntity(id); ok && ent.Type() == EntityShip {
-				other := ent.(*ShipEntity)
+			if ent, ok := bm.host.GetEntity(id); ok && ent.Type() == entity.EntityShip {
+				other := ent.(*entity.ShipEntity)
 				if other.IsDocked() || other.IsInvulnerable() || other.Health() == 0 {
 					continue
 				}
@@ -106,8 +110,8 @@ func (bm *BotManager) acquireCombatTarget(ship *ShipEntity, bot *botShipRecord) 
 			return combatTarget
 		}
 	} else {
-		if ent, ok := bm.mgr.world.GetEntity(bot.combatTargetID); ok && ent.Type() == EntityShip {
-			return ent.(*ShipEntity)
+		if ent, ok := bm.host.GetEntity(bot.combatTargetID); ok && ent.Type() == entity.EntityShip {
+			return ent.(*entity.ShipEntity)
 		}
 	}
 

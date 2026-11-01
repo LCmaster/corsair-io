@@ -1,4 +1,4 @@
-package sim
+package entity
 
 // Hook state constants
 const (
@@ -313,4 +313,38 @@ func (s *ShipEntity) SetInvulnerableSec(sec float32)  { s.invulnerableSec = sec 
 func (s *ShipEntity) IsInvulnerable() bool            { return s.invulnerableSec > 0 }
 func (s *ShipEntity) LastAttackerID() uint32          { return s.lastAttackerID }
 func (s *ShipEntity) SetLastAttackerID(id uint32)     { s.lastAttackerID = id }
+
+// StepCooldowns decrements weapon, combat lockout, escape steering, and invulnerability timers.
+func (s *ShipEntity) StepCooldowns(dt float32) {
+	if s.reloadCooldownSec > 0 {
+		s.reloadCooldownSec -= dt
+		if s.reloadCooldownSec < 0 {
+			s.reloadCooldownSec = 0
+		}
+	}
+	if s.hookCooldownSec > 0 {
+		s.hookCooldownSec -= dt
+		if s.hookCooldownSec < 0 {
+			s.hookCooldownSec = 0
+		}
+	}
+	if s.combatLockoutSec > 0 {
+		s.combatLockoutSec -= dt
+		if s.combatLockoutSec < 0 {
+			s.combatLockoutSec = 0
+		}
+	}
+	if s.collisionEscapeTimer > 0 {
+		s.collisionEscapeTimer -= dt
+		if s.collisionEscapeTimer < 0 {
+			s.collisionEscapeTimer = 0
+		}
+	}
+	if s.invulnerableSec > 0 {
+		s.invulnerableSec -= dt
+		if s.invulnerableSec < 0 {
+			s.invulnerableSec = 0
+		}
+	}
+}
 

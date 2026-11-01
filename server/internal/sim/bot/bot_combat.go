@@ -1,17 +1,21 @@
-package sim
+package bot
 
 import (
 	"math"
+
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
 )
+
+const CannonMaxRange float32 = 75.0
 
 // StepBotCombat executes tactical naval engagements or evasive maneuvers.
 // Returns true if combat or evasive action took control of steering this frame.
-func (bm *BotManager) stepBotCombat(ship *ShipEntity, bot *botShipRecord, dt float32) bool {
+func (bm *BotManager) stepBotCombat(ship *entity.ShipEntity, bot *botShipRecord, dt float32) bool {
 	if bot.archetype == BotArchetypeTrader {
 		// Trader flee logic if attacked
 		if ship.CombatLockoutSec() > 0 && ship.LastAttackerID() != 0 {
-			if ent, ok := bm.mgr.world.GetEntity(ship.LastAttackerID()); ok && ent.Type() == EntityShip {
-				attackerShip := ent.(*ShipEntity)
+			if ent, ok := bm.host.GetEntity(ship.LastAttackerID()); ok && ent.Type() == entity.EntityShip {
+				attackerShip := ent.(*entity.ShipEntity)
 				if !attackerShip.IsDocked() && attackerShip.Health() > 0 {
 					dx := ship.X() - attackerShip.X()
 					dz := ship.Z() - attackerShip.Z()
@@ -45,11 +49,8 @@ func (bm *BotManager) stepBotCombat(ship *ShipEntity, bot *botShipRecord, dt flo
 	}
 
 	if dist <= CannonMaxRange && ship.ReloadCooldownSec() <= 0 {
-		valid, _ := ValidateBroadsideShot(ship.Heading(), aimYaw)
-		if valid {
-			_, _ = FireBroadside(bm.mgr.world, ship, aimYaw, dist)
-			bot.chaseTimer = 0
-		}
+		_, _ = bm.host.FireBroadside(ship, aimYaw, dist)
+		bot.chaseTimer = 0
 	}
 	return true
 }

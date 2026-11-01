@@ -1,10 +1,36 @@
-package sim
+package bot
 
 import (
 	"math"
 	"math/rand/v2"
 	"sync"
+
+	"github.com/LCmaster/corsair-io/server/internal/config"
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
+	"github.com/LCmaster/corsair-io/server/internal/sim/spatial"
 )
+
+// Vec2 represents a 2D coordinate in world space.
+type Vec2 struct {
+	X, Z float32
+}
+
+// Host defines the simulation coordination interface required by BotManager.
+type Host interface {
+	WorldSize() float32
+	Islands() []config.Island
+	GetEntity(id uint32) (entity.Entity, bool)
+	AllocID() uint32
+	NewShip(id uint32, name string, x, z float32) *entity.ShipEntity
+	AddEntity(e entity.Entity)
+	RemoveEntity(id uint32)
+	Grid() *spatial.SpatialGrid
+	HumanPlayerCount() int
+	HumanPlayerPositions() []Vec2
+	FindSafeSpawnCoordinates() (float32, float32)
+	LaunchHook(ship *entity.ShipEntity, crateID uint32) error
+	FireBroadside(ship *entity.ShipEntity, aimYaw, dist float32) (*entity.ProjectileEntity, error)
+}
 
 // BotArchetype defines the behavioral personality of an autonomous vessel.
 type BotArchetype uint8
@@ -81,7 +107,7 @@ type botShipRecord struct {
 
 // BotManager manages AI-driven autonomous ships in the world.
 type BotManager struct {
-	mgr         *Manager
+	host        Host
 	mu          sync.Mutex
 	bots        map[uint32]*botShipRecord
 	enabled     bool
@@ -89,12 +115,12 @@ type BotManager struct {
 }
 
 // NewBotManager creates a new bot manager maintaining capacity matching maxCapacity.
-func NewBotManager(mgr *Manager, maxCapacity int) *BotManager {
+func NewBotManager(host Host, maxCapacity int) *BotManager {
 	if maxCapacity <= 0 {
 		maxCapacity = DefaultMaxPlayers
 	}
 	return &BotManager{
-		mgr:         mgr,
+		host:        host,
 		bots:        make(map[uint32]*botShipRecord),
 		enabled:     true,
 		maxCapacity: maxCapacity,
@@ -123,7 +149,7 @@ func (bm *BotManager) EnsureSlotForPlayer() {
 	bm.mu.Lock()
 	defer bm.mu.Unlock()
 
-	activeHumans := bm.mgr.HumanPlayerCount()
+	activeHumans := bm.host.HumanPlayerCount()
 	totalOccupancy := activeHumans + len(bm.bots)
 
 	if totalOccupancy >= bm.maxCapacity {
@@ -156,13 +182,13 @@ func (bm *BotManager) Step(dt float32) {
 
 	// 1. Clean up sunken/despawned bots
 	for id := range bm.bots {
-		entity, exists := bm.mgr.world.GetEntity(id)
-		if !exists || entity.Type() != EntityShip {
+		ent, exists := bm.host.GetEntity(id)
+		if !exists || ent.Type() != entity.EntityShip {
 			delete(bm.bots, id)
 		}
 	}
 
-	activeHumans := bm.mgr.HumanPlayerCount()
+	activeHumans := bm.host.HumanPlayerCount()
 	targetBots := bm.maxCapacity - activeHumans
 	if targetBots < 0 {
 		targetBots = 0
@@ -175,17 +201,17 @@ func (bm *BotManager) Step(dt float32) {
 		bm.despawnOneBot()
 	}
 
-	worldSize := bm.mgr.worldSize
-	islands := bm.mgr.world.Islands()
+	worldSize := bm.host.WorldSize()
+	islands := bm.host.Islands()
 
 	// Update AI behaviors
 	for id, bot := range bm.bots {
-		entity, exists := bm.mgr.world.GetEntity(id)
-		if !exists || entity.Type() != EntityShip {
+		ent, exists := bm.host.GetEntity(id)
+		if !exists || ent.Type() != entity.EntityShip {
 			delete(bm.bots, id)
 			continue
 		}
-		ship := entity.(*ShipEntity)
+		ship := ent.(*entity.ShipEntity)
 
 		if ship.Health() == 0 {
 			continue
@@ -212,9 +238,9 @@ func (bm *BotManager) Step(dt float32) {
 		}
 
 		// Priority C: Flotsam Crate Salvage (hook nearby crates within 70m)
-		if ship.HookState() == HookStateIdle && ship.HookCooldownSec() <= 0 {
+		if ship.HookState() == entity.HookStateIdle && ship.HookCooldownSec() <= 0 {
 			if crateID := bm.scanNearbyCrate(ship); crateID != 0 {
-				_ = LaunchHook(bm.mgr.world, ship, crateID)
+				_ = bm.host.LaunchHook(ship, crateID)
 			}
 		}
 
@@ -262,7 +288,7 @@ func (bm *BotManager) Step(dt float32) {
 }
 
 func (bm *BotManager) spawnBot() {
-	shipID := bm.mgr.world.AllocID()
+	shipID := bm.host.AllocID()
 
 	// Assign archetype: 50% Trader, 30% Patrol, 20% Corsair
 	roll := rand.IntN(10)
@@ -280,7 +306,7 @@ func (bm *BotManager) spawnBot() {
 		name = corsairCaptainNames[rand.IntN(len(corsairCaptainNames))]
 	}
 
-	islands := bm.mgr.world.Islands()
+	islands := bm.host.Islands()
 	var spawnX, spawnZ float32
 	homeIdx := 0
 	targetIdx := 0
@@ -344,7 +370,7 @@ func (bm *BotManager) spawnBot() {
 			targetZ = home.Z
 		}
 	} else {
-		spawnX, spawnZ = bm.mgr.sessionMgr.FindSafeSpawnCoordinates()
+		spawnX, spawnZ = bm.host.FindSafeSpawnCoordinates()
 		targetX = spawnX
 		targetZ = spawnZ
 	}
@@ -353,17 +379,17 @@ func (bm *BotManager) spawnBot() {
 	if spawnX < margin {
 		spawnX = margin
 	}
-	if spawnX > bm.mgr.worldSize-margin {
-		spawnX = bm.mgr.worldSize - margin
+	if spawnX > bm.host.WorldSize()-margin {
+		spawnX = bm.host.WorldSize() - margin
 	}
 	if spawnZ < margin {
 		spawnZ = margin
 	}
-	if spawnZ > bm.mgr.worldSize-margin {
-		spawnZ = bm.mgr.worldSize - margin
+	if spawnZ > bm.host.WorldSize()-margin {
+		spawnZ = bm.host.WorldSize() - margin
 	}
 
-	ship := bm.mgr.world.NewShip(shipID, name, spawnX, spawnZ)
+	ship := bm.host.NewShip(shipID, name, spawnX, spawnZ)
 	switch archetype {
 	case BotArchetypeTrader:
 		if rand.IntN(10) < 4 {
@@ -403,8 +429,8 @@ func (bm *BotManager) spawnBot() {
 		}
 	}
 
-	bm.mgr.world.AddEntity(ship)
-	bm.mgr.grid.Insert(ship.ID(), ship.X(), ship.Z())
+	bm.host.AddEntity(ship)
+	bm.host.Grid().Insert(ship.ID(), ship.X(), ship.Z())
 
 	bm.bots[shipID] = &botShipRecord{
 		shipID:          shipID,
@@ -446,17 +472,17 @@ func (bm *BotManager) despawnOneBot() {
 		return
 	}
 
-	humanPositions := bm.mgr.HumanPlayerPositions()
+	humanPositions := bm.host.HumanPlayerPositions()
 	var bestBotID uint32
 	var maxScore float32 = -math.MaxFloat32
 
 	for id, bot := range bm.bots {
-		entity, exists := bm.mgr.world.GetEntity(id)
-		if !exists || entity.Type() != EntityShip {
+		ent, exists := bm.host.GetEntity(id)
+		if !exists || ent.Type() != entity.EntityShip {
 			bestBotID = id
 			break
 		}
-		ship := entity.(*ShipEntity)
+		ship := ent.(*entity.ShipEntity)
 
 		if len(humanPositions) == 0 {
 			bestBotID = id
@@ -485,8 +511,8 @@ func (bm *BotManager) despawnOneBot() {
 	}
 
 	if bestBotID != 0 {
-		bm.mgr.world.RemoveEntity(bestBotID)
-		bm.mgr.grid.Remove(bestBotID)
+		bm.host.RemoveEntity(bestBotID)
+		bm.host.Grid().Remove(bestBotID)
 		delete(bm.bots, bestBotID)
 	}
 }

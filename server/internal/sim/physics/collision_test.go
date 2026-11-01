@@ -1,22 +1,23 @@
-package sim_test
+package physics_test
 
 import (
 	"math"
 	"testing"
 
 	"github.com/LCmaster/corsair-io/server/internal/config"
-	"github.com/LCmaster/corsair-io/server/internal/sim"
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
+	"github.com/LCmaster/corsair-io/server/internal/sim/physics"
 )
 
 func TestCollision_ShipShipPassThrough(t *testing.T) {
-	shipA := sim.NewShipEntity(1, "ShipA", 100, 100)
-	shipB := sim.NewShipEntity(2, "ShipB", 110, 100) // distance = 10 < 2 * 12 (radius 12 each, overlapping)
+	shipA := entity.NewShipEntity(1, "ShipA", 100, 100)
+	shipB := entity.NewShipEntity(2, "ShipB", 110, 100) // distance = 10 < 2 * 12 (radius 12 each, overlapping)
 	shipA.SetSpeed(20.0)
 	shipB.SetSpeed(20.0)
 	initHpA := shipA.Health()
 	initHpB := shipB.Health()
 
-	sim.ResolveShipCollisions([]*sim.ShipEntity{shipA, shipB})
+	physics.ResolveShipCollisions([]*entity.ShipEntity{shipA, shipB})
 
 	// Verify ships maintain exact positions (no physical displacement or separation)
 	if shipA.X() != 100 || shipA.Z() != 100 {
@@ -38,7 +39,7 @@ func TestCollision_ShipShipPassThrough(t *testing.T) {
 }
 
 func TestCollision_IslandPushout(t *testing.T) {
-	ship := sim.NewShipEntity(1, "Ship", 200, 200)
+	ship := entity.NewShipEntity(1, "Ship", 200, 200)
 	ship.SetSpeed(15.0)
 	island := config.Island{
 		Id:         1,
@@ -50,7 +51,7 @@ func TestCollision_IslandPushout(t *testing.T) {
 	}
 
 	// Ship is at (200, 200), Island at (220, 200) -> distance is 20, but minDist = 75 + 12 = 87
-	sim.ResolveIslandCollision(ship, island)
+	physics.ResolveIslandCollision(ship, island)
 
 	dx := ship.X() - island.X
 	dz := ship.Z() - island.Z
@@ -79,13 +80,13 @@ func TestCollision_IslandGlancingDeflection(t *testing.T) {
 	}
 
 	// Ship at (200, 150) -> south of island center (dx=0, dz=-50), penetrating minDist = 75 + 12 = 87
-	ship := sim.NewShipEntity(1, "GlancingShip", 200, 150)
+	ship := entity.NewShipEntity(1, "GlancingShip", 200, 150)
 	// Heading slightly East of North (e.g. 0.3 rad, pointing into land and towards East)
 	initialHeading := float32(0.3)
 	ship.SetHeading(initialHeading)
 	ship.SetSpeed(10.0)
 
-	sim.ResolveIslandCollision(ship, island)
+	physics.ResolveIslandCollision(ship, island)
 
 	// Inward normal is from (200,200) to (200,150) -> nx=0, nz=-1 (pointing South)
 	// Normal angle Atan2(0, -1) = Pi (or -Pi)
@@ -115,11 +116,11 @@ func TestCollision_IslandDockPerimeterFreeSailing(t *testing.T) {
 
 	// Ship is at (500, 395) -> distance is 105m.
 	// 105m > Collision Radius + Ship Radius (97m), but strictly within DockRadius (120m).
-	ship := sim.NewShipEntity(1, "HarborSailor", 500, 395)
+	ship := entity.NewShipEntity(1, "HarborSailor", 500, 395)
 	ship.SetSpeed(14.0)
 	ship.SetHeading(0.0)
 
-	sim.ResolveIslandCollision(ship, island)
+	physics.ResolveIslandCollision(ship, island)
 
 	// Ship should NOT be moved or slowed down
 	if ship.X() != 500 || ship.Z() != 395 {
@@ -140,16 +141,16 @@ func TestCollision_ResolveIslandCollisions_SkipsDocked(t *testing.T) {
 		DockRadius: 100, // collision is (50+100)/2 = 75m. minDist = 75+12 = 87m.
 	}
 
-	dockedShip := sim.NewShipEntity(1, "DockedVessel", 100, 120)
+	dockedShip := entity.NewShipEntity(1, "DockedVessel", 100, 120)
 	dockedShip.SetDocked(true, 1)
 	dockedShip.SetSpeed(0)
 
-	undockedShip := sim.NewShipEntity(2, "CrashingVessel", 100, 120)
+	undockedShip := entity.NewShipEntity(2, "CrashingVessel", 100, 120)
 	undockedShip.SetDocked(false, 0)
 	undockedShip.SetHeading(float32(math.Pi)) // sailing South into North shore
 	undockedShip.SetSpeed(10.0)
 
-	sim.ResolveIslandCollisions([]*sim.ShipEntity{dockedShip, undockedShip}, []config.Island{island})
+	physics.ResolveIslandCollisions([]*entity.ShipEntity{dockedShip, undockedShip}, []config.Island{island})
 
 	// Docked ship was skipped
 	if dockedShip.Z() != 120 {
@@ -168,7 +169,7 @@ func TestCollision_ResolveIslandCollisions_SkipsDocked(t *testing.T) {
 }
 
 func TestCollision_SandbarDraftModifier(t *testing.T) {
-	ship := sim.NewShipEntity(1, "Sloop", 300, 300)
+	ship := entity.NewShipEntity(1, "Sloop", 300, 300)
 	ship.SetSpeed(20.0)
 
 	sandbarCircle := config.Sandbar{
@@ -179,7 +180,7 @@ func TestCollision_SandbarDraftModifier(t *testing.T) {
 	}
 
 	// Sloop draft is 100% shallow water friendly, but let's test draft modifier application
-	mod := sim.CalculateSandbarModifier(ship, []config.Sandbar{sandbarCircle})
+	mod := physics.CalculateSandbarModifier(ship, []config.Sandbar{sandbarCircle})
 	if mod <= 0 || mod > 1.0 {
 		t.Fatalf("expected valid sandbar modifier in (0, 1], got %f", mod)
 	}
@@ -198,13 +199,13 @@ func TestCollision_SandbarDraftModifier(t *testing.T) {
 		},
 	}
 	// At the center crest (depth -0.75m), a Sloop (draft 1.10m) experiences keel grounding drag (~0.51)
-	modInside := sim.CalculateSandbarModifier(ship, []config.Sandbar{sandbarPoly})
+	modInside := physics.CalculateSandbarModifier(ship, []config.Sandbar{sandbarPoly})
 	if modInside < 0.35 || modInside > 0.65 {
 		t.Fatalf("expected grounding drag ~0.51 for ship grounded at sandbar crest, got %f", modInside)
 	}
 
-	outsideShip := sim.NewShipEntity(2, "Sloop", 500, 500)
-	modOutside := sim.CalculateSandbarModifier(outsideShip, []config.Sandbar{sandbarPoly})
+	outsideShip := entity.NewShipEntity(2, "Sloop", 500, 500)
+	modOutside := physics.CalculateSandbarModifier(outsideShip, []config.Sandbar{sandbarPoly})
 	if modOutside != 1.0 {
 		t.Fatalf("expected 1.0 for ship outside polygon sandbar, got %f", modOutside)
 	}
@@ -212,10 +213,10 @@ func TestCollision_SandbarDraftModifier(t *testing.T) {
 
 func TestCollision_WorldBoundsClamp(t *testing.T) {
 	worldSize := float32(2000)
-	ship := sim.NewShipEntity(1, "EscapingShip", -50, 2050)
+	ship := entity.NewShipEntity(1, "EscapingShip", -50, 2050)
 	radius := ship.Radius() // 12.0
 
-	sim.ClampWorldBounds(ship, worldSize)
+	physics.ClampWorldBounds(ship, worldSize)
 
 	if ship.X() != radius {
 		t.Fatalf("expected X clamped to ship radius %f, got %f", radius, ship.X())
@@ -228,7 +229,7 @@ func TestCollision_WorldBoundsClamp(t *testing.T) {
 
 func TestCollision_WorldBoundsSmoothSliding(t *testing.T) {
 	worldSize := float32(2000)
-	ship := sim.NewShipEntity(1, "SlidingShip", worldSize-12.0, 1000.0) // Against East wall
+	ship := entity.NewShipEntity(1, "SlidingShip", worldSize-12.0, 1000.0) // Against East wall
 	ship.SetHeading(0.0)                                                // Heading North along the wall
 	ship.SetSpeed(15.0)
 	ship.SetThrottle(1)
@@ -236,7 +237,7 @@ func TestCollision_WorldBoundsSmoothSliding(t *testing.T) {
 	ship.SetLateralSpeed(2.0) // Outward drift pushing into East wall
 
 	// Clamp bounds
-	sim.ClampWorldBounds(ship, worldSize)
+	physics.ClampWorldBounds(ship, worldSize)
 
 	// East position stays clamped at worldSize - radius
 	if ship.X() != worldSize-ship.Radius() {
@@ -250,8 +251,8 @@ func TestCollision_WorldBoundsSmoothSliding(t *testing.T) {
 
 	// Step forward kinematics along boundary: vessel slides North smoothly along the perimeter!
 	dt := float32(0.05)
-	sim.StepShipKinematics(ship, dt)
-	sim.ClampWorldBounds(ship, worldSize)
+	physics.StepShipKinematics(ship, dt)
+	physics.ClampWorldBounds(ship, worldSize)
 
 	if ship.Z() <= 1000.0 {
 		t.Fatalf("expected ship to slide smoothly North along wall, got Z=%f", ship.Z())
@@ -263,9 +264,9 @@ func TestCollision_WorldBoundsSmoothSliding(t *testing.T) {
 
 func TestCollision_CrateBoundsClamp(t *testing.T) {
 	worldSize := float32(2000)
-	crate := sim.NewCrateEntity(1, -20.0, 2050.0, 100, 5)
+	crate := entity.NewCrateEntity(1, -20.0, 2050.0, 100, 5)
 
-	sim.ClampCrateBounds(crate, worldSize)
+	physics.ClampCrateBounds(crate, worldSize)
 
 	if crate.X() < 4.0 || crate.X() > worldSize-4.0 {
 		t.Fatalf("expected crate X clamped within bounds, got %f", crate.X())
@@ -288,7 +289,7 @@ func TestCollision_StationaryTurn_UnstuckFromBeach(t *testing.T) {
 
 	// Ship at (500, 413) -> exactly touching South perimeter (500 - 87 = 413).
 	// Ship is pointing North (heading = 0), straight into the island.
-	ship := sim.NewShipEntity(1, "StuckShip", 500, 413)
+	ship := entity.NewShipEntity(1, "StuckShip", 500, 413)
 	ship.SetHeading(0.0)
 	ship.SetSpeed(0)
 	ship.SetThrottle(0)
@@ -299,8 +300,8 @@ func TestCollision_StationaryTurn_UnstuckFromBeach(t *testing.T) {
 	dt := float32(0.05)
 	// Turn for 3.5 seconds (70 ticks)
 	for i := 0; i < 70; i++ {
-		sim.StepShipKinematics(ship, dt)
-		sim.ResolveIslandCollision(ship, island)
+		physics.StepShipKinematics(ship, dt)
+		physics.ResolveIslandCollision(ship, island)
 	}
 
 	// Vessel turned significantly away from North (heading > 1.5 rad ~ 86 degrees)
@@ -312,8 +313,8 @@ func TestCollision_StationaryTurn_UnstuckFromBeach(t *testing.T) {
 	ship.SetRudder(0)
 	ship.SetThrottle(3)
 	for i := 0; i < 40; i++ { // 2 seconds
-		sim.StepShipKinematics(ship, dt)
-		sim.ResolveIslandCollision(ship, island)
+		physics.StepShipKinematics(ship, dt)
+		physics.ResolveIslandCollision(ship, island)
 	}
 
 	// Ship has moved away from island (Z was 413, moving south means Z should decrease or distance from center should increase)
@@ -332,7 +333,7 @@ func TestCollision_StationaryTurn_UnstuckFromWorldLimit(t *testing.T) {
 	worldSize := float32(2000)
 	// Ship pressed against North world limit (Z = worldSize - radius = 2000 - 12 = 1988)
 	// Heading North (0.0 rad) into the boundary, at standstill
-	ship := sim.NewShipEntity(1, "WallShip", 1000, worldSize-12.0)
+	ship := entity.NewShipEntity(1, "WallShip", 1000, worldSize-12.0)
 	ship.SetHeading(0.0)
 	ship.SetSpeed(0)
 	ship.SetThrottle(0)
@@ -342,8 +343,8 @@ func TestCollision_StationaryTurn_UnstuckFromWorldLimit(t *testing.T) {
 
 	dt := float32(0.05)
 	for i := 0; i < 70; i++ { // 3.5s
-		sim.StepShipKinematics(ship, dt)
-		sim.ClampWorldBounds(ship, worldSize)
+		physics.StepShipKinematics(ship, dt)
+		physics.ClampWorldBounds(ship, worldSize)
 	}
 
 	if ship.Heading() > -1.5 {
@@ -354,8 +355,8 @@ func TestCollision_StationaryTurn_UnstuckFromWorldLimit(t *testing.T) {
 	ship.SetRudder(0)
 	ship.SetThrottle(2)
 	for i := 0; i < 40; i++ {
-		sim.StepShipKinematics(ship, dt)
-		sim.ClampWorldBounds(ship, worldSize)
+		physics.StepShipKinematics(ship, dt)
+		physics.ClampWorldBounds(ship, worldSize)
 	}
 
 	// Ship position has sailed back into the world (Z < 1988)
@@ -376,12 +377,12 @@ func TestIslandCollision_TangentialReorientation(t *testing.T) {
 	}
 
 	// Ship at (500, 420) sailing North directly into the South shore of the island (heading = 0.0 rad)
-	ship := sim.NewShipEntity(1, "EscapingVessel", 500, 420)
+	ship := entity.NewShipEntity(1, "EscapingVessel", 500, 420)
 	ship.SetHeading(0.0)
 	ship.SetSpeed(15.0)
 	ship.SetThrottle(3)
 
-	sim.ResolveIslandCollision(ship, island)
+	physics.ResolveIslandCollision(ship, island)
 
 	// Inward normal is from (500, 500) to (500, 420) -> nx=0, nz=-1 (pointing South)
 	// Tangent CW = (nz, -nx) = (-1, 0) (pointing West, angle = -Pi/2)
@@ -408,27 +409,27 @@ func TestIslandCollision_AngleSpeedRetention(t *testing.T) {
 	}
 
 	// 1. Head-on impact (cosAlpha = 1.0 >= 0.8 -> eta = 0.50)
-	headOnShip := sim.NewShipEntity(1, "HeadOn", 500, 420)
+	headOnShip := entity.NewShipEntity(1, "HeadOn", 500, 420)
 	headOnShip.SetHeading(0.0) // pointing North into South shore (nx=0, nz=-1)
 	headOnShip.SetSpeed(20.0)
-	sim.ResolveIslandCollision(headOnShip, island)
+	physics.ResolveIslandCollision(headOnShip, island)
 	expectedHeadOnSpeed := float32(20.0 * 0.50) // 10.0
 	if math.Abs(float64(headOnShip.Speed()-expectedHeadOnSpeed)) > 0.01 {
 		t.Fatalf("expected head-on speed %f, got %f", expectedHeadOnSpeed, headOnShip.Speed())
 	}
 
 	// 2. Slow ship speed floor test (speed 2.0 -> floor 5.0)
-	slowShip := sim.NewShipEntity(2, "SlowShip", 500, 420)
+	slowShip := entity.NewShipEntity(2, "SlowShip", 500, 420)
 	slowShip.SetHeading(0.0)
 	slowShip.SetSpeed(2.0)
-	sim.ResolveIslandCollision(slowShip, island)
+	physics.ResolveIslandCollision(slowShip, island)
 	if slowShip.Speed() != 5.0 {
 		t.Fatalf("expected 5.0 knot floor, got %f", slowShip.Speed())
 	}
 }
 
 func TestIslandCollision_SteeringLockCountdown(t *testing.T) {
-	ship := sim.NewShipEntity(1, "LockShip", 100, 100)
+	ship := entity.NewShipEntity(1, "LockShip", 100, 100)
 	ship.SetCollisionEscapeTimer(0.50)
 	ship.SetRudder(1) // player tries to steer starboard
 	ship.SetSpeed(10.0)
@@ -436,19 +437,19 @@ func TestIslandCollision_SteeringLockCountdown(t *testing.T) {
 	initialHeading := ship.Heading()
 
 	// Stepping kinematics while timer > 0 should ignore rudder (rudder=0, heading unchanged)
-	sim.StepShipKinematics(ship, 0.05)
+	physics.StepShipKinematics(ship, 0.05)
 	if ship.Heading() != initialHeading {
 		t.Fatalf("expected heading unchanged during steering lock, got %f", ship.Heading())
 	}
 
 	// Step cooldowns past 0.5s
-	sim.StepShipCooldowns(ship, 0.55)
+	ship.StepCooldowns(0.55)
 	if ship.CollisionEscapeTimer() != 0 {
 		t.Fatalf("expected timer expired, got %f", ship.CollisionEscapeTimer())
 	}
 
 	// Steering resumes
-	sim.StepShipKinematics(ship, 0.05)
+	physics.StepShipKinematics(ship, 0.05)
 	if ship.Heading() == initialHeading {
 		t.Fatalf("expected rudder to turn ship once escape timer expired")
 	}
@@ -465,7 +466,7 @@ func TestIslandCollision_FullEscapeSequence(t *testing.T) {
 	}
 
 	// Ship sailing North directly towards the island
-	ship := sim.NewShipEntity(1, "TortugaCrasher", 1000, 830) // distance = 170 (just outside)
+	ship := entity.NewShipEntity(1, "TortugaCrasher", 1000, 830) // distance = 170 (just outside)
 	ship.SetHeading(0.0)
 	ship.SetSpeed(15.0)
 	ship.SetThrottle(3)
@@ -475,9 +476,9 @@ func TestIslandCollision_FullEscapeSequence(t *testing.T) {
 
 	// Simulate 40 ticks (2.0 seconds)
 	for tick := 0; tick < 40; tick++ {
-		sim.StepShipKinematics(ship, dt)
-		sim.StepShipCooldowns(ship, dt)
-		sim.ResolveIslandCollision(ship, island)
+		physics.StepShipKinematics(ship, dt)
+		ship.StepCooldowns(dt)
+		physics.ResolveIslandCollision(ship, island)
 	}
 
 	// After 2.0 seconds, the ship must have cleanly turned and sailed away from the island
@@ -521,12 +522,12 @@ func TestCollision_SweptAntiTunneling(t *testing.T) {
 	// Ship moving East at 60 knots (~31 m/s)
 	// In a single tick or lag spike, it leaps from x = 970 (local -30) to x = 1030 (local +30).
 	// Under a simple point check, the ship would completely tunnel through the 10m spit!
-	ship := sim.NewShipEntity(1, "SpeedySloop", 1030, 1000)
+	ship := entity.NewShipEntity(1, "SpeedySloop", 1030, 1000)
 	ship.SetPrevPos(970, 1000)
 	ship.SetSpeed(30.0)
 	ship.SetHeading(float32(math.Pi / 2)) // East
 
-	sim.ResolveIslandCollision(ship, spit)
+	physics.ResolveIslandCollision(ship, spit)
 
 	// Ship MUST be caught by swept collision on the west approach side (x < 1000)!
 	if ship.X() >= 1000 {
@@ -553,9 +554,9 @@ func TestCollision_DraftGrounding(t *testing.T) {
 	}
 
 	// Shallow Sloop (draft 1.10m) traversing the outer apron of the sandbar (depth ~-2.2m)
-	sloop := sim.NewShipEntity(1, "ShallowSloop", 500, 532)
+	sloop := entity.NewShipEntity(1, "ShallowSloop", 500, 532)
 	sloop.SetShipVariant(0) // Sloop: draft 1.10m
-	sloopMod := sim.CalculateSandbarModifier(sloop, []config.Sandbar{sandbar})
+	sloopMod := physics.CalculateSandbarModifier(sloop, []config.Sandbar{sandbar})
 
 	// Sloop clearance > 0.60m => full speed or near full speed (multiplier >= 0.95)
 	if sloopMod < 0.95 {
@@ -563,9 +564,9 @@ func TestCollision_DraftGrounding(t *testing.T) {
 	}
 
 	// War Galleon (draft 3.40m) at the exact same location
-	galleon := sim.NewShipEntity(2, "HeavyGalleon", 500, 532)
+	galleon := entity.NewShipEntity(2, "HeavyGalleon", 500, 532)
 	galleon.SetShipVariant(5) // War Galleon: draft 3.40m
-	galleonMod := sim.CalculateSandbarModifier(galleon, []config.Sandbar{sandbar})
+	galleonMod := physics.CalculateSandbarModifier(galleon, []config.Sandbar{sandbar})
 
 	// Galleon clearance <= 0 => keel grinding drag (multiplier <= 0.60)
 	if galleonMod > 0.65 {
@@ -591,13 +592,13 @@ func TestCollision_ConcaveCornerResolution(t *testing.T) {
 		},
 	}
 
-	ship := sim.NewShipEntity(1, "FjordExplorer", 2000, 2005)
+	ship := entity.NewShipEntity(1, "FjordExplorer", 2000, 2005)
 	ship.SetPrevPos(2000, 2025)
 	ship.SetSpeed(20.0)
 	ship.SetHeading(float32(math.Pi)) // Sailing South directly into the vertex
 
 	// Resolve collision: should safely clamp at corner without crashing or producing NaNs
-	sim.ResolveIslandCollision(ship, fjord)
+	physics.ResolveIslandCollision(ship, fjord)
 
 	if math.IsNaN(float64(ship.X())) || math.IsNaN(float64(ship.Z())) {
 		t.Fatalf("collision resolution in concave corner produced NaN position: (%f, %f)", ship.X(), ship.Z())

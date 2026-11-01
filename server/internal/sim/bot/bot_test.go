@@ -1,4 +1,4 @@
-package sim_test
+package bot_test
 
 import (
 	"math"

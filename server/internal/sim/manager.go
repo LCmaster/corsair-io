@@ -5,7 +5,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/LCmaster/corsair-io/server/internal/config"
 	"github.com/LCmaster/corsair-io/server/internal/protocol"
+	"github.com/LCmaster/corsair-io/server/internal/sim/bot"
 )
 
 // SnapshotSink is a callback that delivers a built snapshot to a client connection.
@@ -112,10 +114,7 @@ func (m *Manager) HumanPlayerCount() int {
 }
 
 // Vec2 represents a 2D coordinate in world space.
-type Vec2 struct {
-	X float32
-	Z float32
-}
+type Vec2 = bot.Vec2
 
 // HumanPlayerPositions returns coordinates of all active human player ships.
 func (m *Manager) HumanPlayerPositions() []Vec2 {
@@ -292,4 +291,54 @@ func (m *Manager) step(tick uint64, dt float32) {
 			sink(snap)
 		}
 	}
+}
+
+// FindSafeSpawnCoordinates returns safe coordinates for ship spawning away from island shores.
+func (m *Manager) FindSafeSpawnCoordinates() (float32, float32) {
+	return m.sessionMgr.FindSafeSpawnCoordinates()
+}
+
+// LaunchHook fires a grappling hook from ship toward a targeted flotsam crate.
+func (m *Manager) LaunchHook(ship *ShipEntity, crateID uint32) error {
+	return LaunchHook(m.world, ship, crateID)
+}
+
+// FireBroadside fires broadside cannons from ship toward aim coordinates.
+func (m *Manager) FireBroadside(ship *ShipEntity, aimYaw, dist float32) (*ProjectileEntity, error) {
+	return FireBroadside(m.world, ship, aimYaw, dist)
+}
+
+// WorldSize returns edge dimension in world units.
+func (m *Manager) WorldSize() float32 {
+	return m.worldSize
+}
+
+// Islands returns all islands in the world.
+func (m *Manager) Islands() []config.Island {
+	return m.world.Islands()
+}
+
+// GetEntity retrieves an entity by ID.
+func (m *Manager) GetEntity(id uint32) (Entity, bool) {
+	return m.world.GetEntity(id)
+}
+
+// AllocID allocates a new unique entity ID.
+func (m *Manager) AllocID() uint32 {
+	return m.world.AllocID()
+}
+
+// NewShip instantiates a new ship entity.
+func (m *Manager) NewShip(id uint32, name string, x, z float32) *ShipEntity {
+	return m.world.NewShip(id, name, x, z)
+}
+
+// AddEntity registers an entity into the simulation world.
+func (m *Manager) AddEntity(e Entity) {
+	m.world.AddEntity(e)
+}
+
+// RemoveEntity removes an entity from the simulation world.
+func (m *Manager) RemoveEntity(id uint32) {
+	m.world.RemoveEntity(id)
 }

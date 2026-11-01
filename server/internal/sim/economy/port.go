@@ -1,4 +1,4 @@
-package sim
+package economy
 
 import (
 	"errors"
@@ -6,6 +6,7 @@ import (
 
 	"github.com/LCmaster/corsair-io/server/internal/config"
 	"github.com/LCmaster/corsair-io/server/internal/protocol"
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
 )
 
 var (
@@ -48,8 +49,8 @@ func UpgradeCost(tier uint8) uint32 {
 }
 
 // CalculateShipTradeInCredit computes 60% rebate on current hull variant and installed upgrades.
-func CalculateShipTradeInCredit(ship *ShipEntity) uint32 {
-	currentVariant := GetShipVariant(ship.ShipVariant())
+func CalculateShipTradeInCredit(ship *entity.ShipEntity) uint32 {
+	currentVariant := entity.GetShipVariant(ship.ShipVariant())
 	totalValue := currentVariant.BaseCost
 
 	for track := uint8(0); track < 3; track++ {
@@ -62,14 +63,19 @@ func CalculateShipTradeInCredit(ship *ShipEntity) uint32 {
 	return uint32(float64(totalValue) * 0.60)
 }
 
+// IslandProvider supplies island information for port interactions.
+type IslandProvider interface {
+	Islands() []config.Island
+}
+
 // PortHandler executes authoritative island port transactions.
 type PortHandler struct {
-	world   *World
+	world   IslandProvider
 	bankCap uint32
 }
 
 // NewPortHandler creates a PortHandler instance.
-func NewPortHandler(world *World, bankCap uint32) *PortHandler {
+func NewPortHandler(world IslandProvider, bankCap uint32) *PortHandler {
 	if bankCap == 0 {
 		bankCap = DefaultBankCap
 	}
@@ -80,7 +86,7 @@ func NewPortHandler(world *World, bankCap uint32) *PortHandler {
 }
 
 // HandlePortAction dispatches a CmdPortAction and returns the updated MsgPortMarketPayload.
-func (h *PortHandler) HandlePortAction(ship *ShipEntity, cmd *protocol.CmdPortActionPayload) (*protocol.MsgPortMarketPayload, error) {
+func (h *PortHandler) HandlePortAction(ship *entity.ShipEntity, cmd *protocol.CmdPortActionPayload) (*protocol.MsgPortMarketPayload, error) {
 	if !ship.IsDocked() {
 		return nil, ErrNotDocked
 	}
@@ -138,7 +144,7 @@ func (h *PortHandler) HandlePortAction(ship *ShipEntity, cmd *protocol.CmdPortAc
 	return h.BuildPortMarketPayload(ship)
 }
 
-func (h *PortHandler) getDockedIsland(ship *ShipEntity) (config.Island, bool) {
+func (h *PortHandler) getDockedIsland(ship *entity.ShipEntity) (config.Island, bool) {
 	dockedID := ship.DockedIslandID()
 	for _, isle := range h.world.Islands() {
 		if uint8(isle.Id) == dockedID {
@@ -148,7 +154,7 @@ func (h *PortHandler) getDockedIsland(ship *ShipEntity) (config.Island, bool) {
 	return config.Island{}, false
 }
 
-func (h *PortHandler) depositGold(ship *ShipEntity, amount uint32) error {
+func (h *PortHandler) depositGold(ship *entity.ShipEntity, amount uint32) error {
 	if amount == 0 || amount > ship.Gold() {
 		amount = ship.Gold()
 	}
@@ -172,7 +178,7 @@ func (h *PortHandler) depositGold(ship *ShipEntity, amount uint32) error {
 	return ErrInsufficientGold
 }
 
-func (h *PortHandler) withdrawGold(ship *ShipEntity, amount uint32) error {
+func (h *PortHandler) withdrawGold(ship *entity.ShipEntity, amount uint32) error {
 	if amount == 0 || amount > ship.BankGold() {
 		amount = ship.BankGold()
 	}
@@ -187,7 +193,7 @@ func (h *PortHandler) withdrawGold(ship *ShipEntity, amount uint32) error {
 	return ErrInsufficientBankGold
 }
 
-func (h *PortHandler) repairWood(ship *ShipEntity, qty uint16) error {
+func (h *PortHandler) repairWood(ship *entity.ShipEntity, qty uint16) error {
 	if ship.Health() >= ship.MaxHealth() {
 		return nil
 	}
@@ -215,7 +221,7 @@ func (h *PortHandler) repairWood(ship *ShipEntity, qty uint16) error {
 	return nil
 }
 
-func (h *PortHandler) repairGold(ship *ShipEntity, maxGold uint32) error {
+func (h *PortHandler) repairGold(ship *entity.ShipEntity, maxGold uint32) error {
 	if ship.Health() >= ship.MaxHealth() {
 		return nil
 	}
@@ -248,7 +254,7 @@ func (h *PortHandler) repairGold(ship *ShipEntity, maxGold uint32) error {
 	return nil
 }
 
-func (h *PortHandler) buyCommodity(ship *ShipEntity, island config.Island, commodityId uint8, qty uint16) error {
+func (h *PortHandler) buyCommodity(ship *entity.ShipEntity, island config.Island, commodityId uint8, qty uint16) error {
 	if qty == 0 {
 		return nil
 	}
@@ -272,7 +278,7 @@ func (h *PortHandler) buyCommodity(ship *ShipEntity, island config.Island, commo
 	return nil
 }
 
-func (h *PortHandler) sellCommodity(ship *ShipEntity, island config.Island, commodityId uint8, qty uint16) error {
+func (h *PortHandler) sellCommodity(ship *entity.ShipEntity, island config.Island, commodityId uint8, qty uint16) error {
 	available := ship.CargoQty(commodityId)
 	if available == 0 {
 		return ErrInsufficientCargo
@@ -298,12 +304,12 @@ func (h *PortHandler) sellCommodity(ship *ShipEntity, island config.Island, comm
 	return nil
 }
 
-func (h *PortHandler) buyShip(ship *ShipEntity, targetVariantId uint8) error {
-	if int(targetVariantId) >= len(ShipVariants) {
+func (h *PortHandler) buyShip(ship *entity.ShipEntity, targetVariantId uint8) error {
+	if int(targetVariantId) >= len(entity.ShipVariants) {
 		return ErrInvalidShipVariant
 	}
 
-	targetVariant := GetShipVariant(targetVariantId)
+	targetVariant := entity.GetShipVariant(targetVariantId)
 	if ship.CargoSlotsUsed() > targetVariant.CargoHold {
 		return ErrTradeInOverCapacity
 	}
@@ -328,7 +334,7 @@ func (h *PortHandler) buyShip(ship *ShipEntity, targetVariantId uint8) error {
 	return nil
 }
 
-func (h *PortHandler) upgradeShip(ship *ShipEntity, track uint8) error {
+func (h *PortHandler) upgradeShip(ship *entity.ShipEntity, track uint8) error {
 	if track >= 3 {
 		return ErrInvalidUpgradeTier
 	}
@@ -350,7 +356,7 @@ func (h *PortHandler) upgradeShip(ship *ShipEntity, track uint8) error {
 }
 
 // BuildPortMarketPayload constructs the MsgPortMarketPayload for the ship's current port.
-func (h *PortHandler) BuildPortMarketPayload(ship *ShipEntity) (*protocol.MsgPortMarketPayload, error) {
+func (h *PortHandler) BuildPortMarketPayload(ship *entity.ShipEntity) (*protocol.MsgPortMarketPayload, error) {
 	if !ship.IsDocked() {
 		return nil, ErrNotDocked
 	}

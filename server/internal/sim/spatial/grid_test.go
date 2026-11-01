@@ -1,13 +1,13 @@
-package sim_test
+package spatial_test
 
 import (
 	"testing"
 
-	"github.com/LCmaster/corsair-io/server/internal/sim"
+	"github.com/LCmaster/corsair-io/server/internal/sim/spatial"
 )
 
 func TestSpatialGrid_InsertUpdateQuery(t *testing.T) {
-	grid := sim.NewSpatialGrid(100) // cell size 100
+	grid := spatial.NewSpatialGrid(100) // cell size 100
 
 	// Entity 1 at (50, 50)
 	grid.Insert(1, 50, 50)
@@ -52,7 +52,7 @@ func TestSpatialGrid_InsertUpdateQuery(t *testing.T) {
 }
 
 func BenchmarkSpatialGrid_QueryRadius(b *testing.B) {
-	grid := sim.NewSpatialGrid(100)
+	grid := spatial.NewSpatialGrid(100)
 	for i := 0; i < 500; i++ {
 		x := float32((i * 37) % 2000)
 		z := float32((i * 73) % 2000)
