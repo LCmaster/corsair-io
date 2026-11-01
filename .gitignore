@@ -31,4 +31,6 @@ data/
 .idea/
 Thumbs.db
 .DS_Store
+*.blend1
+*.blend2
 

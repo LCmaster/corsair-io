@@ -54,7 +54,7 @@ type ShipVariant struct {
 }
 
 var ShipVariants = []ShipVariant{
-	{ID: 0, Name: "Standard Sloop", BaseHP: 100, MaxSpeed: 35.0, CargoHold: 16, Cannons: 2, BaseCost: 0},
+	{ID: 0, Name: "Starter Skiff", BaseHP: 100, MaxSpeed: 35.0, CargoHold: 16, Cannons: 2, BaseCost: 0},
 	{ID: 1, Name: "Reinforced Sloop", BaseHP: 130, MaxSpeed: 30.0, CargoHold: 24, Cannons: 2, BaseCost: 350},
 	{ID: 2, Name: "Raider Sloop", BaseHP: 90, MaxSpeed: 40.0, CargoHold: 12, Cannons: 4, BaseCost: 450},
 	{ID: 3, Name: "Raider Brig", BaseHP: 220, MaxSpeed: 32.0, CargoHold: 60, Cannons: 4, BaseCost: 1200},

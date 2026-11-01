@@ -398,7 +398,7 @@ func (bm *BotManager) spawnBot() {
 			ship.AddGold(uint32(280 + rand.IntN(200)))
 			ship.AddWood(uint16(45 + rand.IntN(30)))
 		} else {
-			ship.SetShipVariant(0) // Standard Sloop
+			ship.SetShipVariant(0) // Starter Skiff
 			ship.SetHealth(ship.MaxHealth())
 			ship.AddGold(uint32(120 + rand.IntN(100)))
 			ship.AddWood(uint16(20 + rand.IntN(15)))

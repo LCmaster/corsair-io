@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { EntityStore } from '$lib/game/entity_store';
 import { CameraController, type CameraMode } from './CameraController';
+import { SkiffMesh, preloadSkiffModel } from './SkiffMesh';
 import { SloopMesh, preloadShipModel } from './SloopMesh';
 import { GalleonMesh, preloadGalleonModel } from './GalleonMesh';
 import { AimReticle } from './AimReticle';
@@ -12,15 +13,33 @@ import { WorldEnvironment } from './WorldEnvironment';
 import { ProjectileManager } from './ProjectileManager';
 import { CrateManager } from './CrateManager';
 
-export type ShipMeshInstance = SloopMesh | GalleonMesh;
+export type ShipType = 'skiff' | 'sloop' | 'galleon';
+export type ShipMeshInstance = SkiffMesh | SloopMesh | GalleonMesh;
 
 export function isGalleonVariant(maxHealth: number): boolean {
 	// War Galleon BaseHP = 450, Trade Galleon BaseHP = 400
 	return maxHealth >= 380;
 }
 
-export function createShipMesh(isGalleon: boolean, isSelf: boolean): ShipMeshInstance {
-	return isGalleon ? new GalleonMesh(isSelf) : new SloopMesh(isSelf);
+export function getShipVariantType(maxHealth: number): ShipType {
+	if (maxHealth >= 380) return 'galleon';
+	if (maxHealth > 100) return 'sloop';
+	return 'skiff';
+}
+
+export function createShipMesh(type: ShipType | boolean, isSelf: boolean): ShipMeshInstance {
+	if (typeof type === 'boolean') {
+		return type ? new GalleonMesh(isSelf) : new SloopMesh(isSelf);
+	}
+	switch (type) {
+		case 'galleon':
+			return new GalleonMesh(isSelf);
+		case 'sloop':
+			return new SloopMesh(isSelf);
+		case 'skiff':
+		default:
+			return new SkiffMesh(isSelf);
+	}
 }
 
 export interface SceneManagerOptions {
@@ -72,6 +91,7 @@ export class SceneManager {
 	private selfThrottle = 0;
 
 	constructor(options: SceneManagerOptions) {
+		preloadSkiffModel();
 		preloadShipModel();
 		preloadGalleonModel();
 		this.canvas = options.canvas;
@@ -107,8 +127,8 @@ export class SceneManager {
 		this.projectileManager = new ProjectileManager(this.scene);
 		this.crateManager = new CrateManager(this.scene);
 
-		// 4. Local Self Ship
-		this.selfShipMesh = new SloopMesh();
+		// 4. Local Self Ship (Starter Skiff)
+		this.selfShipMesh = new SkiffMesh(true);
 		this.scene.add(this.selfShipMesh.group);
 		this.scene.add(this.selfShipMesh.wake.mesh);
 
@@ -162,16 +182,20 @@ export class SceneManager {
 		return sceneToWorld(pos.x, pos.z);
 	}
 
-	public setSelfShipType(type: 'sloop' | 'galleon'): void {
-		const needsGalleon = type === 'galleon';
-		const isCurrentlyGalleon = this.selfShipMesh instanceof GalleonMesh;
-		if (needsGalleon === isCurrentlyGalleon) return;
+	public setSelfShipType(type: ShipType): void {
+		let currentType: ShipType = 'skiff';
+		if (this.selfShipMesh instanceof GalleonMesh) {
+			currentType = 'galleon';
+		} else if (this.selfShipMesh instanceof SloopMesh) {
+			currentType = 'sloop';
+		}
+		if (type === currentType) return;
 
 		this.scene.remove(this.selfShipMesh.group);
 		this.scene.remove(this.selfShipMesh.wake.mesh);
 		this.selfShipMesh.dispose();
 
-		this.selfShipMesh = createShipMesh(needsGalleon, true);
+		this.selfShipMesh = createShipMesh(type, true);
 		this.scene.add(this.selfShipMesh.group);
 		this.scene.add(this.selfShipMesh.wake.mesh);
 	}
@@ -283,10 +307,15 @@ export class SceneManager {
 		let targetHeading = 0;
 
 		if (selfState) {
-			const shouldBeGalleon = isGalleonVariant(selfState.maxHealth);
-			const isCurrentlyGalleon = this.selfShipMesh instanceof GalleonMesh;
-			if (shouldBeGalleon !== isCurrentlyGalleon) {
-				this.setSelfShipType(shouldBeGalleon ? 'galleon' : 'sloop');
+			const targetType = getShipVariantType(selfState.maxHealth);
+			let currentType: ShipType = 'skiff';
+			if (this.selfShipMesh instanceof GalleonMesh) {
+				currentType = 'galleon';
+			} else if (this.selfShipMesh instanceof SloopMesh) {
+				currentType = 'sloop';
+			}
+			if (targetType !== currentType) {
+				this.setSelfShipType(targetType);
 			}
 
 			const selfPose = sampled?.ships.find((s) => s.id === selfState.shipId);
@@ -394,20 +423,22 @@ export class SceneManager {
 				activeRemoteIds.add(shipPose.id);
 
 				const remoteShipData = this.entityStore.getShips().get(shipPose.id);
-				const isGalleon = isGalleonVariant(remoteShipData?.maxHealth ?? 100);
+				const targetType = getShipVariantType(remoteShipData?.maxHealth ?? 100);
 
 				let mesh = this.remoteShipMeshes.get(shipPose.id);
-				if (
-					!mesh ||
-					(isGalleon && !(mesh instanceof GalleonMesh)) ||
-					(!isGalleon && !(mesh instanceof SloopMesh))
-				) {
+				const meshMatches =
+					mesh &&
+					((targetType === 'galleon' && mesh instanceof GalleonMesh) ||
+						(targetType === 'sloop' && mesh instanceof SloopMesh) ||
+						(targetType === 'skiff' && mesh instanceof SkiffMesh));
+
+				if (!mesh || !meshMatches) {
 					if (mesh) {
 						this.scene.remove(mesh.group);
 						this.scene.remove(mesh.wake.mesh);
 						mesh.dispose();
 					}
-					mesh = createShipMesh(isGalleon, false);
+					mesh = createShipMesh(targetType, false);
 					this.scene.add(mesh.group);
 					this.scene.add(mesh.wake.mesh);
 					this.remoteShipMeshes.set(shipPose.id, mesh);
