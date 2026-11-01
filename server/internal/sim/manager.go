@@ -1,6 +1,10 @@
 package sim
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/physics"
+	"github.com/LCmaster/corsair-io/server/internal/sim/economy"
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
+	"github.com/LCmaster/corsair-io/server/internal/sim/spatial"
 	"sort"
 	"sync"
 	"time"
@@ -19,12 +23,12 @@ type EventSink func(ev *protocol.MsgCombatEventPayload)
 // Manager coordinates the world, spatial indexing, tick loop, and client snapshot streaming.
 type Manager struct {
 	world          *World
-	grid           *SpatialGrid
+	grid           *spatial.SpatialGrid
 	builder        *SnapshotBuilder
 	loop           *Loop
 	sessionMgr     *SessionManager
 	crateSpawner   *CrateSpawner
-	botMgr         *BotManager
+	botMgr         *bot.BotManager
 	maxPlayers     int
 	mu             sync.RWMutex
 	clients        map[uint32]SnapshotSink
@@ -36,7 +40,7 @@ type Manager struct {
 
 // NewManager constructs a simulation Manager with the given world size and Clock.
 func NewManager(worldSize float32, clock Clock) *Manager {
-	grid := NewSpatialGrid(100.0)
+	grid := spatial.NewSpatialGrid(100.0)
 	builder := NewSnapshotBuilder(grid, DetectionRadius)
 	world := NewWorld(worldSize)
 
@@ -52,11 +56,11 @@ func NewManager(worldSize float32, clock Clock) *Manager {
 		eventSinks:    make(map[uint32]EventSink),
 		worldSize:     worldSize,
 		tickDurations: make([]time.Duration, 0, 1024),
-		maxPlayers:    DefaultMaxPlayers,
+		maxPlayers:    bot.DefaultMaxPlayers,
 	}
 
 	m.sessionMgr = NewSessionManager(m)
-	m.botMgr = NewBotManager(m, DefaultMaxPlayers)
+	m.botMgr = bot.NewBotManager(m, bot.DefaultMaxPlayers)
 	m.loop = NewLoop(clock, m.step)
 	return m
 }
@@ -72,7 +76,7 @@ func (m *Manager) CrateSpawner() *CrateSpawner {
 }
 
 // Grid returns the spatial hash grid.
-func (m *Manager) Grid() *SpatialGrid {
+func (m *Manager) Grid() *spatial.SpatialGrid {
 	return m.grid
 }
 
@@ -82,14 +86,14 @@ func (m *Manager) SessionManager() *SessionManager {
 }
 
 // BotManager returns the AI bot population manager.
-func (m *Manager) BotManager() *BotManager {
+func (m *Manager) BotManager() *bot.BotManager {
 	return m.botMgr
 }
 
-// SetMaxPlayers updates the maximum players capacity and syncs with BotManager.
+// SetMaxPlayers updates the maximum players capacity and syncs with bot.BotManager.
 func (m *Manager) SetMaxPlayers(max int) {
 	if max <= 0 {
-		max = DefaultMaxPlayers
+		max = bot.DefaultMaxPlayers
 	}
 	m.mu.Lock()
 	m.maxPlayers = max
@@ -123,7 +127,7 @@ func (m *Manager) HumanPlayerPositions() []Vec2 {
 
 	positions := make([]Vec2, 0, len(m.clients))
 	for shipID := range m.clients {
-		if ent, ok := m.world.GetEntity(shipID); ok && ent.Type() == EntityShip {
+		if ent, ok := m.world.GetEntity(shipID); ok && ent.Type() == entity.EntityShip {
 			positions = append(positions, Vec2{X: ent.X(), Z: ent.Z()})
 		}
 	}
@@ -217,17 +221,17 @@ func (m *Manager) step(tick uint64, dt float32) {
 
 	// 1. Ship kinematics integration & boundary clamping
 	for _, ship := range ships {
-		StepShipKinematics(ship, dt)
+		physics.StepShipKinematics(ship, dt)
 		StepShipCooldowns(ship, dt)
-		ClampWorldBounds(ship, m.worldSize)
+		physics.ClampWorldBounds(ship, m.worldSize)
 		m.grid.Update(ship.ID(), ship.X(), ship.Z())
 	}
-	StepDocking(m.world, dt)
+	economy.StepDocking(m.world.Islands(), m.world.Ships(), dt)
 
 	// 2. Static island collisions & circle-circle ship collisions
 	islands := m.world.Islands()
-	ResolveIslandCollisions(ships, islands)
-	ResolveShipCollisions(ships)
+	physics.ResolveIslandCollisions(ships, islands)
+	physics.ResolveShipCollisions(ships)
 
 	// 3. Projectile ballistics
 	StepProjectiles(m.world, dt)
@@ -241,7 +245,7 @@ func (m *Manager) step(tick uint64, dt float32) {
 		m.crateSpawner.Step(m.world, dt)
 	}
 	for _, c := range m.world.Crates() {
-		ClampCrateBounds(c, m.worldSize)
+		physics.ClampCrateBounds(c, m.worldSize)
 		m.grid.Update(c.ID(), c.X(), c.Z())
 	}
 	ResolveHookContention(m.world, ships)
@@ -281,9 +285,9 @@ func (m *Manager) step(tick uint64, dt float32) {
 
 	tick32 := uint32(tick)
 	for shipID, sink := range m.clients {
-		entity, ok := m.world.GetEntity(shipID)
-		if ok && entity.Type() == EntityShip {
-			ship := entity.(*ShipEntity)
+		ent, ok := m.world.GetEntity(shipID)
+		if ok && ent.Type() == entity.EntityShip {
+			ship := ent.(*entity.ShipEntity)
 			snap := m.builder.BuildSnapshot(m.world, ship, tick32)
 			sink(snap)
 		} else if deadRec, isDead := m.world.GetDeadShip(shipID); isDead {
@@ -299,12 +303,12 @@ func (m *Manager) FindSafeSpawnCoordinates() (float32, float32) {
 }
 
 // LaunchHook fires a grappling hook from ship toward a targeted flotsam crate.
-func (m *Manager) LaunchHook(ship *ShipEntity, crateID uint32) error {
+func (m *Manager) LaunchHook(ship *entity.ShipEntity, crateID uint32) error {
 	return LaunchHook(m.world, ship, crateID)
 }
 
 // FireBroadside fires broadside cannons from ship toward aim coordinates.
-func (m *Manager) FireBroadside(ship *ShipEntity, aimYaw, dist float32) (*ProjectileEntity, error) {
+func (m *Manager) FireBroadside(ship *entity.ShipEntity, aimYaw, dist float32) (*entity.ProjectileEntity, error) {
 	return FireBroadside(m.world, ship, aimYaw, dist)
 }
 
@@ -319,7 +323,7 @@ func (m *Manager) Islands() []config.Island {
 }
 
 // GetEntity retrieves an entity by ID.
-func (m *Manager) GetEntity(id uint32) (Entity, bool) {
+func (m *Manager) GetEntity(id uint32) (entity.Entity, bool) {
 	return m.world.GetEntity(id)
 }
 
@@ -329,12 +333,12 @@ func (m *Manager) AllocID() uint32 {
 }
 
 // NewShip instantiates a new ship entity.
-func (m *Manager) NewShip(id uint32, name string, x, z float32) *ShipEntity {
+func (m *Manager) NewShip(id uint32, name string, x, z float32) *entity.ShipEntity {
 	return m.world.NewShip(id, name, x, z)
 }
 
 // AddEntity registers an entity into the simulation world.
-func (m *Manager) AddEntity(e Entity) {
+func (m *Manager) AddEntity(e entity.Entity) {
 	m.world.AddEntity(e)
 }
 

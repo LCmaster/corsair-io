@@ -16,3 +16,4 @@ type Entity interface {
 	X() float32
 	Z() float32
 }
+

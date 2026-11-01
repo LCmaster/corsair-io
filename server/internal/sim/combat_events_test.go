@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
 	"math"
 	"testing"
 
@@ -10,7 +11,7 @@ import (
 
 func TestCombatEvents_RecordAndDrain(t *testing.T) {
 	world := sim.NewWorld(2000)
-	ship := sim.NewShipEntity(world.AllocID(), "Gunner", 100, 100)
+	ship := entity.NewShipEntity(world.AllocID(), "Gunner", 100, 100)
 	world.AddEntity(ship)
 
 	_, err := sim.FireBroadside(world, ship, float32(math.Pi/2), 80)

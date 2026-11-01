@@ -1,6 +1,8 @@
 package sim
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
+	"github.com/LCmaster/corsair-io/server/internal/sim/spatial"
 	"github.com/LCmaster/corsair-io/server/internal/protocol"
 )
 
@@ -12,12 +14,12 @@ const DetectionRadius float32 = 500.0
 
 // SnapshotBuilder constructs per-client MsgWorldSnapshot payloads based on AOI.
 type SnapshotBuilder struct {
-	grid      *SpatialGrid
+	grid      *spatial.SpatialGrid
 	aoiRadius float32
 }
 
 // NewSnapshotBuilder creates a SnapshotBuilder with the given spatial grid and AOI query radius.
-func NewSnapshotBuilder(grid *SpatialGrid, aoiRadius float32) *SnapshotBuilder {
+func NewSnapshotBuilder(grid *spatial.SpatialGrid, aoiRadius float32) *SnapshotBuilder {
 	if aoiRadius <= 0 {
 		aoiRadius = DetectionRadius
 	}
@@ -28,7 +30,7 @@ func NewSnapshotBuilder(grid *SpatialGrid, aoiRadius float32) *SnapshotBuilder {
 }
 
 // BuildSnapshot constructs a MsgWorldSnapshotPayload tailored for the given player's ship.
-func (b *SnapshotBuilder) BuildSnapshot(world *World, self *ShipEntity, tick uint32) *protocol.MsgWorldSnapshotPayload {
+func (b *SnapshotBuilder) BuildSnapshot(world *World, self *entity.ShipEntity, tick uint32) *protocol.MsgWorldSnapshotPayload {
 	// Query nearby entity IDs in AOI radius
 	nearbyIDs := b.grid.QueryRadius(self.X(), self.Z(), b.aoiRadius)
 	idSet := make(map[uint32]struct{}, len(nearbyIDs))

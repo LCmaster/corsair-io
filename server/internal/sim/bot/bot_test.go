@@ -1,6 +1,8 @@
 package bot_test
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/bot"
+	"github.com/LCmaster/corsair-io/server/internal/sim/physics"
 	"math"
 	"testing"
 	"time"
@@ -17,13 +19,13 @@ func TestBotManager_SpawnsTargetPopulation(t *testing.T) {
 	// Step once to trigger initial spawn
 	mgr.BotManager().Step(0.05)
 
-	if mgr.BotManager().BotCount() != sim.DefaultMaxPlayers {
-		t.Fatalf("expected %d bots, got %d", sim.DefaultMaxPlayers, mgr.BotManager().BotCount())
+	if mgr.BotManager().BotCount() != bot.DefaultMaxPlayers {
+		t.Fatalf("expected %d bots, got %d", bot.DefaultMaxPlayers, mgr.BotManager().BotCount())
 	}
 
 	ships := mgr.World().Ships()
-	if len(ships) != sim.DefaultMaxPlayers {
-		t.Fatalf("expected %d ships in world, got %d", sim.DefaultMaxPlayers, len(ships))
+	if len(ships) != bot.DefaultMaxPlayers {
+		t.Fatalf("expected %d ships in world, got %d", bot.DefaultMaxPlayers, len(ships))
 	}
 
 	// Verify bots have valid coordinates, names, and gold
@@ -45,8 +47,8 @@ func TestBotManager_ReplenishesSunkBots(t *testing.T) {
 	mgr := sim.NewManager(4000, clock)
 
 	mgr.BotManager().Step(0.05)
-	if mgr.BotManager().BotCount() != sim.DefaultMaxPlayers {
-		t.Fatalf("expected %d bots, got %d", sim.DefaultMaxPlayers, mgr.BotManager().BotCount())
+	if mgr.BotManager().BotCount() != bot.DefaultMaxPlayers {
+		t.Fatalf("expected %d bots, got %d", bot.DefaultMaxPlayers, mgr.BotManager().BotCount())
 	}
 
 	// Sink one bot by removing it from the world
@@ -57,8 +59,8 @@ func TestBotManager_ReplenishesSunkBots(t *testing.T) {
 	// Step again: BotManager should detect the dead bot and spawn a replacement
 	mgr.BotManager().Step(0.05)
 
-	if mgr.BotManager().BotCount() != sim.DefaultMaxPlayers {
-		t.Fatalf("expected population to replenish back to %d, got %d", sim.DefaultMaxPlayers, mgr.BotManager().BotCount())
+	if mgr.BotManager().BotCount() != bot.DefaultMaxPlayers {
+		t.Fatalf("expected population to replenish back to %d, got %d", bot.DefaultMaxPlayers, mgr.BotManager().BotCount())
 	}
 }
 
@@ -128,7 +130,7 @@ func TestBotManager_NavigatesAndMoves(t *testing.T) {
 	// Step simulation physics for 2.0 seconds
 	for i := 0; i < 40; i++ {
 		mgr.BotManager().Step(0.05)
-		sim.StepShipKinematics(firstShip, 0.05)
+		physics.StepShipKinematics(firstShip, 0.05)
 	}
 
 	// Ship should have moved away from its starting position
@@ -157,7 +159,7 @@ func TestBotManager_ArchetypesAggro(t *testing.T) {
 	mgr.Grid().Insert(playerShip.ID(), 500, 600)
 
 	// 1. Trader Bot: Should NOT aggro at 100m
-	mgr.BotManager().SetBotArchetype(botShip.ID(), sim.BotArchetypeTrader)
+	mgr.BotManager().SetBotArchetype(botShip.ID(), bot.BotArchetypeTrader)
 	// Run 10 ticks to let decision timer fire
 	for i := 0; i < 10; i++ {
 		mgr.BotManager().Step(0.05)
@@ -168,7 +170,7 @@ func TestBotManager_ArchetypesAggro(t *testing.T) {
 	}
 
 	// 2. Patrol Bot: Aggro range is 80m. At 100m, should NOT aggro.
-	mgr.BotManager().SetBotArchetype(botShip.ID(), sim.BotArchetypePatrol)
+	mgr.BotManager().SetBotArchetype(botShip.ID(), bot.BotArchetypePatrol)
 	for i := 0; i < 10; i++ {
 		mgr.BotManager().Step(0.05)
 	}
@@ -178,7 +180,7 @@ func TestBotManager_ArchetypesAggro(t *testing.T) {
 	}
 
 	// 3. Corsair Bot: Aggro range is 120m. At 100m, SHOULD aggro!
-	mgr.BotManager().SetBotArchetype(botShip.ID(), sim.BotArchetypeCorsair)
+	mgr.BotManager().SetBotArchetype(botShip.ID(), bot.BotArchetypeCorsair)
 	for i := 0; i < 10; i++ {
 		mgr.BotManager().Step(0.05)
 	}
@@ -204,7 +206,7 @@ func TestBotManager_DeAggroLeash(t *testing.T) {
 	mgr.World().AddEntity(playerShip)
 	mgr.Grid().Insert(playerShip.ID(), 500, 580)
 
-	mgr.BotManager().SetBotArchetype(botShip.ID(), sim.BotArchetypeCorsair)
+	mgr.BotManager().SetBotArchetype(botShip.ID(), bot.BotArchetypeCorsair)
 	for i := 0; i < 10; i++ {
 		mgr.BotManager().Step(0.05)
 	}
@@ -238,7 +240,7 @@ func TestBotManager_TraderFleesWhenAttacked(t *testing.T) {
 	botShip.SetPos(500, 500)
 	mgr.Grid().Update(botShip.ID(), 500, 500)
 
-	mgr.BotManager().SetBotArchetype(botShip.ID(), sim.BotArchetypeTrader)
+	mgr.BotManager().SetBotArchetype(botShip.ID(), bot.BotArchetypeTrader)
 
 	// Attacker ship at (500, 550) - 50m North (+Z)
 	attacker := mgr.World().NewShip(888, "Attacker", 500, 550)
@@ -251,7 +253,7 @@ func TestBotManager_TraderFleesWhenAttacked(t *testing.T) {
 
 	for i := 0; i < 40; i++ {
 		mgr.BotManager().Step(0.05)
-		sim.StepShipKinematics(botShip, 0.05)
+		physics.StepShipKinematics(botShip, 0.05)
 	}
 
 	// Trader should have throttle set to 4 (Fast Sails fleeing)
@@ -310,7 +312,7 @@ func TestBotManager_LivingTradeLanesAndPatrols(t *testing.T) {
 	for i := 0; i < 100; i++ {
 		mgr.BotManager().Step(0.05)
 		for _, s := range mgr.World().Ships() {
-			sim.StepShipKinematics(s, 0.05)
+			physics.StepShipKinematics(s, 0.05)
 		}
 	}
 }

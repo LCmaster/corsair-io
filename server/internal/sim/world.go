@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
 	"sync"
 	"sync/atomic"
 
@@ -23,10 +24,10 @@ type World struct {
 	size        float32
 	nextID      atomic.Uint32
 	mu          sync.RWMutex
-	entities    map[uint32]Entity
-	ships       map[uint32]*ShipEntity
-	projectiles map[uint32]*ProjectileEntity
-	crates      map[uint32]*CrateEntity
+	entities    map[uint32]entity.Entity
+	ships       map[uint32]*entity.ShipEntity
+	projectiles map[uint32]*entity.ProjectileEntity
+	crates      map[uint32]*entity.CrateEntity
 	deadShips   map[uint32]*DeadShipRecord
 	events      []protocol.MsgCombatEventPayload
 	islands     []config.Island
@@ -36,10 +37,10 @@ type World struct {
 func NewWorld(size float32) *World {
 	w := &World{
 		size:        size,
-		entities:    make(map[uint32]Entity),
-		ships:       make(map[uint32]*ShipEntity),
-		projectiles: make(map[uint32]*ProjectileEntity),
-		crates:      make(map[uint32]*CrateEntity),
+		entities:    make(map[uint32]entity.Entity),
+		ships:       make(map[uint32]*entity.ShipEntity),
+		projectiles: make(map[uint32]*entity.ProjectileEntity),
+		crates:      make(map[uint32]*entity.CrateEntity),
 		deadShips:   make(map[uint32]*DeadShipRecord),
 	}
 	w.nextID.Store(1)
@@ -57,17 +58,17 @@ func (w *World) AllocID() uint32 {
 }
 
 // AddEntity registers a new entity into the world.
-func (w *World) AddEntity(e Entity) {
+func (w *World) AddEntity(e entity.Entity) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
 	w.entities[e.ID()] = e
 	switch v := e.(type) {
-	case *ShipEntity:
+	case *entity.ShipEntity:
 		w.ships[v.ID()] = v
-	case *ProjectileEntity:
+	case *entity.ProjectileEntity:
 		w.projectiles[v.ID()] = v
-	case *CrateEntity:
+	case *entity.CrateEntity:
 		w.crates[v.ID()] = v
 	}
 }
@@ -84,7 +85,7 @@ func (w *World) RemoveEntity(id uint32) {
 }
 
 // GetEntity returns an entity by ID if present.
-func (w *World) GetEntity(id uint32) (Entity, bool) {
+func (w *World) GetEntity(id uint32) (entity.Entity, bool) {
 	w.mu.RLock()
 	defer w.mu.RUnlock()
 
@@ -139,17 +140,17 @@ func (w *World) RemoveDeadShip(shipID uint32) {
 	delete(w.deadShips, shipID)
 }
 
-// NewShip constructs a new ShipEntity in the world context.
-func (w *World) NewShip(id uint32, captain string, x, z float32) *ShipEntity {
-	return NewShipEntity(id, captain, x, z)
+// NewShip constructs a new entity.ShipEntity in the world context.
+func (w *World) NewShip(id uint32, captain string, x, z float32) *entity.ShipEntity {
+	return entity.NewShipEntity(id, captain, x, z)
 }
 
 // Ships returns a snapshot slice of all active ships.
-func (w *World) Ships() []*ShipEntity {
+func (w *World) Ships() []*entity.ShipEntity {
 	w.mu.RLock()
 	defer w.mu.RUnlock()
 
-	res := make([]*ShipEntity, 0, len(w.ships))
+	res := make([]*entity.ShipEntity, 0, len(w.ships))
 	for _, s := range w.ships {
 		res = append(res, s)
 	}
@@ -157,11 +158,11 @@ func (w *World) Ships() []*ShipEntity {
 }
 
 // Projectiles returns a snapshot slice of all active projectiles.
-func (w *World) Projectiles() []*ProjectileEntity {
+func (w *World) Projectiles() []*entity.ProjectileEntity {
 	w.mu.RLock()
 	defer w.mu.RUnlock()
 
-	res := make([]*ProjectileEntity, 0, len(w.projectiles))
+	res := make([]*entity.ProjectileEntity, 0, len(w.projectiles))
 	for _, p := range w.projectiles {
 		res = append(res, p)
 	}
@@ -169,11 +170,11 @@ func (w *World) Projectiles() []*ProjectileEntity {
 }
 
 // Crates returns a snapshot slice of all active floating crates.
-func (w *World) Crates() []*CrateEntity {
+func (w *World) Crates() []*entity.CrateEntity {
 	w.mu.RLock()
 	defer w.mu.RUnlock()
 
-	res := make([]*CrateEntity, 0, len(w.crates))
+	res := make([]*entity.CrateEntity, 0, len(w.crates))
 	for _, c := range w.crates {
 		res = append(res, c)
 	}

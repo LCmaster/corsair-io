@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
 	"testing"
 
 	"github.com/LCmaster/corsair-io/server/internal/sim"
@@ -23,7 +24,7 @@ func TestWorld_IDAllocation(t *testing.T) {
 func TestWorld_AddGetRemoveEntities(t *testing.T) {
 	w := sim.NewWorld(2000)
 
-	ship := sim.NewShipEntity(w.AllocID(), "Captain", 100, 100)
+	ship := entity.NewShipEntity(w.AllocID(), "Captain", 100, 100)
 	w.AddEntity(ship)
 
 	retrieved, ok := w.GetEntity(ship.ID())
@@ -50,7 +51,7 @@ func TestWorld_SafeIterationDuringMutation(t *testing.T) {
 	w := sim.NewWorld(2000)
 
 	for i := 0; i < 5; i++ {
-		w.AddEntity(sim.NewShipEntity(w.AllocID(), "Ship", float32(i*10), 0))
+		w.AddEntity(entity.NewShipEntity(w.AllocID(), "Ship", float32(i*10), 0))
 	}
 
 	// Iterate over ships and add/remove entities
@@ -58,7 +59,7 @@ func TestWorld_SafeIterationDuringMutation(t *testing.T) {
 		if ship.ID()%2 == 0 {
 			w.RemoveEntity(ship.ID())
 		} else {
-			w.AddEntity(sim.NewCrateEntity(w.AllocID(), ship.X(), ship.Z(), 10, 5))
+			w.AddEntity(entity.NewCrateEntity(w.AllocID(), ship.X(), ship.Z(), 10, 5))
 		}
 	}
 

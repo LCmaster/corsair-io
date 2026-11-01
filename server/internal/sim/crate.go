@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
 	"math"
 	"math/rand"
 	"sync"
@@ -31,8 +32,8 @@ type CrateSpawner struct {
 	goldenTimerSec      float32
 	activeGoldenCrateID uint32
 	randSource          *rand.Rand
-	onGoldenSpawn       func(crate *CrateEntity)
-	onGoldenCollect     func(crate *CrateEntity, ship *ShipEntity)
+	onGoldenSpawn       func(crate *entity.CrateEntity)
+	onGoldenCollect     func(crate *entity.CrateEntity, ship *entity.ShipEntity)
 }
 
 // NewCrateSpawner constructs a spawner. If goldenIntervalSec <= 0, DefaultGoldenCrateIntervalSec is used.
@@ -53,8 +54,8 @@ func NewCrateSpawner(targetCount int, goldenIntervalSec float32) *CrateSpawner {
 
 // SetCallbacks registers event hooks for golden crate announcements.
 func (cs *CrateSpawner) SetCallbacks(
-	onSpawn func(crate *CrateEntity),
-	onCollect func(crate *CrateEntity, ship *ShipEntity),
+	onSpawn func(crate *entity.CrateEntity),
+	onCollect func(crate *entity.CrateEntity, ship *entity.ShipEntity),
 ) {
 	cs.mu.Lock()
 	defer cs.mu.Unlock()
@@ -77,7 +78,7 @@ func (cs *CrateSpawner) SetTimer(sec float32) {
 }
 
 // TriggerGoldenCollect is invoked when a golden crate is collected by a ship.
-func (cs *CrateSpawner) TriggerGoldenCollect(crate *CrateEntity, ship *ShipEntity) {
+func (cs *CrateSpawner) TriggerGoldenCollect(crate *entity.CrateEntity, ship *entity.ShipEntity) {
 	cs.mu.Lock()
 	defer cs.mu.Unlock()
 	if crate.ID() == cs.activeGoldenCrateID {
@@ -151,7 +152,7 @@ func (cs *CrateSpawner) Step(world *World, dt float32) {
 	// Check if active golden crate is still alive
 	goldenAlive := false
 	if cs.activeGoldenCrateID != 0 {
-		if e, ok := world.GetEntity(cs.activeGoldenCrateID); ok && e.Type() == EntityCrate {
+		if e, ok := world.GetEntity(cs.activeGoldenCrateID); ok && e.Type() == entity.EntityCrate {
 			goldenAlive = true
 		} else {
 			cs.activeGoldenCrateID = 0
@@ -218,7 +219,7 @@ func (cs *CrateSpawner) spawnGoldenCrate(world *World, worldSize float32) {
 
 	// Value between 5,000 and 10,000 gold
 	gold := uint32(5000 + cs.randSource.Intn(5001))
-	crate := NewGoldenCrateEntity(world.AllocID(), x, z, gold)
+	crate := entity.NewGoldenCrateEntity(world.AllocID(), x, z, gold)
 	world.AddEntity(crate)
 	cs.activeGoldenCrateID = crate.ID()
 	cs.goldenTimerSec = 0
@@ -259,20 +260,20 @@ func (cs *CrateSpawner) spawnRandomAmbientCrate(world *World, worldSize float32,
 	gold := uint32(10 + cs.randSource.Intn(51))
 	wood := uint16(2 + cs.randSource.Intn(11))
 
-	crate := NewCrateEntity(world.AllocID(), x, z, gold, wood)
+	crate := entity.NewCrateEntity(world.AllocID(), x, z, gold, wood)
 	world.AddEntity(crate)
 }
 
 // SpawnCrate places a new floating loot crate in the world (e.g. from combat).
-func SpawnCrate(world *World, x, z float32, gold uint32, wood uint16) *CrateEntity {
-	crate := NewCrateEntity(world.AllocID(), x, z, gold, wood)
+func SpawnCrate(world *World, x, z float32, gold uint32, wood uint16) *entity.CrateEntity {
+	crate := entity.NewCrateEntity(world.AllocID(), x, z, gold, wood)
 	world.AddEntity(crate)
 	return crate
 }
 
 // SpawnShipwreckCrates scatters shipwreck loot across multiple crates in a 15m radius,
 // ensuring each crate contains at most 100 gold.
-func SpawnShipwreckCrates(world *World, x, z float32, totalGold uint32, totalWood uint16) []*CrateEntity {
+func SpawnShipwreckCrates(world *World, x, z float32, totalGold uint32, totalWood uint16) []*entity.CrateEntity {
 	if totalGold < 50 {
 		totalGold = 50
 	}
@@ -290,7 +291,7 @@ func SpawnShipwreckCrates(world *World, x, z float32, totalGold uint32, totalWoo
 	woodPerCrate := totalWood / uint16(numCrates)
 	woodRemainder := totalWood % uint16(numCrates)
 
-	crates := make([]*CrateEntity, 0, numCrates)
+	crates := make([]*entity.CrateEntity, 0, numCrates)
 
 	for i := 0; i < numCrates; i++ {
 		cGold := goldPerCrate
@@ -315,8 +316,8 @@ func SpawnShipwreckCrates(world *World, x, z float32, totalGold uint32, totalWoo
 }
 
 // SpawnGoldenCrate places a golden treasure crate directly into the world.
-func SpawnGoldenCrate(world *World, x, z float32, gold uint32) *CrateEntity {
-	crate := NewGoldenCrateEntity(world.AllocID(), x, z, gold)
+func SpawnGoldenCrate(world *World, x, z float32, gold uint32) *entity.CrateEntity {
+	crate := entity.NewGoldenCrateEntity(world.AllocID(), x, z, gold)
 	world.AddEntity(crate)
 	return crate
 }

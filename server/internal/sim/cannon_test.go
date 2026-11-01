@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
 	"math"
 	"testing"
 
@@ -9,7 +10,7 @@ import (
 )
 
 func TestCannon_ArcValidation(t *testing.T) {
-	ship := sim.NewShipEntity(1, "Gunner", 0, 0)
+	ship := entity.NewShipEntity(1, "Gunner", 0, 0)
 	ship.SetHeading(0) // heading 0 = facing +Z
 
 	// Port beam is -pi/2 (-90 deg), Starboard beam is +pi/2 (+90 deg)
@@ -54,7 +55,7 @@ func TestCannon_ArcValidation(t *testing.T) {
 }
 
 func TestCannon_ReloadCooldown(t *testing.T) {
-	ship := sim.NewShipEntity(1, "Gunner", 0, 0)
+	ship := entity.NewShipEntity(1, "Gunner", 0, 0)
 	world := sim.NewWorld(2000)
 	world.AddEntity(ship)
 
@@ -87,7 +88,7 @@ func TestCannon_ReloadCooldown(t *testing.T) {
 
 func TestCannon_BallisticFlightAndDespawn(t *testing.T) {
 	world := sim.NewWorld(2000)
-	ship := sim.NewShipEntity(1, "Gunner", 0, 0)
+	ship := entity.NewShipEntity(1, "Gunner", 0, 0)
 	world.AddEntity(ship)
 
 	proj, err := sim.FireBroadside(world, ship, float32(math.Pi/2), 60)
@@ -111,7 +112,7 @@ func TestCannon_BallisticFlightAndDespawn(t *testing.T) {
 
 func TestCannon_MaxRangeClampedTo75m(t *testing.T) {
 	world := sim.NewWorld(2000)
-	ship := sim.NewShipEntity(1, "Gunner", 0, 0)
+	ship := entity.NewShipEntity(1, "Gunner", 0, 0)
 	world.AddEntity(ship)
 
 	// Fire shot aimed far away (150m) -> must clamp to CannonMaxRange (75.0m)
@@ -134,8 +135,8 @@ func TestCannon_MaxRangeClampedTo75m(t *testing.T) {
 
 func TestCannon_HitDetectionAndDamage(t *testing.T) {
 	world := sim.NewWorld(2000)
-	attacker := sim.NewShipEntity(world.AllocID(), "Attacker", 100, 100)
-	target := sim.NewShipEntity(world.AllocID(), "Target", 130, 100) // 30m away east (+X)
+	attacker := entity.NewShipEntity(world.AllocID(), "Attacker", 100, 100)
+	target := entity.NewShipEntity(world.AllocID(), "Target", 130, 100) // 30m away east (+X)
 	world.AddEntity(attacker)
 	world.AddEntity(target)
 
@@ -178,8 +179,8 @@ func TestCannon_HitDetectionAndDamage(t *testing.T) {
 
 func TestCannon_TenHitsSinkShipAndSpawnCrate(t *testing.T) {
 	world := sim.NewWorld(2000)
-	attacker := sim.NewShipEntity(world.AllocID(), "Attacker", 100, 100)
-	target := sim.NewShipEntity(world.AllocID(), "Target", 120, 100) // 20m away east (+X)
+	attacker := entity.NewShipEntity(world.AllocID(), "Attacker", 100, 100)
+	target := entity.NewShipEntity(world.AllocID(), "Target", 120, 100) // 20m away east (+X)
 	target.AddGold(150)
 	world.AddEntity(attacker)
 	world.AddEntity(target)

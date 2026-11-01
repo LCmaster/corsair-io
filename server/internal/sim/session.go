@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
 	"math"
 	"math/rand/v2"
 	"sync"
@@ -40,7 +41,7 @@ func NewSessionManager(mgr *Manager) *SessionManager {
 }
 
 // HandlePlayerJoin binds a player to an existing hulk ship or spawns a new Sloop with the player's Captain Name.
-func (sm *SessionManager) HandlePlayerJoin(playerID, captainName string) (*ShipEntity, error) {
+func (sm *SessionManager) HandlePlayerJoin(playerID, captainName string) (*entity.ShipEntity, error) {
 	sm.mu.Lock()
 	defer sm.mu.Unlock()
 
@@ -48,9 +49,9 @@ func (sm *SessionManager) HandlePlayerJoin(playerID, captainName string) (*ShipE
 	if existingShipID, exists := sm.playerToShip[playerID]; exists {
 		if _, isHulk := sm.hulks[existingShipID]; isHulk {
 			delete(sm.hulks, existingShipID)
-			entity, ok := sm.mgr.World().GetEntity(existingShipID)
-			if ok && entity.Type() == EntityShip {
-				return entity.(*ShipEntity), nil
+			ent, ok := sm.mgr.World().GetEntity(existingShipID)
+			if ok && ent.Type() == entity.EntityShip {
+				return ent.(*entity.ShipEntity), nil
 			}
 		}
 	}
@@ -79,7 +80,7 @@ func (sm *SessionManager) HandlePlayerJoin(playerID, captainName string) (*ShipE
 
 // RespawnPlayer spawns a fresh Sloop for an active player after their ship has been sunk,
 // granting 5.0s of spawn invulnerability.
-func (sm *SessionManager) RespawnPlayer(playerID, captainName string) (*ShipEntity, error) {
+func (sm *SessionManager) RespawnPlayer(playerID, captainName string) (*entity.ShipEntity, error) {
 	sm.mu.Lock()
 	defer sm.mu.Unlock()
 

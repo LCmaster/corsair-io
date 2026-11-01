@@ -11,6 +11,8 @@ import (
 	"github.com/LCmaster/corsair-io/server/internal/config"
 	"github.com/LCmaster/corsair-io/server/internal/protocol"
 	"github.com/LCmaster/corsair-io/server/internal/sim"
+	"github.com/LCmaster/corsair-io/server/internal/sim/economy"
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
 	"github.com/coder/websocket"
 )
 
@@ -181,16 +183,16 @@ func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
 			}
 
 			if c.shipId != 0 {
-				if entity, ok := m.simManager.World().GetEntity(c.shipId); ok && entity.Type() == sim.EntityShip {
-					ship := entity.(*sim.ShipEntity)
+				if ent, ok := m.simManager.World().GetEntity(c.shipId); ok && ent.Type() == entity.EntityShip {
+					ship := ent.(*entity.ShipEntity)
 					if input.Flags&protocol.InputFlagToggleDock != 0 {
-					docked, _ := sim.ToggleDock(m.simManager.World(), ship)
+					docked, _ := economy.ToggleDock(m.simManager.World().Islands(), ship)
 					if docked {
 						bankCap := uint32(10000)
 						if m.sessionConfig != nil && m.sessionConfig.BankCap > 0 {
 							bankCap = m.sessionConfig.BankCap
 						}
-						portHandler := sim.NewPortHandler(m.simManager.World(), bankCap)
+						portHandler := economy.NewPortHandler(m.simManager.World(), bankCap)
 						if marketPayload, err := portHandler.BuildPortMarketPayload(ship); err == nil && marketPayload != nil {
 							_ = c.SendMessage(marketPayload)
 						}
@@ -215,7 +217,7 @@ func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
 					targetX := ship.X() + float32(math.Sin(float64(aimYaw)))*aimDist
 					targetZ := ship.Z() + float32(math.Cos(float64(aimYaw)))*aimDist
 
-					var bestCrate *sim.CrateEntity
+					var bestCrate *entity.CrateEntity
 					var bestDistSq float32 = 25.0 * 25.0 // within 25m of cursor target point
 
 					for _, cr := range m.simManager.World().Crates() {
@@ -248,8 +250,8 @@ func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
 
 					if bestCrate != nil {
 						_ = sim.LaunchHook(m.simManager.World(), ship, bestCrate.ID())
-					} else if ship.HookState() == sim.HookStateIdle && ship.HookCooldownSec() <= 0 {
-						ship.SetHookState(sim.HookStateCooldown)
+					} else if ship.HookState() == entity.HookStateIdle && ship.HookCooldownSec() <= 0 {
+						ship.SetHookState(entity.HookStateCooldown)
 						ship.SetHookCooldownSec(sim.HookCooldownDurationSec)
 					}
 				}
@@ -260,14 +262,14 @@ func (m *Manager) handlePacket(c *Connection, msg protocol.Message) {
 		// Echo/relay in future milestone
 	case protocol.CmdPortAction:
 		if m.simManager != nil && c.shipId != 0 {
-			if entity, ok := m.simManager.World().GetEntity(c.shipId); ok && entity.Type() == sim.EntityShip {
-				ship := entity.(*sim.ShipEntity)
+			if ent, ok := m.simManager.World().GetEntity(c.shipId); ok && ent.Type() == entity.EntityShip {
+				ship := ent.(*entity.ShipEntity)
 				action := msg.(*protocol.CmdPortActionPayload)
 				bankCap := uint32(10000)
 				if m.sessionConfig != nil && m.sessionConfig.BankCap > 0 {
 					bankCap = m.sessionConfig.BankCap
 				}
-				portHandler := sim.NewPortHandler(m.simManager.World(), bankCap)
+				portHandler := economy.NewPortHandler(m.simManager.World(), bankCap)
 				reply, err := portHandler.HandlePortAction(ship, action)
 				if err != nil {
 					c.logger.Debug("port action rejected", "action", action.ActionType, "error", err)

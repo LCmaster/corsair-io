@@ -1,6 +1,9 @@
 package sim
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/economy"
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
+	"github.com/LCmaster/corsair-io/server/internal/sim/physics"
 	"errors"
 	"math"
 
@@ -29,7 +32,7 @@ var (
 // ValidateBroadsideShot checks if aimYaw falls within the 360-degree firing arc
 // and determines whether the shot originates towards port or starboard.
 func ValidateBroadsideShot(shipHeading, aimYaw float32) (bool, uint8) {
-	rel := NormalizeAngle(aimYaw - shipHeading)
+	rel := physics.NormalizeAngle(aimYaw - shipHeading)
 	if rel >= 0 {
 		return true, SideStarboard
 	}
@@ -37,7 +40,7 @@ func ValidateBroadsideShot(shipHeading, aimYaw float32) (bool, uint8) {
 }
 
 // FireBroadside spawns a cannonball projectile if the shot is valid and ship is off cooldown.
-func FireBroadside(world *World, ship *ShipEntity, aimYaw, aimPitchDist float32) (*ProjectileEntity, error) {
+func FireBroadside(world *World, ship *entity.ShipEntity, aimYaw, aimPitchDist float32) (*entity.ProjectileEntity, error) {
 	if ship.IsDocked() {
 		return nil, ErrCannonDocked
 	}
@@ -65,7 +68,7 @@ func FireBroadside(world *World, ship *ShipEntity, aimYaw, aimPitchDist float32)
 	targetZ := ship.Z() + cosYaw*dist
 	flightTime := dist / CannonSpeed
 
-	proj := NewProjectileEntity(
+	proj := entity.NewProjectileEntity(
 		world.AllocID(),
 		ship.ID(),
 		ship.X(),
@@ -78,7 +81,7 @@ func FireBroadside(world *World, ship *ShipEntity, aimYaw, aimPitchDist float32)
 
 	world.AddEntity(proj)
 	ship.SetReloadCooldownSec(CannonReloadCooldownSec)
-	ship.SetCombatLockout(CombatLockoutDurationSec)
+	ship.SetCombatLockout(economy.CombatLockoutDurationSec)
 
 	world.RecordEvent(protocol.MsgCombatEventPayload{
 		EventType: protocol.CombatEventCannonFire,
@@ -94,7 +97,7 @@ func FireBroadside(world *World, ship *ShipEntity, aimYaw, aimPitchDist float32)
 }
 
 // StepShipCooldowns decrements weapon and combat lockout timers.
-func StepShipCooldowns(ship *ShipEntity, dt float32) {
+func StepShipCooldowns(ship *entity.ShipEntity, dt float32) {
 	ship.StepCooldowns(dt)
 }
 
@@ -142,10 +145,10 @@ func StepProjectiles(world *World, dt float32) {
 				}
 
 				// Combat lockout: set 10s lockout on victim and attacker
-				targetShip.SetCombatLockout(CombatLockoutDurationSec)
+				targetShip.SetCombatLockout(economy.CombatLockoutDurationSec)
 				if sourceEntity, ok := world.GetEntity(p.SourceID()); ok {
-					if sourceShip, ok := sourceEntity.(*ShipEntity); ok {
-						sourceShip.SetCombatLockout(CombatLockoutDurationSec)
+					if sourceShip, ok := sourceEntity.(*entity.ShipEntity); ok {
+						sourceShip.SetCombatLockout(economy.CombatLockoutDurationSec)
 					}
 				}
 

@@ -1,6 +1,9 @@
 package economy_test
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/economy"
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
+	"github.com/LCmaster/corsair-io/server/internal/sim/spatial"
 	"testing"
 
 	"github.com/LCmaster/corsair-io/server/internal/config"
@@ -21,13 +24,13 @@ func TestToggleDock_WithinDockRadius(t *testing.T) {
 		},
 	})
 
-	ship := sim.NewShipEntity(world.AllocID(), "Captain", 1000, 1200) // 200m from center (within 350m dock radius)
+	ship := entity.NewShipEntity(world.AllocID(), "Captain", 1000, 1200) // 200m from center (within 350m dock radius)
 	ship.SetThrottle(3)
 	ship.SetSpeed(12.0)
 	world.AddEntity(ship)
 
 	// Toggle dock -> should dock
-	docked, err := sim.ToggleDock(world, ship)
+	docked, err := economy.ToggleDock(world.Islands(), ship)
 	if err != nil {
 		t.Fatalf("expected successful dock, got error: %v", err)
 	}
@@ -42,7 +45,7 @@ func TestToggleDock_WithinDockRadius(t *testing.T) {
 	}
 
 	// Toggle again -> should undock
-	docked, err = sim.ToggleDock(world, ship)
+	docked, err = economy.ToggleDock(world.Islands(), ship)
 	if err != nil {
 		t.Fatalf("expected successful undock, got error: %v", err)
 	}
@@ -67,11 +70,11 @@ func TestToggleDock_OutsideDockRadius(t *testing.T) {
 		},
 	})
 
-	ship := sim.NewShipEntity(world.AllocID(), "Captain", 1000, 1600) // 600m away (well outside 300m dock radius)
+	ship := entity.NewShipEntity(world.AllocID(), "Captain", 1000, 1600) // 600m away (well outside 300m dock radius)
 	world.AddEntity(ship)
 
-	docked, err := sim.ToggleDock(world, ship)
-	if err != sim.ErrDockNotNearIsland {
+	docked, err := economy.ToggleDock(world.Islands(), ship)
+	if err != economy.ErrDockNotNearIsland {
 		t.Fatalf("expected ErrDockNotNearIsland, got %v (docked=%v)", err, docked)
 	}
 	if ship.IsDocked() {
@@ -92,7 +95,7 @@ func TestToggleDock_AllowsDockingInsidePerimeterWithoutWaitingPeriod(t *testing.
 		},
 	})
 
-	ship := sim.NewShipEntity(world.AllocID(), "Captain", 2000, 2250) // within dock radius
+	ship := entity.NewShipEntity(world.AllocID(), "Captain", 2000, 2250) // within dock radius
 	world.AddEntity(ship)
 
 	// Fire cannons -> triggers combat lockout
@@ -105,7 +108,7 @@ func TestToggleDock_AllowsDockingInsidePerimeterWithoutWaitingPeriod(t *testing.
 	}
 
 	// Upon entering the island's ring, player can dock without the waiting period
-	docked, err := sim.ToggleDock(world, ship)
+	docked, err := economy.ToggleDock(world.Islands(), ship)
 	if err != nil || !docked {
 		t.Fatalf("expected docking to succeed immediately inside island perimeter, err: %v", err)
 	}
@@ -137,10 +140,10 @@ func TestStepDocking_MooredStationary(t *testing.T) {
 		},
 	})
 
-	ship := sim.NewShipEntity(world.AllocID(), "Captain", 1000, 1150)
+	ship := entity.NewShipEntity(world.AllocID(), "Captain", 1000, 1150)
 	world.AddEntity(ship)
 
-	_, _ = sim.ToggleDock(world, ship)
+	_, _ = economy.ToggleDock(world.Islands(), ship)
 	if !ship.IsDocked() {
 		t.Fatalf("expected ship to be docked")
 	}
@@ -150,14 +153,14 @@ func TestStepDocking_MooredStationary(t *testing.T) {
 	ship.SetSpeed(16.0)
 
 	// StepDocking clamps moored ships to 0
-	sim.StepDocking(world, 0.05)
+	economy.StepDocking(world.Islands(), world.Ships(), 0.05)
 	if ship.Speed() != 0 || ship.Throttle() != 0 {
 		t.Fatalf("StepDocking must clamp moored ship to 0, got throttle %d, speed %f", ship.Throttle(), ship.Speed())
 	}
 
 	// Move ship outside dock radius -> StepDocking forces undock
 	ship.SetPos(1000, 2000)
-	sim.StepDocking(world, 0.05)
+	economy.StepDocking(world.Islands(), world.Ships(), 0.05)
 	if ship.IsDocked() {
 		t.Fatalf("expected ship to be automatically undocked when outside safe harbor")
 	}
@@ -176,11 +179,11 @@ func TestSafeHarbor_Invulnerability(t *testing.T) {
 		},
 	})
 
-	mooredShip := sim.NewShipEntity(world.AllocID(), "Defender", 1000, 1100)
+	mooredShip := entity.NewShipEntity(world.AllocID(), "Defender", 1000, 1100)
 	world.AddEntity(mooredShip)
-	_, _ = sim.ToggleDock(world, mooredShip)
+	_, _ = economy.ToggleDock(world.Islands(), mooredShip)
 
-	attackerShip := sim.NewShipEntity(world.AllocID(), "Attacker", 1000, 1050)
+	attackerShip := entity.NewShipEntity(world.AllocID(), "Attacker", 1000, 1050)
 	world.AddEntity(attackerShip)
 
 	// Attacker fires cannonball straight at moored ship
@@ -204,10 +207,10 @@ func TestSafeHarbor_Invulnerability(t *testing.T) {
 
 func TestSnapshotFlags_DockedAndInCombat(t *testing.T) {
 	world := sim.NewWorld(4000)
-	grid := sim.NewSpatialGrid(100.0)
+	grid := spatial.NewSpatialGrid(100.0)
 	builder := sim.NewSnapshotBuilder(grid, 500.0)
 
-	ship := sim.NewShipEntity(1, "Captain", 1000, 1000)
+	ship := entity.NewShipEntity(1, "Captain", 1000, 1000)
 	world.AddEntity(ship)
 	grid.Update(1, 1000, 1000)
 

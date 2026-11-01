@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/LCmaster/corsair-io/server/internal/protocol"
-	"github.com/LCmaster/corsair-io/server/internal/sim"
+	"github.com/LCmaster/corsair-io/server/internal/sim/physics"
 )
 
 // Bot represents an autonomous headless player client.
@@ -74,7 +74,7 @@ func (b *Bot) SteerTowards(targetX, targetZ float32, flags uint8) (*protocol.Msg
 	}
 
 	desiredHeading := float32(math.Atan2(float64(dx), float64(dz)))
-	angleDiff := sim.NormalizeAngle(desiredHeading - b.Heading)
+	angleDiff := physics.NormalizeAngle(desiredHeading - b.Heading)
 
 	if angleDiff > 0.08 {
 		rudder = 1

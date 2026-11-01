@@ -7,7 +7,7 @@ import (
 	"net/http"
 
 	"github.com/LCmaster/corsair-io/server/internal/config"
-	"github.com/LCmaster/corsair-io/server/internal/sim"
+	"github.com/LCmaster/corsair-io/server/internal/sim/spatial"
 )
 
 // IslandManifestEntry defines an authoritative island for navigation, docking, and client terrain synthesis.
@@ -81,7 +81,7 @@ func (s *Server) handleWorldManifest(w http.ResponseWriter, r *http.Request) {
 			if dockRadius <= isl.Radius {
 				dockRadius = isl.Radius + 50.0
 			}
-			boundary = sim.ExpandPolygon(coastline, dockRadius-isl.Radius)
+			boundary = spatial.ExpandPolygon(coastline, dockRadius-isl.Radius)
 		}
 
 		manifestIslands[i] = IslandManifestEntry{

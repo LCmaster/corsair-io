@@ -1,6 +1,8 @@
 package economy_test
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/economy"
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
 	"testing"
 
 	"github.com/LCmaster/corsair-io/server/internal/config"
@@ -8,7 +10,7 @@ import (
 	"github.com/LCmaster/corsair-io/server/internal/sim"
 )
 
-func setupPortTestWorld() (*sim.World, *sim.ShipEntity, *sim.PortHandler) {
+func setupPortTestWorld() (*sim.World, *entity.ShipEntity, *economy.PortHandler) {
 	world := sim.NewWorld(8000)
 	island := config.Island{
 		Id:         1,
@@ -29,7 +31,7 @@ func setupPortTestWorld() (*sim.World, *sim.ShipEntity, *sim.PortHandler) {
 	ship := world.NewShip(10, "TestCaptain", 150, 150)
 	world.AddEntity(ship)
 
-	handler := sim.NewPortHandler(world, 10000)
+	handler := economy.NewPortHandler(world, 10000)
 	return world, ship, handler
 }
 
@@ -41,7 +43,7 @@ func TestPortHandler_UndockedRejection(t *testing.T) {
 		ActionType:       protocol.PortActionDepositGold,
 		QuantityOrAmount: 100,
 	})
-	if err != sim.ErrNotDocked {
+	if err != economy.ErrNotDocked {
 		t.Fatalf("expected ErrNotDocked, got %v", err)
 	}
 }
@@ -161,7 +163,7 @@ func TestPortHandler_CommodityTrading(t *testing.T) {
 		ItemIdOrTargetId: 1,
 		QuantityOrAmount: 20,
 	})
-	if err != sim.ErrCargoHoldFull {
+	if err != economy.ErrCargoHoldFull {
 		t.Fatalf("expected ErrCargoHoldFull, got %v", err)
 	}
 }
@@ -214,7 +216,7 @@ func TestPortHandler_NonCatalogDumping(t *testing.T) {
 		ItemIdOrTargetId: 0,
 		QuantityOrAmount: 1,
 	})
-	if err != sim.ErrInvalidCommodity {
+	if err != economy.ErrInvalidCommodity {
 		t.Fatalf("expected ErrInvalidCommodity when buying unlisted good, got %v", err)
 	}
 

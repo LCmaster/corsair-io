@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
 	"testing"
 
 	"github.com/LCmaster/corsair-io/server/internal/sim"
@@ -8,7 +9,7 @@ import (
 
 func TestCrate_LifetimeDecayAndDespawn(t *testing.T) {
 	world := sim.NewWorld(2000)
-	crate := sim.NewCrateEntity(world.AllocID(), 100, 100, 50, 10)
+	crate := entity.NewCrateEntity(world.AllocID(), 100, 100, 50, 10)
 	crate.SetLifetime(1.0) // 1 second lifetime for test
 	world.AddEntity(crate)
 
@@ -28,7 +29,7 @@ func TestCrate_LifetimeDecayAndDespawn(t *testing.T) {
 func TestCrate_OceanDriftKinematics(t *testing.T) {
 	world := sim.NewWorld(2000)
 	startX, startZ := float32(500.0), float32(500.0)
-	crate := sim.NewCrateEntity(world.AllocID(), startX, startZ, 50, 10)
+	crate := entity.NewCrateEntity(world.AllocID(), startX, startZ, 50, 10)
 	world.AddEntity(crate)
 
 	dt := float32(10.0) // 10 seconds
@@ -69,7 +70,7 @@ func TestCrate_GoldenCrateSpawnAndPersistence(t *testing.T) {
 	spawner := sim.NewCrateSpawner(10, goldenInterval)
 
 	var spawnNotified bool
-	spawner.SetCallbacks(func(crate *sim.CrateEntity) {
+	spawner.SetCallbacks(func(crate *entity.CrateEntity) {
 		spawnNotified = true
 	}, nil)
 
@@ -89,11 +90,11 @@ func TestCrate_GoldenCrateSpawnAndPersistence(t *testing.T) {
 		t.Fatal("expected golden spawn callback to fire")
 	}
 
-	entity, ok := world.GetEntity(goldenID)
+	ent, ok := world.GetEntity(goldenID)
 	if !ok {
 		t.Fatal("golden crate entity not found in world")
 	}
-	goldenCrate, ok := entity.(*sim.CrateEntity)
+	goldenCrate, ok := ent.(*entity.CrateEntity)
 	if !ok || !goldenCrate.IsGolden() {
 		t.Fatal("entity is not marked as golden crate")
 	}

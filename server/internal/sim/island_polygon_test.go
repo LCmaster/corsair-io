@@ -1,6 +1,9 @@
 package sim_test
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/economy"
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
+	"github.com/LCmaster/corsair-io/server/internal/sim/physics"
 	"testing"
 
 	"github.com/LCmaster/corsair-io/server/internal/config"
@@ -27,11 +30,11 @@ func TestDocking_WithShapeAwareBoundary(t *testing.T) {
 	}
 	world.SetIslands([]config.Island{isle})
 
-	ship := sim.NewShipEntity(1, "Captain", 1250, 1000)
+	ship := entity.NewShipEntity(1, "Captain", 1250, 1000)
 	world.AddEntity(ship)
 
 	// Test FindNearestIslandForDocking
-	nearest, found := sim.FindNearestIslandForDocking(world.Islands(), ship)
+	nearest, found := economy.FindNearestIslandForDocking(world.Islands(), ship)
 	if !found {
 		t.Fatalf("expected island to be found via polygon boundary")
 	}
@@ -40,7 +43,7 @@ func TestDocking_WithShapeAwareBoundary(t *testing.T) {
 	}
 
 	// Test ToggleDock
-	docked, err := sim.ToggleDock(world, ship)
+	docked, err := economy.ToggleDock(world.Islands(), ship)
 	if err != nil || !docked {
 		t.Fatalf("expected docking success, got docked=%v, err=%v", docked, err)
 	}
@@ -49,9 +52,9 @@ func TestDocking_WithShapeAwareBoundary(t *testing.T) {
 	}
 
 	// Move ship outside boundary: (1350, 1000) -> local (350, 0) -> OUTSIDE
-	shipOutside := sim.NewShipEntity(2, "Sailor", 1350, 1000)
+	shipOutside := entity.NewShipEntity(2, "Sailor", 1350, 1000)
 	world.AddEntity(shipOutside)
-	_, foundOutside := sim.FindNearestIslandForDocking(world.Islands(), shipOutside)
+	_, foundOutside := economy.FindNearestIslandForDocking(world.Islands(), shipOutside)
 	if foundOutside {
 		t.Errorf("expected outside ship NOT to find island for docking")
 	}
@@ -76,18 +79,18 @@ func TestCollision_WithShapeAwareCoastline(t *testing.T) {
 		Coastline: coastline,
 	}
 
-	ship := sim.NewShipEntity(1, "Navigator", 2000, 2060)
+	ship := entity.NewShipEntity(1, "Navigator", 2000, 2060)
 	origX, origZ := ship.X(), ship.Z()
 
-	sim.ResolveIslandCollision(ship, isle)
+	physics.ResolveIslandCollision(ship, isle)
 
 	if ship.X() != origX || ship.Z() != origZ {
 		t.Errorf("ship in open bay was displaced from (%f, %f) to (%f, %f)", origX, origZ, ship.X(), ship.Z())
 	}
 
 	// Now move ship into solid land at local (0, -50) -> world (2000, 1950)
-	shipLand := sim.NewShipEntity(2, "Beached", 2000, 1950)
-	sim.ResolveIslandCollision(shipLand, isle)
+	shipLand := entity.NewShipEntity(2, "Beached", 2000, 1950)
+	physics.ResolveIslandCollision(shipLand, isle)
 
 	// Ship should be firmly pushed out
 	localX := shipLand.X() - isle.X
@@ -96,3 +99,4 @@ func TestCollision_WithShapeAwareCoastline(t *testing.T) {
 		t.Errorf("ship remained inside land after collision resolution: (%f, %f)", localX, localZ)
 	}
 }
+

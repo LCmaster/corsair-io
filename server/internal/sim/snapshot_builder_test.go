@@ -1,6 +1,8 @@
 package sim_test
 
 import (
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
+	"github.com/LCmaster/corsair-io/server/internal/sim/spatial"
 	"testing"
 
 	"github.com/LCmaster/corsair-io/server/internal/sim"
@@ -8,21 +10,21 @@ import (
 
 func TestSnapshotBuilder_AOIFiltering(t *testing.T) {
 	world := sim.NewWorld(2000)
-	grid := sim.NewSpatialGrid(100)
+	grid := spatial.NewSpatialGrid(100)
 
-	playerShip := sim.NewShipEntity(world.AllocID(), "Player", 500, 500)
+	playerShip := entity.NewShipEntity(world.AllocID(), "Player", 500, 500)
 	playerShip.AddGold(100)
 	playerShip.AddWood(20)
 	world.AddEntity(playerShip)
 	grid.Insert(playerShip.ID(), playerShip.X(), playerShip.Z())
 
 	// Near ship (dist = 50 <= 500)
-	nearShip := sim.NewShipEntity(world.AllocID(), "Ally", 550, 500)
+	nearShip := entity.NewShipEntity(world.AllocID(), "Ally", 550, 500)
 	world.AddEntity(nearShip)
 	grid.Insert(nearShip.ID(), nearShip.X(), nearShip.Z())
 
 	// Far ship (dist = 1000 > 500)
-	farShip := sim.NewShipEntity(world.AllocID(), "EnemyFar", 1500, 500)
+	farShip := entity.NewShipEntity(world.AllocID(), "EnemyFar", 1500, 500)
 	world.AddEntity(farShip)
 	grid.Insert(farShip.ID(), farShip.X(), farShip.Z())
 
@@ -84,10 +86,10 @@ func TestSnapshotBuilder_AOIFiltering(t *testing.T) {
 
 func TestSnapshotBuilder_GoldenCrateAlwaysIncluded(t *testing.T) {
 	world := sim.NewWorld(6000)
-	grid := sim.NewSpatialGrid(100.0)
+	grid := spatial.NewSpatialGrid(100.0)
 	builder := sim.NewSnapshotBuilder(grid, 500)
 
-	playerShip := sim.NewShipEntity(world.AllocID(), "Player", 100, 100)
+	playerShip := entity.NewShipEntity(world.AllocID(), "Player", 100, 100)
 	world.AddEntity(playerShip)
 	grid.Insert(playerShip.ID(), 100, 100)
 
@@ -121,21 +123,21 @@ func TestSnapshotBuilder_DetectionRadiusBoundary(t *testing.T) {
 	}
 
 	world := sim.NewWorld(8000)
-	grid := sim.NewSpatialGrid(100)
+	grid := spatial.NewSpatialGrid(100)
 
-	self := sim.NewShipEntity(world.AllocID(), "Self", 4000, 4000)
+	self := entity.NewShipEntity(world.AllocID(), "Self", 4000, 4000)
 	world.AddEntity(self)
 	grid.Insert(self.ID(), self.X(), self.Z())
 
-	inside := sim.NewShipEntity(world.AllocID(), "Inside", 4000+sim.DetectionRadius-1, 4000)
+	inside := entity.NewShipEntity(world.AllocID(), "Inside", 4000+sim.DetectionRadius-1, 4000)
 	world.AddEntity(inside)
 	grid.Insert(inside.ID(), inside.X(), inside.Z())
 
-	outside := sim.NewShipEntity(world.AllocID(), "Outside", 4000+sim.DetectionRadius+1, 4000)
+	outside := entity.NewShipEntity(world.AllocID(), "Outside", 4000+sim.DetectionRadius+1, 4000)
 	world.AddEntity(outside)
 	grid.Insert(outside.ID(), outside.X(), outside.Z())
 
-	diagonalOutside := sim.NewShipEntity(world.AllocID(), "Diagonal", 4000+sim.DetectionRadius*0.8, 4000+sim.DetectionRadius*0.8)
+	diagonalOutside := entity.NewShipEntity(world.AllocID(), "Diagonal", 4000+sim.DetectionRadius*0.8, 4000+sim.DetectionRadius*0.8)
 	world.AddEntity(diagonalOutside)
 	grid.Insert(diagonalOutside.ID(), diagonalOutside.X(), diagonalOutside.Z())
 
@@ -174,11 +176,11 @@ func TestSnapshotBuilder_DetectionRadiusBoundary(t *testing.T) {
 
 func TestSnapshotBuilder_DefaultsToDetectionRadius(t *testing.T) {
 	world := sim.NewWorld(8000)
-	grid := sim.NewSpatialGrid(100)
-	self := sim.NewShipEntity(world.AllocID(), "Self", 4000, 4000)
+	grid := spatial.NewSpatialGrid(100)
+	self := entity.NewShipEntity(world.AllocID(), "Self", 4000, 4000)
 	world.AddEntity(self)
 	grid.Insert(self.ID(), self.X(), self.Z())
-	far := sim.NewShipEntity(world.AllocID(), "Far", 4000+sim.DetectionRadius+50, 4000)
+	far := entity.NewShipEntity(world.AllocID(), "Far", 4000+sim.DetectionRadius+50, 4000)
 	world.AddEntity(far)
 	grid.Insert(far.ID(), far.X(), far.Z())
 

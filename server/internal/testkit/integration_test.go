@@ -16,7 +16,7 @@ import (
 	"github.com/LCmaster/corsair-io/server/internal/config"
 	"github.com/LCmaster/corsair-io/server/internal/httpapi"
 	"github.com/LCmaster/corsair-io/server/internal/protocol"
-	"github.com/LCmaster/corsair-io/server/internal/sim"
+	"github.com/LCmaster/corsair-io/server/internal/sim/entity"
 	"github.com/LCmaster/corsair-io/server/internal/testkit"
 )
 
@@ -90,8 +90,8 @@ func TestTwoBotsAutonomousNavCombatAndHook(t *testing.T) {
 	if !ok1 || !ok2 {
 		t.Fatalf("ships not found in world: e1=%v, e2=%v", ok1, ok2)
 	}
-	ship1 := e1.(*sim.ShipEntity)
-	ship2 := e2.(*sim.ShipEntity)
+	ship1 := e1.(*entity.ShipEntity)
+	ship2 := e2.(*entity.ShipEntity)
 
 	ship1.SetPos(1000.0, 1000.0)
 	ship1.SetHeading(0.0) // pointing +Z
@@ -99,7 +99,7 @@ func TestTwoBotsAutonomousNavCombatAndHook(t *testing.T) {
 	ship2.SetHeading(float32(math.Pi)) // pointing -Z (towards bot1)
 
 	// Spawn a floating crate between them
-	crate := sim.NewCrateEntity(world.AllocID(), 1000.0, 1050.0, 10, 10)
+	crate := entity.NewCrateEntity(world.AllocID(), 1000.0, 1050.0, 10, 10)
 	world.AddEntity(crate)
 
 	// 2. Both bots steer towards the crate and each other over several ticks
@@ -357,8 +357,8 @@ func TestTwoBotsDetectionRadiusFogOfWar(t *testing.T) {
 	if !ok1 || !ok2 {
 		t.Fatalf("ships not found in world: e1=%v, e2=%v", ok1, ok2)
 	}
-	ship1 := e1.(*sim.ShipEntity)
-	ship2 := e2.(*sim.ShipEntity)
+	ship1 := e1.(*entity.ShipEntity)
+	ship2 := e2.(*entity.ShipEntity)
 
 	// 1. Position bot1 at (2000, 2000) and bot2 at (3000, 2000) -> dist = 1000 > 500 (DetectionRadius)
 	ship1.SetPos(2000.0, 2000.0)
