@@ -84,13 +84,13 @@ export class GalleonMesh {
 
 		// Scaled Invulnerability Shield for larger Galleon hull
 		this.shieldMesh = new THREE.Mesh(NauticalPalette.shieldGeo, NauticalPalette.shieldMat.clone());
-		this.shieldMesh.scale.set(3.6, 3.6, 3.6);
-		this.shieldMesh.position.set(0, 9.0, 0);
+		this.shieldMesh.scale.set(4.8, 4.8, 4.8);
+		this.shieldMesh.position.set(0, 12.0, 0);
 		this.shieldMesh.visible = false;
 		this.group.add(this.shieldMesh);
 
-		// Adjust billboard height to hover above Galleon's massive masthead (~40m)
-		this.billboard.sprite.position.y = 44.0;
+		// Adjust billboard height to hover above Galleon's massive masthead (~54m)
+		this.billboard.sprite.position.y = 58.0;
 
 		// Procedural Fallback Hull (scaled for a stately multi-masted galleon)
 		const fallbackHullMat = new THREE.MeshStandardMaterial({
@@ -134,11 +134,11 @@ export class GalleonMesh {
 		const clone = template.clone(true);
 
 		// galleon.glb: 1:1 meter scale (LOA 54.45m, Height 40.06m, Beam 30.46m)
-		// Scale = 1.0: Full imposing capital warship scale (LOA ~52m, Height ~40m, Beam ~22.8m)
-		const scale = 1.0;
+		// Scale = 1.35: Massive 3-masted flagship scale (LOA ~70m, Height ~54m, Beam ~31m)
+		const scale = 1.35;
 		clone.scale.set(scale, scale, scale);
 		clone.rotation.y = 0; // Model is natively forward-facing (-Z)
-		clone.position.set(0, -3.6, 4.0); // Sink keel into water (draft ~3.4m) and center hull along Z pivot
+		clone.position.set(0, -4.8, 5.4); // Sink keel into water (draft ~4.5m) and center hull along Z pivot
 
 		const galleonMat = new THREE.MeshStandardMaterial({
 			color: this.isSelf ? 0x2e7d32 : 0x5d4037,
@@ -264,7 +264,7 @@ export class GalleonMesh {
 
 	getGunwaleWorldPos(side: 'port' | 'starboard'): THREE.Vector3 {
 		this.group.updateMatrixWorld(true);
-		const local = new THREE.Vector3(side === 'port' ? -10.5 : 10.5, 4.5, 0);
+		const local = new THREE.Vector3(side === 'port' ? -15.4 : 15.4, 6.2, 0);
 		return this.group.localToWorld(local);
 	}
 

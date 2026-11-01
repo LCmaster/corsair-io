@@ -73,6 +73,9 @@ export class SloopMesh {
 		this.group.add(this.bowSpray.group);
 		this.group.add(this.billboard.sprite);
 
+		// Position billboard clearly above the scaled Sloop masthead (~28m)
+		this.billboard.sprite.position.y = 31.0;
+
 		// Sub-groups for visual representation: Procedural and GLTF Model
 		this.proceduralGroup = new THREE.Group();
 		this.proceduralGroup.name = 'ProceduralShip';
@@ -86,8 +89,8 @@ export class SloopMesh {
 
 		// Shimmering Golden Invulnerability Shield (shared geometry & material)
 		this.shieldMesh = new THREE.Mesh(NauticalPalette.shieldGeo, NauticalPalette.shieldMat.clone());
-		this.shieldMesh.scale.set(1.6, 1.6, 1.6);
-		this.shieldMesh.position.set(0, 5.5, -1.5);
+		this.shieldMesh.scale.set(2.4, 2.4, 2.4);
+		this.shieldMesh.position.set(0, 8.0, -2.0);
 		this.shieldMesh.visible = false;
 		this.group.add(this.shieldMesh);
 
@@ -125,10 +128,11 @@ export class SloopMesh {
 		}
 
 		const clone = template.clone(true);
-		const scale = 5.8;
+		// Scale = 8.8: LOA ~34.7m, Beam ~17.7m, Height ~28.4m (clearly larger than Skiff: LOA 22.7m, Beam 6.4m)
+		const scale = 8.8;
 		clone.scale.set(scale, scale, scale);
 		clone.rotation.y = Math.PI;
-		clone.position.set(0, -1.0, -0.8);
+		clone.position.set(0, -1.6, -1.2);
 
 		const sailTex = NauticalPalette.getSailTexture();
 
@@ -296,7 +300,7 @@ export class SloopMesh {
 
 	getGunwaleWorldPos(side: 'port' | 'starboard'): THREE.Vector3 {
 		this.group.updateMatrixWorld(true);
-		const local = new THREE.Vector3(side === 'port' ? -5.8 : 5.8, 2.9, 0);
+		const local = new THREE.Vector3(side === 'port' ? -8.8 : 8.8, 4.2, 0);
 		return this.group.localToWorld(local);
 	}
 
