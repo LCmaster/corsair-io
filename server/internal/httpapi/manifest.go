@@ -12,15 +12,16 @@ import (
 
 // IslandManifestEntry defines an authoritative island for navigation, docking, and client terrain synthesis.
 type IslandManifestEntry struct {
-	ID        uint8        `json:"id"`
-	Name      string       `json:"name"`
-	X         float32      `json:"x"`
-	Z         float32      `json:"z"`
-	Radius    float32      `json:"radius"`
-	Archetype string       `json:"archetype,omitempty"`
-	Seed      int64        `json:"seed,omitempty"`
-	Coastline [][2]float32 `json:"coastline"`
-	Boundary  [][2]float32 `json:"boundary"`
+	ID         uint8        `json:"id"`
+	Name       string       `json:"name"`
+	X          float32      `json:"x"`
+	Z          float32      `json:"z"`
+	Radius     float32      `json:"radius"`
+	DockRadius float32      `json:"dockRadius"`
+	Archetype  string       `json:"archetype,omitempty"`
+	Seed       int64        `json:"seed,omitempty"`
+	Coastline  [][2]float32 `json:"coastline"`
+	Boundary   [][2]float32 `json:"boundary"`
 }
 
 // SandbarManifestEntry defines an authoritative sandbar with footprint polygon and bathymetry descriptors.
@@ -85,15 +86,16 @@ func (s *Server) handleWorldManifest(w http.ResponseWriter, r *http.Request) {
 		}
 
 		manifestIslands[i] = IslandManifestEntry{
-			ID:        isl.Id,
-			Name:      isl.Name,
-			X:         isl.X,
-			Z:         isl.Z,
-			Radius:    isl.Radius,
-			Archetype: isl.Archetype,
-			Seed:      int64(isl.Id) * 0x9e3779b9,
-			Coastline: coastline,
-			Boundary:  boundary,
+			ID:         isl.Id,
+			Name:       isl.Name,
+			X:          isl.X,
+			Z:          isl.Z,
+			Radius:     isl.Radius,
+			DockRadius: isl.DockRadius,
+			Archetype:  isl.Archetype,
+			Seed:       int64(isl.Id) * 0x9e3779b9,
+			Coastline:  coastline,
+			Boundary:   boundary,
 		}
 	}
 

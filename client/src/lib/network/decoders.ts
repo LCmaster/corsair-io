@@ -32,6 +32,7 @@ export interface IslandManifestEntry {
 	x: number;
 	z: number;
 	radius: number;
+	dockRadius?: number;
 	archetype?: string;
 	seed?: number;
 	coastline: [number, number][];

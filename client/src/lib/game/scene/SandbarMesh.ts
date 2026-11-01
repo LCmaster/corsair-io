@@ -126,7 +126,7 @@ export class SandbarMesh {
 				}
 
 				const x = Math.cos(theta) * currentR;
-				const z = Math.sin(theta) * currentR;
+				const z = -Math.sin(theta) * currentR;
 
 				// Seamless continuous bathymetric slope:
 				// - normR <= 0.40: shallow crest plateau (y = -0.55m to -1.00m)
@@ -170,8 +170,8 @@ export class SandbarMesh {
 				const c = (i + 1) * (segmentsTheta + 1) + (j + 1);
 				const d = i * (segmentsTheta + 1) + (j + 1);
 
-				indices.push(a, d, b);
-				indices.push(d, c, b);
+				indices.push(a, b, d);
+				indices.push(d, b, c);
 			}
 		}
 

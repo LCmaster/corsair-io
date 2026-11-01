@@ -14,7 +14,7 @@ export class WorldEnvironment {
 	public readonly seabed: SeabedMesh;
 	public readonly coralReefs: CoralReefs;
 	public readonly ocean: Ocean;
-	public readonly buoyPerimeter: BuoyPerimeter;
+	public buoyPerimeter: BuoyPerimeter;
 	public readonly directionalLight: THREE.DirectionalLight;
 	public readonly ambientLight: THREE.AmbientLight;
 
@@ -51,12 +51,21 @@ export class WorldEnvironment {
 		this.ocean = new Ocean();
 		this.scene.add(this.ocean.mesh);
 
-		// 7. World Boundary Buoy Perimeter
-		this.buoyPerimeter = new BuoyPerimeter({ worldSize: 4000 });
+		// 7. World Boundary Buoy Perimeter (Default 8000, dynamically resized in initTerrain)
+		this.buoyPerimeter = new BuoyPerimeter({ worldSize: 8000 });
 		this.scene.add(this.buoyPerimeter.group);
 	}
 
 	public initTerrain(entityStore: EntityStore): void {
+		// 0. Update world boundary buoy perimeter with authoritative world size
+		const worldSize = entityStore.getWorldSize();
+		if (this.buoyPerimeter) {
+			this.scene.remove(this.buoyPerimeter.group);
+			this.buoyPerimeter.dispose();
+		}
+		this.buoyPerimeter = new BuoyPerimeter({ worldSize });
+		this.scene.add(this.buoyPerimeter.group);
+
 		// Clean existing meshes
 		for (const mesh of this.islandMeshes.values()) {
 			this.scene.remove(mesh.group);

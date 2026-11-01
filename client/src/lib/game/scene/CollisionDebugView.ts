@@ -55,7 +55,7 @@ export class CollisionDebugView {
 			if (isle.coastline && isle.coastline.length >= 3) {
 				const pts: THREE.Vector3[] = [];
 				for (const [lx, lz] of isle.coastline) {
-					pts.push(new THREE.Vector3(sceneCenter.x + lx, 0.6, sceneCenter.z + lz));
+					pts.push(new THREE.Vector3(sceneCenter.x + lx, 0.6, sceneCenter.z - lz));
 				}
 				pts.push(pts[0].clone());
 				const geo = new THREE.BufferGeometry().setFromPoints(pts);
@@ -65,7 +65,7 @@ export class CollisionDebugView {
 			if (isle.boundary && isle.boundary.length >= 3) {
 				const bPts: THREE.Vector3[] = [];
 				for (const [bx, bz] of isle.boundary) {
-					bPts.push(new THREE.Vector3(sceneCenter.x + bx, 0.45, sceneCenter.z + bz));
+					bPts.push(new THREE.Vector3(sceneCenter.x + bx, 0.45, sceneCenter.z - bz));
 				}
 				bPts.push(bPts[0].clone());
 				const bGeo = new THREE.BufferGeometry().setFromPoints(bPts);
@@ -80,7 +80,7 @@ export class CollisionDebugView {
 			if (sb.polygon && sb.polygon.length >= 3) {
 				const sPts: THREE.Vector3[] = [];
 				for (const [lx, lz] of sb.polygon) {
-					sPts.push(new THREE.Vector3(sceneCenter.x + lx, 0.35, sceneCenter.z + lz));
+					sPts.push(new THREE.Vector3(sceneCenter.x + lx, 0.35, sceneCenter.z - lz));
 				}
 				sPts.push(sPts[0].clone());
 				const sGeo = new THREE.BufferGeometry().setFromPoints(sPts);

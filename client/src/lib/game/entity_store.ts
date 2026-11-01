@@ -206,7 +206,7 @@ export class EntityStore {
 						x: i.x,
 						z: i.z,
 						radius: i.radius,
-						dockRadius: i.radius + 50,
+						dockRadius: i.dockRadius ?? (i.radius + 50),
 						archetype: i.archetype,
 						seed: i.seed,
 						coastline: i.coastline,
@@ -218,6 +218,7 @@ export class EntityStore {
 						if (existing) {
 							existing.coastline = isle.coastline;
 							existing.boundary = isle.boundary;
+							if (isle.dockRadius) existing.dockRadius = isle.dockRadius;
 							if (isle.archetype) existing.archetype = isle.archetype;
 							if (isle.seed) existing.seed = isle.seed;
 						}

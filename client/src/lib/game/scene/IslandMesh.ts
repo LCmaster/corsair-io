@@ -215,7 +215,7 @@ export class IslandMesh {
 				}
 
 				const x = Math.cos(theta) * currentR;
-				const z = Math.sin(theta) * currentR;
+				const z = -Math.sin(theta) * currentR;
 
 				// Elevation profile: Multi-tiered terraces with rocky peak, jungle plateau, and sandy beach
 				let y: number;
@@ -256,12 +256,11 @@ export class IslandMesh {
 
 				if (i === 0) {
 					// At the apex peak (i=0), a and d share the origin pole.
-					// A single CCW triangle (a, c, b) forms the summit cone cap without degenerate triangles.
-					indices.push(a, c, b);
+					indices.push(a, b, c);
 				} else {
 					// CCW winding order for upward-facing front normals
-					indices.push(a, d, b);
-					indices.push(d, c, b);
+					indices.push(a, b, d);
+					indices.push(d, b, c);
 				}
 			}
 		}
@@ -307,7 +306,7 @@ export class IslandMesh {
 			const bz = Math.sin(theta) * dist;
 			const scale = 0.8 + 0.6 * Math.abs(Math.sin(i * 13));
 
-			dummy.position.set(bx, 0.4, bz);
+			dummy.position.set(bx, 0.4, -bz);
 			dummy.rotation.set((i * 0.4) % Math.PI, (i * 0.7) % Math.PI, (i * 0.2) % Math.PI);
 			dummy.scale.set(scale, scale * 0.8, scale * 1.1);
 			dummy.updateMatrix();
@@ -337,13 +336,13 @@ export class IslandMesh {
 			const tx = Math.cos(angle) * dist;
 			const tz = Math.sin(angle) * dist;
 
-			dummy.position.set(tx, 4.0, tz);
+			dummy.position.set(tx, 4.0, -tz);
 			dummy.rotation.set(-0.12 * Math.sin(angle), angle, 0.12 * Math.cos(angle));
 			dummy.scale.set(1.0, 1.0, 1.0);
 			dummy.updateMatrix();
 			trunkInst.setMatrixAt(i, dummy.matrix);
 
-			dummy.position.set(tx + 0.4 * Math.cos(angle), 7.0, tz + 0.4 * Math.sin(angle));
+			dummy.position.set(tx + 0.4 * Math.cos(angle), 7.0, -(tz + 0.4 * Math.sin(angle)));
 			dummy.rotation.set(0, angle, 0);
 			dummy.scale.set(1.0, 1.0, 1.0);
 			dummy.updateMatrix();
@@ -415,8 +414,8 @@ export class IslandMesh {
 		pierGroup.add(skiffGroup);
 
 		// Position pier extending seaward
-		pierGroup.position.set(Math.cos(pierAngle) * pierStart, 0, Math.sin(pierAngle) * pierStart);
-		pierGroup.rotation.y = -pierAngle + Math.PI / 2;
+		pierGroup.position.set(Math.cos(pierAngle) * pierStart, 0, -Math.sin(pierAngle) * pierStart);
+		pierGroup.rotation.y = pierAngle + Math.PI / 2;
 		this.group.add(pierGroup);
 
 		// 5. Shape-Aware Docking Perimeter Boundary
@@ -424,14 +423,14 @@ export class IslandMesh {
 		if (config.boundary && config.boundary.length >= 3) {
 			for (let i = 0; i < config.boundary.length; i++) {
 				const [bx, bz] = config.boundary[i];
-				dockPts.push(new THREE.Vector3(bx, 0.4, bz));
+				dockPts.push(new THREE.Vector3(bx, 0.4, -bz));
 			}
-			dockPts.push(new THREE.Vector3(config.boundary[0][0], 0.4, config.boundary[0][1]));
+			dockPts.push(new THREE.Vector3(config.boundary[0][0], 0.4, -config.boundary[0][1]));
 		} else {
 			const segments = 48;
 			for (let i = 0; i <= segments; i++) {
 				const theta = (i / segments) * Math.PI * 2;
-				dockPts.push(new THREE.Vector3(Math.cos(theta) * dockR, 0.4, Math.sin(theta) * dockR));
+				dockPts.push(new THREE.Vector3(Math.cos(theta) * dockR, 0.4, -Math.sin(theta) * dockR));
 			}
 		}
 		const dockGeo = new THREE.BufferGeometry().setFromPoints(dockPts);
@@ -454,7 +453,7 @@ export class IslandMesh {
 		for (let i = 0; i < 4; i++) {
 			const bAngle = (i * Math.PI) / 2 + config.id * 0.5;
 			const barrel = new THREE.Mesh(barrelGeo, barrelMat);
-			barrel.position.set(Math.cos(bAngle) * dockR, 0.5, Math.sin(bAngle) * dockR);
+			barrel.position.set(Math.cos(bAngle) * dockR, 0.5, -Math.sin(bAngle) * dockR);
 			barrel.castShadow = true;
 			this.group.add(barrel);
 		}
@@ -497,9 +496,9 @@ export class IslandMesh {
 					// Emergent landmass: from center peak to shoreline
 					const t = normR / 0.85;
 					currentR = t * rCoast;
-					const x = Math.cos(theta) * currentR;
-					const z = Math.sin(theta) * currentR;
-					y = Math.max(0.05, sampleBilinearHeightmap(x, z, elevations, resolution, extent));
+					const worldLx = Math.cos(theta) * currentR;
+					const worldLz = Math.sin(theta) * currentR;
+					y = Math.max(0.05, sampleBilinearHeightmap(worldLx, worldLz, elevations, resolution, extent));
 				} else {
 					// Submerged coastal shelf: slopes smoothly from 0.05m down to -1.8m
 					const t = (normR - 0.85) / 0.15;
@@ -508,7 +507,7 @@ export class IslandMesh {
 				}
 
 				const x = Math.cos(theta) * currentR;
-				const z = Math.sin(theta) * currentR;
+				const z = -Math.sin(theta) * currentR;
 
 				vertices.push(x, y, z);
 
@@ -527,8 +526,8 @@ export class IslandMesh {
 				if (i === 0) {
 					indices.push(a, c, b);
 				} else {
-					indices.push(a, d, b);
-					indices.push(d, c, b);
+					indices.push(a, b, d);
+					indices.push(d, b, c);
 				}
 			}
 		}
