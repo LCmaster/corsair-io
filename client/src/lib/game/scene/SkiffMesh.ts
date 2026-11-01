@@ -197,7 +197,12 @@ export class SkiffMesh {
 			depthWrite: true
 		};
 		if (sailTex) {
-			sailMatParams.map = sailTex;
+			// Skiff sail UV orientation requires a 180 deg rotation to display the skull upright
+			const skiffSailTex = sailTex.clone();
+			skiffSailTex.center.set(0.5, 0.5);
+			skiffSailTex.rotation = Math.PI;
+			skiffSailTex.needsUpdate = true;
+			sailMatParams.map = skiffSailTex;
 		}
 		const clothMat = new THREE.MeshStandardMaterial(sailMatParams);
 		this.gltfClothMaterial = clothMat;
@@ -346,6 +351,9 @@ export class SkiffMesh {
 		this.bowSpray.dispose();
 		this.shieldMesh.geometry.dispose();
 		(this.shieldMesh.material as THREE.Material).dispose();
+		if (this.gltfClothMaterial?.map) {
+			this.gltfClothMaterial.map.dispose();
+		}
 
 		this.group.traverse((child) => {
 			if (child instanceof THREE.Mesh) {

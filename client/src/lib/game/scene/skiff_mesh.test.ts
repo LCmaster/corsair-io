@@ -97,6 +97,15 @@ describe('SkiffMesh', () => {
 		expect(skiff.proceduralGroup.visible).toBe(false);
 		expect(skiff.gltfGroup.visible).toBe(true);
 		expect(skiff.gltfGroup.children.length).toBe(1);
+
+		// If sail texture is present, verify it is rotated 180 degrees (Math.PI)
+		const appliedSail = mockModel.getObjectByName('Sail') as THREE.Mesh;
+		const sailMat = appliedSail.material as THREE.MeshStandardMaterial;
+		if (sailMat.map) {
+			expect(sailMat.map.rotation).toBeCloseTo(Math.PI);
+			expect(sailMat.map.center.x).toBeCloseTo(0.5);
+			expect(sailMat.map.center.y).toBeCloseTo(0.5);
+		}
 	});
 
 	it('verifies the 3-tier vessel scale hierarchy: Skiff < Sloop < Galleon', () => {
