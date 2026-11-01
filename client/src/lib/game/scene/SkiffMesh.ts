@@ -83,14 +83,17 @@ export class SkiffMesh {
 
 		NauticalPalette.init();
 
-		// Scaled Invulnerability Shield for compact Skiff hull
+		// Scaled Invulnerability Shield for Skiff hull
 		this.shieldMesh = new THREE.Mesh(NauticalPalette.shieldGeo, NauticalPalette.shieldMat.clone());
-		this.shieldMesh.scale.set(0.9, 0.9, 0.9);
-		this.shieldMesh.position.set(0, 1.8, 0);
+		this.shieldMesh.scale.set(1.4, 1.4, 1.4);
+		this.shieldMesh.position.set(0, 3.5, 0);
 		this.shieldMesh.visible = false;
 		this.group.add(this.shieldMesh);
 
-		// Procedural Fallback Hull (compact starter skiff)
+		// Adjust billboard height to hover just above Skiff's masthead (~12m)
+		this.billboard.sprite.position.y = 13.5;
+
+		// Procedural Fallback Hull (scaled starter skiff)
 		const fallbackHullMat = new THREE.MeshStandardMaterial({
 			color: isSelf ? 0x2e7d32 : 0x5d4037,
 			roughness: 0.72,
@@ -100,20 +103,20 @@ export class SkiffMesh {
 		});
 		this.shipMaterials.push(fallbackHullMat);
 
-		const hullBox = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.8, 6.0), fallbackHullMat);
+		const hullBox = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.6, 14.0), fallbackHullMat);
 		hullBox.name = 'ProceduralSkiffHull';
-		hullBox.position.set(0, 0.4, 0);
+		hullBox.position.set(0, 0.8, 0);
 		this.proceduralGroup.add(hullBox);
 
 		// Single mast & yardarm fallback
 		const mastMat = new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 0.8 });
-		const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 4.5, 8), mastMat);
-		mast.position.set(0, 2.2, -0.5);
+		const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 10.0, 8), mastMat);
+		mast.position.set(0, 5.0, -1.0);
 		this.proceduralGroup.add(mast);
 
 		const sailMat = NauticalPalette.createSailMaterial();
-		const sail = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 2.4), sailMat);
-		sail.position.set(0, 2.4, -0.6);
+		const sail = new THREE.Mesh(new THREE.PlaneGeometry(6.0, 5.0), sailMat);
+		sail.position.set(0, 5.5, -1.2);
 		this.proceduralGroup.add(sail);
 		this.shipMaterials.push(sailMat);
 
@@ -135,15 +138,15 @@ export class SkiffMesh {
 
 		const clone = template.clone(true);
 
-		// skiff.glb dimensions: LOA ~6.6m, Beam ~2.0m, Mast height ~5.0m
-		// Scale = 1.0 is proportional for a compact, nimble starter vessel
-		const scale = 1.0;
+		// skiff.glb dimensions: LOA ~7.1m, Beam ~2.0m, Mast height ~5.5m
+		// Scale = 2.2 produces LOA ~15.5m, Beam ~4.4m, Mast height ~12.1m
+		const scale = 2.2;
 		clone.scale.set(scale, scale, scale);
 		// In Blender, length was on X (Bow +X, Stern -X) and width on Y.
 		// Rotating +90 deg (Math.PI / 2) aligns Bow to Three.js -Z (Forward) and Starboard to +X (Right)
 		clone.rotation.y = Math.PI / 2;
-		// Hull is modeled from Z=-1.51m (keel) to Z=-0.59m (deck). Y=0.9m places waterline at -0.6m draft
-		clone.position.set(0, 0.9, 0);
+		// Hull is modeled from Z=-1.51m (keel) to Z=-0.59m (deck). Y=2.4m places keel at -0.9m draft and deck at +1.1m (above water)
+		clone.position.set(0, 2.4, 0);
 
 		const sailTex = NauticalPalette.getSailTexture();
 
@@ -289,7 +292,7 @@ export class SkiffMesh {
 		const wave = sampleWaveHeight(worldX, worldZ, waveTime);
 		const scenePos = worldToScene(worldX, worldZ);
 
-		this.group.position.set(scenePos.x, wave.y - 0.2, scenePos.z);
+		this.group.position.set(scenePos.x, wave.y, scenePos.z);
 
 		const sceneYaw = headingToSceneYaw(heading);
 		this.group.rotation.set(0, sceneYaw, 0);
@@ -297,13 +300,13 @@ export class SkiffMesh {
 		const cosH = Math.cos(heading);
 		const sinH = Math.sin(heading);
 
-		// Lightweight vessel has responsive pitch and roll over waves
-		const wavePitch = (wave.normal.x * sinH + wave.normal.z * cosH) * 0.35;
-		const waveRoll = (wave.normal.x * cosH - wave.normal.z * sinH) * 0.45;
+		// Buoyant pitch and roll over waves with stable water clearance
+		const wavePitch = (wave.normal.x * sinH + wave.normal.z * cosH) * 0.22;
+		const waveRoll = (wave.normal.x * cosH - wave.normal.z * sinH) * 0.26;
 
 		const speedRatio = Math.max(0, Math.min(1.0, speed / 35.0));
-		const rollHeel = rudder * speedRatio * 0.18;
-		const pitchSquat = throttle > 0 ? 0.03 : 0.0;
+		const rollHeel = rudder * speedRatio * 0.12;
+		const pitchSquat = throttle > 0 ? 0.02 : 0.0;
 
 		this.group.rotateX(wavePitch + pitchSquat);
 		this.group.rotateZ(waveRoll + rollHeel);
@@ -332,7 +335,7 @@ export class SkiffMesh {
 
 	getGunwaleWorldPos(side: 'port' | 'starboard'): THREE.Vector3 {
 		this.group.updateMatrixWorld(true);
-		const local = new THREE.Vector3(side === 'port' ? -1.0 : 1.0, 0.4, 0);
+		const local = new THREE.Vector3(side === 'port' ? -2.2 : 2.2, 1.2, 0);
 		return this.group.localToWorld(local);
 	}
 
@@ -355,3 +358,4 @@ export class SkiffMesh {
 		});
 	}
 }
+
