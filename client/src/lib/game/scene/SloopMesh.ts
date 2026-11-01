@@ -86,7 +86,8 @@ export class SloopMesh {
 
 		// Shimmering Golden Invulnerability Shield (shared geometry & material)
 		this.shieldMesh = new THREE.Mesh(NauticalPalette.shieldGeo, NauticalPalette.shieldMat.clone());
-		this.shieldMesh.position.set(0, 3.5, -1.0);
+		this.shieldMesh.scale.set(1.6, 1.6, 1.6);
+		this.shieldMesh.position.set(0, 5.5, -1.5);
 		this.shieldMesh.visible = false;
 		this.group.add(this.shieldMesh);
 
@@ -124,10 +125,10 @@ export class SloopMesh {
 		}
 
 		const clone = template.clone(true);
-		const scale = 3.6;
+		const scale = 5.8;
 		clone.scale.set(scale, scale, scale);
 		clone.rotation.y = Math.PI;
-		clone.position.set(0, -0.6, -0.5);
+		clone.position.set(0, -1.0, -0.8);
 
 		const sailTex = NauticalPalette.getSailTexture();
 
@@ -295,7 +296,7 @@ export class SloopMesh {
 
 	getGunwaleWorldPos(side: 'port' | 'starboard'): THREE.Vector3 {
 		this.group.updateMatrixWorld(true);
-		const local = new THREE.Vector3(side === 'port' ? -3.4 : 3.4, 1.8, 0);
+		const local = new THREE.Vector3(side === 'port' ? -5.8 : 5.8, 2.9, 0);
 		return this.group.localToWorld(local);
 	}
 

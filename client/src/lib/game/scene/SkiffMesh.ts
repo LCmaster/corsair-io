@@ -85,13 +85,13 @@ export class SkiffMesh {
 
 		// Scaled Invulnerability Shield for Skiff hull
 		this.shieldMesh = new THREE.Mesh(NauticalPalette.shieldGeo, NauticalPalette.shieldMat.clone());
-		this.shieldMesh.scale.set(1.4, 1.4, 1.4);
-		this.shieldMesh.position.set(0, 3.5, 0);
+		this.shieldMesh.scale.set(2.0, 2.0, 2.0);
+		this.shieldMesh.position.set(0, 5.0, 0);
 		this.shieldMesh.visible = false;
 		this.group.add(this.shieldMesh);
 
-		// Adjust billboard height to hover just above Skiff's masthead (~12m)
-		this.billboard.sprite.position.y = 13.5;
+		// Adjust billboard height to hover above Skiff's masthead (~15.7m)
+		this.billboard.sprite.position.y = 17.5;
 
 		// Procedural Fallback Hull (scaled starter skiff)
 		const fallbackHullMat = new THREE.MeshStandardMaterial({
@@ -103,20 +103,20 @@ export class SkiffMesh {
 		});
 		this.shipMaterials.push(fallbackHullMat);
 
-		const hullBox = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.6, 14.0), fallbackHullMat);
+		const hullBox = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.2, 20.0), fallbackHullMat);
 		hullBox.name = 'ProceduralSkiffHull';
-		hullBox.position.set(0, 0.8, 0);
+		hullBox.position.set(0, 1.1, 0);
 		this.proceduralGroup.add(hullBox);
 
 		// Single mast & yardarm fallback
 		const mastMat = new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 0.8 });
-		const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 10.0, 8), mastMat);
-		mast.position.set(0, 5.0, -1.0);
+		const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 15.0, 8), mastMat);
+		mast.position.set(0, 7.5, -1.5);
 		this.proceduralGroup.add(mast);
 
 		const sailMat = NauticalPalette.createSailMaterial();
-		const sail = new THREE.Mesh(new THREE.PlaneGeometry(6.0, 5.0), sailMat);
-		sail.position.set(0, 5.5, -1.2);
+		const sail = new THREE.Mesh(new THREE.PlaneGeometry(9.0, 7.5), sailMat);
+		sail.position.set(0, 8.5, -1.8);
 		this.proceduralGroup.add(sail);
 		this.shipMaterials.push(sailMat);
 
@@ -139,14 +139,15 @@ export class SkiffMesh {
 		const clone = template.clone(true);
 
 		// skiff.glb dimensions: LOA ~7.1m, Beam ~2.0m, Mast height ~5.5m
-		// Scale = 2.2 produces LOA ~15.5m, Beam ~4.4m, Mast height ~12.1m
-		const scale = 2.2;
+		// Scale = 3.2 produces LOA ~22.7m, Beam ~6.4m, Mast height ~15.7m
+		// At scale 3.2, total hull vertical depth is ~3.0m, raising deck +1.56m above water
+		const scale = 3.2;
 		clone.scale.set(scale, scale, scale);
 		// In Blender, length was on X (Bow +X, Stern -X) and width on Y.
 		// Rotating +90 deg (Math.PI / 2) aligns Bow to Three.js -Z (Forward) and Starboard to +X (Right)
 		clone.rotation.y = Math.PI / 2;
-		// Hull is modeled from Z=-1.51m (keel) to Z=-0.59m (deck). Y=2.4m places keel at -0.9m draft and deck at +1.1m (above water)
-		clone.position.set(0, 2.4, 0);
+		// Y=3.8m places keel at -1.03m draft and deck at +1.56m above waterline so ocean waves never flood the cockpit
+		clone.position.set(0, 3.8, 0);
 
 		const sailTex = NauticalPalette.getSailTexture();
 
@@ -300,12 +301,12 @@ export class SkiffMesh {
 		const cosH = Math.cos(heading);
 		const sinH = Math.sin(heading);
 
-		// Buoyant pitch and roll over waves with stable water clearance
-		const wavePitch = (wave.normal.x * sinH + wave.normal.z * cosH) * 0.22;
-		const waveRoll = (wave.normal.x * cosH - wave.normal.z * sinH) * 0.26;
+		// Buoyant pitch and roll over waves with safe deck clearance above wave crests
+		const wavePitch = (wave.normal.x * sinH + wave.normal.z * cosH) * 0.18;
+		const waveRoll = (wave.normal.x * cosH - wave.normal.z * sinH) * 0.22;
 
 		const speedRatio = Math.max(0, Math.min(1.0, speed / 35.0));
-		const rollHeel = rudder * speedRatio * 0.12;
+		const rollHeel = rudder * speedRatio * 0.10;
 		const pitchSquat = throttle > 0 ? 0.02 : 0.0;
 
 		this.group.rotateX(wavePitch + pitchSquat);
@@ -335,7 +336,7 @@ export class SkiffMesh {
 
 	getGunwaleWorldPos(side: 'port' | 'starboard'): THREE.Vector3 {
 		this.group.updateMatrixWorld(true);
-		const local = new THREE.Vector3(side === 'port' ? -2.2 : 2.2, 1.2, 0);
+		const local = new THREE.Vector3(side === 'port' ? -3.2 : 3.2, 1.9, 0);
 		return this.group.localToWorld(local);
 	}
 
