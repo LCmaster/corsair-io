@@ -146,8 +146,8 @@ export class SkiffMesh {
 		// In Blender, length was on X (Bow +X, Stern -X) and width on Y.
 		// Rotating +90 deg (Math.PI / 2) aligns Bow to Three.js -Z (Forward) and Starboard to +X (Right)
 		clone.rotation.y = Math.PI / 2;
-		// Y=3.8m places keel at -1.03m draft and deck at +1.56m above waterline so ocean waves never flood the cockpit
-		clone.position.set(0, 3.8, 0);
+		// Keel is at mesh Y=0. Y=-0.6m submerges keel to 0.6m draft with deck sitting safely +1.55m above sea level
+		clone.position.set(0, -0.6, 0);
 
 		const sailTex = NauticalPalette.getSailTexture();
 
