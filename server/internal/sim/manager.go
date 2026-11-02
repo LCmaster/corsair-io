@@ -312,6 +312,11 @@ func (m *Manager) FireBroadside(ship *entity.ShipEntity, aimYaw, dist float32) (
 	return FireBroadside(m.world, ship, aimYaw, dist)
 }
 
+// FireCrewCannon fires an individual cannon manned by a specific crew member.
+func (m *Manager) FireCrewCannon(ship *entity.ShipEntity, crewIdx int, aimYaw, dist float32) (*entity.ProjectileEntity, error) {
+	return FireCrewCannon(m.world, ship, crewIdx, aimYaw, dist)
+}
+
 // WorldSize returns edge dimension in world units.
 func (m *Manager) WorldSize() float32 {
 	return m.worldSize

@@ -30,6 +30,7 @@ type Host interface {
 	FindSafeSpawnCoordinates() (float32, float32)
 	LaunchHook(ship *entity.ShipEntity, crateID uint32) error
 	FireBroadside(ship *entity.ShipEntity, aimYaw, dist float32) (*entity.ProjectileEntity, error)
+	FireCrewCannon(ship *entity.ShipEntity, crewIdx int, aimYaw, dist float32) (*entity.ProjectileEntity, error)
 }
 
 // BotArchetype defines the behavioral personality of an autonomous vessel.
@@ -46,7 +47,7 @@ const (
 
 const (
 	// DefaultMaxPlayers is the standard player capacity per server.
-	DefaultMaxPlayers = 48
+	DefaultMaxPlayers = 64
 
 	// DefaultTargetBots is an alias for DefaultMaxPlayers for backward compatibility.
 	DefaultTargetBots = DefaultMaxPlayers
@@ -89,6 +90,13 @@ var corsairCaptainNames = []string{
 	"Edward Low", "Stede Bonnet", "Redbeard", "Captain Flint",
 }
 
+var botCrewNames = []string{
+	"Barnaby", "Jack", "William", "Ned", "Tom", "Sean", "Davey", "Henry",
+	"Peg-Leg Pete", "One-Eyed Cooper", "Morgan", "Gibbs", "Roger", "Cotton",
+	"Ragetti", "Pintel", "Scrum", "Murtogg", "Mullroy", "Cook", "Bones",
+	"Black Dog", "Dirk", "O'Brien", "Hands", "Silver", "Israel",
+}
+
 type botShipRecord struct {
 	shipID          uint32
 	archetype       BotArchetype
@@ -103,6 +111,8 @@ type botShipRecord struct {
 	targetIslandIdx int
 	patrolAngle     float32
 	dockWaitTimer   float32 // seconds remaining at port before departing
+	assignedCrew    int
+	crew            []string
 }
 
 // BotManager manages AI-driven autonomous ships in the world.
@@ -150,7 +160,7 @@ func (bm *BotManager) EnsureSlotForPlayer() {
 	defer bm.mu.Unlock()
 
 	activeHumans := bm.host.HumanPlayerCount()
-	totalOccupancy := activeHumans + len(bm.bots)
+	totalOccupancy := activeHumans + bm.botCountLocked()
 
 	if totalOccupancy >= bm.maxCapacity {
 		bm.despawnOneBot()
@@ -164,11 +174,38 @@ func (bm *BotManager) SetEnabled(enabled bool) {
 	bm.enabled = enabled
 }
 
-// BotCount returns the number of active bots.
+// BotCount returns the total number of active bot crew members across all ships.
 func (bm *BotManager) BotCount() int {
 	bm.mu.Lock()
 	defer bm.mu.Unlock()
+	return bm.botCountLocked()
+}
+
+func (bm *BotManager) botCountLocked() int {
+	count := 0
+	for _, b := range bm.bots {
+		count += len(b.crew)
+	}
+	return count
+}
+
+// BotShipCount returns the number of active bot vessels in the world.
+func (bm *BotManager) BotShipCount() int {
+	bm.mu.Lock()
+	defer bm.mu.Unlock()
 	return len(bm.bots)
+}
+
+// BotCrew returns a copy of the crew member names for a bot ship.
+func (bm *BotManager) BotCrew(shipID uint32) ([]string, bool) {
+	bm.mu.Lock()
+	defer bm.mu.Unlock()
+	if rec, ok := bm.bots[shipID]; ok {
+		res := make([]string, len(rec.crew))
+		copy(res, rec.crew)
+		return res, true
+	}
+	return nil, false
 }
 
 // Step advances the bot simulation by dt seconds.
@@ -194,10 +231,10 @@ func (bm *BotManager) Step(dt float32) {
 		targetBots = 0
 	}
 
-	for len(bm.bots) < targetBots {
-		bm.spawnBot()
+	for bm.botCountLocked() < targetBots {
+		bm.spawnOrBackfillBot(targetBots)
 	}
-	for len(bm.bots) > targetBots {
+	for bm.botCountLocked() > targetBots {
 		bm.despawnOneBot()
 	}
 
@@ -287,7 +324,37 @@ func (bm *BotManager) Step(dt float32) {
 	}
 }
 
-func (bm *BotManager) spawnBot() {
+func (bm *BotManager) spawnOrBackfillBot(targetBots int) {
+	needed := targetBots - bm.botCountLocked()
+	if needed <= 0 {
+		return
+	}
+
+	// 1. Backfill any existing bot ship that has lost crew below its vessel capacity
+	for _, rec := range bm.bots {
+		ent, exists := bm.host.GetEntity(rec.shipID)
+		if exists && ent.Type() == entity.EntityShip {
+			ship := ent.(*entity.ShipEntity)
+			if len(rec.crew) < int(ship.CrewCapacity()) {
+				crewMate := botCrewNames[rand.IntN(len(botCrewNames))]
+				rec.crew = append(rec.crew, crewMate)
+				ship.AddCrewMember(crewMate)
+				rec.assignedCrew = len(rec.crew)
+				return
+			}
+		}
+	}
+
+	// 2. Otherwise spawn a new vessel fully manned
+	bm.spawnBot(targetBots)
+}
+
+func (bm *BotManager) spawnBot(targetBots int) {
+	needed := targetBots - bm.botCountLocked()
+	if needed <= 0 {
+		return
+	}
+
 	shipID := bm.host.AllocID()
 
 	// Assign archetype: 50% Trader, 30% Patrol, 20% Corsair
@@ -398,7 +465,7 @@ func (bm *BotManager) spawnBot() {
 			ship.AddGold(uint32(280 + rand.IntN(200)))
 			ship.AddWood(uint16(45 + rand.IntN(30)))
 		} else {
-			ship.SetShipVariant(0) // Starter Skiff
+			ship.SetShipVariant(0) // Survival Raft
 			ship.SetHealth(ship.MaxHealth())
 			ship.AddGold(uint32(120 + rand.IntN(100)))
 			ship.AddWood(uint16(20 + rand.IntN(15)))
@@ -416,7 +483,13 @@ func (bm *BotManager) spawnBot() {
 			ship.AddWood(uint16(15 + rand.IntN(15)))
 		}
 	case BotArchetypeCorsair:
-		if rand.IntN(10) < 4 {
+		rollC := rand.IntN(10)
+		if rollC < 2 {
+			ship.SetShipVariant(5) // War Galleon
+			ship.SetHealth(ship.MaxHealth())
+			ship.AddGold(uint32(220 + rand.IntN(150)))
+			ship.AddWood(uint16(30 + rand.IntN(20)))
+		} else if rollC < 6 {
 			ship.SetShipVariant(3) // Raider Brig
 			ship.SetHealth(ship.MaxHealth())
 			ship.AddGold(uint32(140 + rand.IntN(100)))
@@ -427,6 +500,23 @@ func (bm *BotManager) spawnBot() {
 			ship.AddGold(uint32(80 + rand.IntN(70)))
 			ship.AddWood(uint16(10 + rand.IntN(15)))
 		}
+	}
+
+	capacity := int(ship.CrewCapacity())
+	crewSize := capacity
+	if crewSize > needed {
+		crewSize = needed
+	}
+	if crewSize < 1 {
+		crewSize = 1
+	}
+
+	crew := make([]string, 0, crewSize)
+	crew = append(crew, name)
+	for i := 1; i < crewSize; i++ {
+		crewMate := botCrewNames[rand.IntN(len(botCrewNames))]
+		crew = append(crew, crewMate)
+		ship.AddCrewMember(crewMate)
 	}
 
 	bm.host.AddEntity(ship)
@@ -444,6 +534,8 @@ func (bm *BotManager) spawnBot() {
 		targetIslandIdx: targetIdx,
 		patrolAngle:     patrolAngle,
 		dockWaitTimer:   0,
+		assignedCrew:    crewSize,
+		crew:            crew,
 	}
 }
 
@@ -511,6 +603,16 @@ func (bm *BotManager) despawnOneBot() {
 	}
 
 	if bestBotID != 0 {
+		rec := bm.bots[bestBotID]
+		ent, exists := bm.host.GetEntity(bestBotID)
+		if exists && ent.Type() == entity.EntityShip {
+			ship := ent.(*entity.ShipEntity)
+			if len(rec.crew) > 1 {
+				rec.crew = rec.crew[:len(rec.crew)-1]
+				ship.RemoveLastCrewMember()
+				return
+			}
+		}
 		bm.host.RemoveEntity(bestBotID)
 		bm.host.Grid().Remove(bestBotID)
 		delete(bm.bots, bestBotID)

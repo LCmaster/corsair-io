@@ -24,11 +24,12 @@ func TestBotManager_SpawnsTargetPopulation(t *testing.T) {
 	}
 
 	ships := mgr.World().Ships()
-	if len(ships) != bot.DefaultMaxPlayers {
-		t.Fatalf("expected %d ships in world, got %d", bot.DefaultMaxPlayers, len(ships))
+	if len(ships) == 0 || len(ships) > bot.DefaultMaxPlayers {
+		t.Fatalf("expected between 1 and %d ships in world, got %d", bot.DefaultMaxPlayers, len(ships))
 	}
 
-	// Verify bots have valid coordinates, names, and gold
+	// Verify bots have valid coordinates, names, crew sizes within capacity, and gold
+	totalCrew := 0
 	for _, s := range ships {
 		if s.X() < 0 || s.X() > 4000 || s.Z() < 0 || s.Z() > 4000 {
 			t.Fatalf("bot ship %d spawned out of bounds at (%f, %f)", s.ID(), s.X(), s.Z())
@@ -39,6 +40,66 @@ func TestBotManager_SpawnsTargetPopulation(t *testing.T) {
 		if s.Gold() == 0 {
 			t.Fatalf("bot ship %d has no gold cargo", s.ID())
 		}
+		if s.CrewCount() < 1 || s.CrewCount() > int(s.CrewCapacity()) {
+			t.Fatalf("bot ship %d variant %d crew count %d exceeds capacity %d", s.ID(), s.ShipVariant(), s.CrewCount(), s.CrewCapacity())
+		}
+		totalCrew += s.CrewCount()
+	}
+	if totalCrew != bot.DefaultMaxPlayers {
+		t.Fatalf("expected sum of crew across all ships to equal %d, got %d", bot.DefaultMaxPlayers, totalCrew)
+	}
+}
+
+func TestBotManager_CrewCapacitiesAndVaryingSizes(t *testing.T) {
+	clock := sim.NewFakeClock(time.Now())
+	mgr := sim.NewManager(4000, clock)
+	mgr.BotManager().Step(0.05)
+
+	ships := mgr.World().Ships()
+	hasMultiCrew := false
+
+	for _, s := range ships {
+		cap := s.CrewCapacity()
+		count := s.CrewCount()
+
+		switch s.ShipVariant() {
+		case 0: // Survival Raft
+			if cap != 1 {
+				t.Fatalf("expected raft capacity 1, got %d", cap)
+			}
+			if count != 1 {
+				t.Fatalf("expected raft crew size 1, got %d", count)
+			}
+		case 1, 2: // Sloops
+			if cap != 2 {
+				t.Fatalf("expected sloop capacity 2, got %d", cap)
+			}
+			if count < 1 || count > 2 {
+				t.Fatalf("expected sloop crew size between 1 and 2, got %d", count)
+			}
+		case 3, 4: // Brigs
+			if cap != 4 {
+				t.Fatalf("expected brig capacity 4, got %d", cap)
+			}
+			if count < 1 || count > 4 {
+				t.Fatalf("expected brig crew size between 1 and 4, got %d", count)
+			}
+		case 5, 6: // Galleons
+			if cap != 6 {
+				t.Fatalf("expected galleon capacity 6, got %d", cap)
+			}
+			if count < 1 || count > 6 {
+				t.Fatalf("expected galleon crew size between 1 and 6, got %d", count)
+			}
+		}
+
+		if count > 1 {
+			hasMultiCrew = true
+		}
+	}
+
+	if !hasMultiCrew {
+		t.Fatalf("expected at least one ship to have shared crew (>1 members)")
 	}
 }
 
@@ -87,9 +148,10 @@ func TestBotManager_DespawnsBotWhenHumanConnectsAndBackfills(t *testing.T) {
 	if mgr.BotManager().BotCount() != 7 {
 		t.Fatalf("expected 7 bots after 1 player joined, got %d", mgr.BotManager().BotCount())
 	}
-	// Total ships in world must equal maxPlayers (8)
-	if len(mgr.World().Ships()) != 8 {
-		t.Fatalf("expected exactly 8 ships (7 bots + 1 human), got %d", len(mgr.World().Ships()))
+	// Total players in world (bots + humans) must equal maxPlayers (8)
+	totalPlayers := mgr.BotManager().BotCount() + mgr.HumanPlayerCount()
+	if totalPlayers != 8 {
+		t.Fatalf("expected exactly 8 total players (7 bots + 1 human), got %d", totalPlayers)
 	}
 
 	// 2. Human player 2 joins
@@ -103,8 +165,9 @@ func TestBotManager_DespawnsBotWhenHumanConnectsAndBackfills(t *testing.T) {
 	if mgr.BotManager().BotCount() != 6 {
 		t.Fatalf("expected 6 bots after 2 players joined, got %d", mgr.BotManager().BotCount())
 	}
-	if len(mgr.World().Ships()) != 8 {
-		t.Fatalf("expected exactly 8 ships (6 bots + 2 humans), got %d", len(mgr.World().Ships()))
+	totalPlayers2 := mgr.BotManager().BotCount() + mgr.HumanPlayerCount()
+	if totalPlayers2 != 8 {
+		t.Fatalf("expected exactly 8 total players (6 bots + 2 humans), got %d", totalPlayers2)
 	}
 
 	// 3. Human player 1 disconnects
