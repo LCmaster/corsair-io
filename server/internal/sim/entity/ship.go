@@ -35,6 +35,7 @@ type ShipEntity struct {
 	cargo                map[uint8]uint16
 	shipVariant          uint8
 	upgrades             [3]uint8
+	crew                 []string
 	isDocked             bool
 	dockedIslandId       uint8
 	combatLockoutSec     float32
@@ -45,23 +46,24 @@ type ShipEntity struct {
 
 // ShipVariant defines specifications for ship hull variants.
 type ShipVariant struct {
-	ID        uint8
-	Name      string
-	BaseHP    uint16
-	MaxSpeed  float32
-	CargoHold uint16
-	Cannons   uint8
-	BaseCost  uint32
+	ID           uint8
+	Name         string
+	BaseHP       uint16
+	MaxSpeed     float32
+	CargoHold    uint16
+	Cannons      uint8
+	BaseCost     uint32
+	CrewCapacity uint8
 }
 
 var ShipVariants = []ShipVariant{
-	{ID: 0, Name: "Starter Skiff", BaseHP: 100, MaxSpeed: 35.0, CargoHold: 16, Cannons: 2, BaseCost: 0},
-	{ID: 1, Name: "Reinforced Sloop", BaseHP: 130, MaxSpeed: 30.0, CargoHold: 24, Cannons: 2, BaseCost: 350},
-	{ID: 2, Name: "Raider Sloop", BaseHP: 90, MaxSpeed: 40.0, CargoHold: 12, Cannons: 4, BaseCost: 450},
-	{ID: 3, Name: "Raider Brig", BaseHP: 220, MaxSpeed: 32.0, CargoHold: 60, Cannons: 4, BaseCost: 1200},
-	{ID: 4, Name: "Heavy Brig", BaseHP: 300, MaxSpeed: 28.0, CargoHold: 80, Cannons: 6, BaseCost: 2000},
-	{ID: 5, Name: "War Galleon", BaseHP: 450, MaxSpeed: 25.0, CargoHold: 120, Cannons: 8, BaseCost: 4000},
-	{ID: 6, Name: "Trade Galleon", BaseHP: 400, MaxSpeed: 23.0, CargoHold: 200, Cannons: 6, BaseCost: 5000},
+	{ID: 0, Name: "Survival Raft", BaseHP: 100, MaxSpeed: 40.0, CargoHold: 16, Cannons: 2, BaseCost: 0, CrewCapacity: 1},
+	{ID: 1, Name: "Reinforced Sloop", BaseHP: 130, MaxSpeed: 30.0, CargoHold: 24, Cannons: 2, BaseCost: 350, CrewCapacity: 2},
+	{ID: 2, Name: "Raider Sloop", BaseHP: 90, MaxSpeed: 35.0, CargoHold: 12, Cannons: 4, BaseCost: 450, CrewCapacity: 2},
+	{ID: 3, Name: "Raider Brig", BaseHP: 220, MaxSpeed: 30.0, CargoHold: 60, Cannons: 4, BaseCost: 1200, CrewCapacity: 4},
+	{ID: 4, Name: "Heavy Brig", BaseHP: 300, MaxSpeed: 26.0, CargoHold: 80, Cannons: 6, BaseCost: 2000, CrewCapacity: 4},
+	{ID: 5, Name: "War Galleon", BaseHP: 450, MaxSpeed: 25.0, CargoHold: 120, Cannons: 8, BaseCost: 4000, CrewCapacity: 6},
+	{ID: 6, Name: "Trade Galleon", BaseHP: 400, MaxSpeed: 22.0, CargoHold: 200, Cannons: 6, BaseCost: 5000, CrewCapacity: 6},
 }
 
 func GetShipVariant(id uint8) ShipVariant {
@@ -72,9 +74,14 @@ func GetShipVariant(id uint8) ShipVariant {
 }
 
 func NewShipEntity(id uint32, captain string, x, z float32) *ShipEntity {
+	crew := make([]string, 0, 1)
+	if captain != "" {
+		crew = append(crew, captain)
+	}
 	return &ShipEntity{
 		id:          id,
 		captainName: captain,
+		crew:        crew,
 		x:           x,
 		z:           z,
 		prevX:       x,
@@ -108,6 +115,49 @@ func (s *ShipEntity) Draft() float32 {
 	}
 }
 func (s *ShipEntity) CaptainName() string        { return s.captainName }
+func (s *ShipEntity) Crew() []string {
+	res := make([]string, len(s.crew))
+	copy(res, s.crew)
+	return res
+}
+func (s *ShipEntity) CrewCount() int {
+	return len(s.crew)
+}
+func (s *ShipEntity) CrewCapacity() uint8 {
+	cap := GetShipVariant(s.shipVariant).CrewCapacity
+	if cap == 0 {
+		return 1
+	}
+	return cap
+}
+func (s *ShipEntity) AddCrewMember(name string) bool {
+	if len(s.crew) >= int(s.CrewCapacity()) {
+		return false
+	}
+	s.crew = append(s.crew, name)
+	return true
+}
+func (s *ShipEntity) RemoveCrewMember(name string) bool {
+	for i, m := range s.crew {
+		if m == name {
+			s.crew = append(s.crew[:i], s.crew[i+1:]...)
+			return true
+		}
+	}
+	return false
+}
+func (s *ShipEntity) RemoveLastCrewMember() (string, bool) {
+	if len(s.crew) <= 1 {
+		return "", false
+	}
+	last := s.crew[len(s.crew)-1]
+	s.crew = s.crew[:len(s.crew)-1]
+	return last, true
+}
+func (s *ShipEntity) SetCrew(crew []string) {
+	s.crew = make([]string, len(crew))
+	copy(s.crew, crew)
+}
 func (s *ShipEntity) SetPos(x, z float32)        { s.x, s.z = x, z }
 func (s *ShipEntity) SetHeading(h float32)       { s.heading = h }
 func (s *ShipEntity) SetSpeed(sp float32) {
@@ -197,6 +247,10 @@ func (s *ShipEntity) SetShipVariant(v uint8) {
 	s.maxHealth = variant.BaseHP + s.hullBonusHP()
 	if s.health > s.maxHealth {
 		s.health = s.maxHealth
+	}
+	cap := int(variant.CrewCapacity)
+	if cap > 0 && len(s.crew) > cap {
+		s.crew = s.crew[:cap]
 	}
 }
 func (s *ShipEntity) Upgrades() [3]uint8              { return s.upgrades }

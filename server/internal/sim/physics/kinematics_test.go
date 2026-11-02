@@ -63,7 +63,7 @@ func TestKinematics_NoReverse(t *testing.T) {
 func TestKinematics_SpeedScaledRudder(t *testing.T) {
 	shipAtRest := entity.NewShipEntity(1, "RestShip", 0, 0)
 	shipMoving := entity.NewShipEntity(2, "MovingShip", 0, 0)
-	shipMoving.SetSpeed(15.0)
+	shipMoving.SetSpeed(20.0)
 
 	dt := float32(0.05)
 
@@ -80,7 +80,7 @@ func TestKinematics_SpeedScaledRudder(t *testing.T) {
 		t.Fatalf("expected stationary ship to turn at floor %f, got %f", expectedRestTurn, shipAtRest.Heading())
 	}
 
-	// Moving ship at 15 knots (speedRatio = 15/25 = 0.60 > 0.40 floor) turns faster
+	// Moving ship at 20 knots (speedRatio = 20/40 = 0.50 > 0.40 floor) turns faster
 	if shipMoving.Heading() <= shipAtRest.Heading() {
 		t.Fatalf("expected moving ship turn (%f) to exceed stationary turn (%f)", shipMoving.Heading(), shipAtRest.Heading())
 	}
@@ -189,8 +189,8 @@ func TestKinematics_Determinism(t *testing.T) {
 func TestKinematics_SteppedSailNotches(t *testing.T) {
 	dt := float32(0.05)
 
-	// Test all 5 stepped forward notches: 0.0, 7.0, 14.0, 21.0, 28.0, 35.0 knots
-	expectedSpeeds := []float32{0.0, 7.0, 14.0, 21.0, 28.0, 35.0}
+	// Test all 5 stepped forward notches for Raft (40.0 kt): 0.0, 8.0, 16.0, 24.0, 32.0, 40.0 knots
+	expectedSpeeds := []float32{0.0, 8.0, 16.0, 24.0, 32.0, 40.0}
 
 	for notch := int8(0); notch <= 5; notch++ {
 		ship := entity.NewShipEntity(uint32(notch+1), "NotchShip", 0, 0)
@@ -262,26 +262,26 @@ func TestKinematics_KeelSlipLateralDrift(t *testing.T) {
 func TestKinematics_VariantAndSailUpgradeSpeed(t *testing.T) {
 	dt := float32(0.05)
 
-	// Standard Sloop (Variant 0): MaxSpeed = 35.0 knots
-	standard := entity.NewShipEntity(1, "Standard", 0, 0)
-	standard.SetShipVariant(0)
-	standard.SetThrottle(5) // Full sails
+	// Survival Raft (Variant 0): MaxSpeed = 40.0 knots
+	raft := entity.NewShipEntity(1, "Raft", 0, 0)
+	raft.SetShipVariant(0)
+	raft.SetThrottle(5) // Full sails
 	for i := 0; i < 100; i++ {
-		physics.StepShipKinematics(standard, dt)
+		physics.StepShipKinematics(raft, dt)
 	}
-	if math.Abs(float64(standard.Speed()-35.0)) > 0.05 {
-		t.Fatalf("expected Standard Sloop to reach 35.0 kt, got %f", standard.Speed())
+	if math.Abs(float64(raft.Speed()-40.0)) > 0.05 {
+		t.Fatalf("expected Survival Raft to reach 40.0 kt, got %f", raft.Speed())
 	}
 
-	// Raider Sloop (Variant 2): MaxSpeed = 40.0 knots
+	// Raider Sloop (Variant 2): MaxSpeed = 35.0 knots
 	raider := entity.NewShipEntity(2, "Raider", 0, 0)
 	raider.SetShipVariant(2)
 	raider.SetThrottle(5)
 	for i := 0; i < 100; i++ {
 		physics.StepShipKinematics(raider, dt)
 	}
-	if math.Abs(float64(raider.Speed()-40.0)) > 0.05 {
-		t.Fatalf("expected Raider Sloop to reach 40.0 kt, got %f", raider.Speed())
+	if math.Abs(float64(raider.Speed()-35.0)) > 0.05 {
+		t.Fatalf("expected Raider Sloop to reach 35.0 kt, got %f", raider.Speed())
 	}
 
 	// Reinforced Sloop (Variant 1): MaxSpeed = 30.0 knots
@@ -295,12 +295,34 @@ func TestKinematics_VariantAndSailUpgradeSpeed(t *testing.T) {
 		t.Fatalf("expected Reinforced Sloop to reach 30.0 kt, got %f", reinforced.Speed())
 	}
 
-	// Sail/Rigging Upgrade on Raider: Tier 3 (+6.0 kt) -> 46.0 knots
+	// Raider Brig (Variant 3): MaxSpeed = 30.0 knots
+	brig := entity.NewShipEntity(4, "Brig", 0, 0)
+	brig.SetShipVariant(3)
+	brig.SetThrottle(5)
+	for i := 0; i < 100; i++ {
+		physics.StepShipKinematics(brig, dt)
+	}
+	if math.Abs(float64(brig.Speed()-30.0)) > 0.05 {
+		t.Fatalf("expected Raider Brig to reach 30.0 kt, got %f", brig.Speed())
+	}
+
+	// War Galleon (Variant 5): MaxSpeed = 25.0 knots
+	galleon := entity.NewShipEntity(5, "Galleon", 0, 0)
+	galleon.SetShipVariant(5)
+	galleon.SetThrottle(5)
+	for i := 0; i < 100; i++ {
+		physics.StepShipKinematics(galleon, dt)
+	}
+	if math.Abs(float64(galleon.Speed()-25.0)) > 0.05 {
+		t.Fatalf("expected War Galleon to reach 25.0 kt, got %f", galleon.Speed())
+	}
+
+	// Sail/Rigging Upgrade on Raider: Tier 3 (+6.0 kt) -> 41.0 knots
 	raider.SetUpgradeTier(1, 3)
 	for i := 0; i < 100; i++ {
 		physics.StepShipKinematics(raider, dt)
 	}
-	if math.Abs(float64(raider.Speed()-46.0)) > 0.05 {
-		t.Fatalf("expected Raider Sloop with Tier 3 Rigging to reach 46.0 kt, got %f", raider.Speed())
+	if math.Abs(float64(raider.Speed()-41.0)) > 0.05 {
+		t.Fatalf("expected Raider Sloop with Tier 3 Rigging to reach 41.0 kt, got %f", raider.Speed())
 	}
 }

@@ -45,6 +45,7 @@ export interface ShipVariantMeta {
 	maxSpeed: number;
 	cargoHold: number;
 	cannons: number;
+	crewCapacity: number;
 	baseCost: number;
 	description: string;
 }
@@ -52,14 +53,15 @@ export interface ShipVariantMeta {
 export const SHIP_VARIANTS: ShipVariantMeta[] = [
 	{
 		id: 0,
-		name: 'Standard Sloop',
-		tier: 'Tier 1 Sloop',
+		name: 'Survival Raft',
+		tier: 'Tier 0 Raft',
 		baseHP: 100,
-		maxSpeed: 35.0,
+		maxSpeed: 40.0,
 		cargoHold: 16,
 		cannons: 2,
+		crewCapacity: 1,
 		baseCost: 0,
-		description: 'Balanced single-masted vessel with versatile sailing characteristics.'
+		description: 'Makeshift driftwood raft with lashed logs and patched canvas sail.'
 	},
 	{
 		id: 1,
@@ -69,6 +71,7 @@ export const SHIP_VARIANTS: ShipVariantMeta[] = [
 		maxSpeed: 30.0,
 		cargoHold: 24,
 		cannons: 2,
+		crewCapacity: 2,
 		baseCost: 350,
 		description: 'Durable reinforced timber hull with expanded hold for resilient trading runs.'
 	},
@@ -77,9 +80,10 @@ export const SHIP_VARIANTS: ShipVariantMeta[] = [
 		name: 'Raider Sloop',
 		tier: 'Tier 1 Sloop',
 		baseHP: 90,
-		maxSpeed: 40.0,
+		maxSpeed: 35.0,
 		cargoHold: 12,
 		cannons: 4,
+		crewCapacity: 2,
 		baseCost: 450,
 		description:
 			'Lightened aggressive corsair hunter built for high-speed interception and hit-and-run tactics.'
@@ -89,9 +93,10 @@ export const SHIP_VARIANTS: ShipVariantMeta[] = [
 		name: 'Raider Brig',
 		tier: 'Tier 2 Brigantine',
 		baseHP: 220,
-		maxSpeed: 17.0,
+		maxSpeed: 30.0,
 		cargoHold: 60,
 		cannons: 4,
+		crewCapacity: 4,
 		baseCost: 1200,
 		description: 'Twin-masted corsair predator equipped for sustained oceanic pursuit.'
 	},
@@ -100,9 +105,10 @@ export const SHIP_VARIANTS: ShipVariantMeta[] = [
 		name: 'Heavy Brig',
 		tier: 'Tier 2 Brigantine',
 		baseHP: 300,
-		maxSpeed: 15.0,
+		maxSpeed: 26.0,
 		cargoHold: 80,
 		cannons: 6,
+		crewCapacity: 4,
 		baseCost: 2000,
 		description: 'Reinforced oak plating and 6 heavy cannons dominate coastal waters.'
 	},
@@ -111,9 +117,10 @@ export const SHIP_VARIANTS: ShipVariantMeta[] = [
 		name: 'War Galleon',
 		tier: 'Tier 3 Galleon',
 		baseHP: 450,
-		maxSpeed: 13.0,
+		maxSpeed: 25.0,
 		cargoHold: 120,
 		cannons: 8,
+		crewCapacity: 6,
 		baseCost: 4000,
 		description: 'Three-masted fortress carrying 8 cannons with elevated gun decks.'
 	},
@@ -122,9 +129,10 @@ export const SHIP_VARIANTS: ShipVariantMeta[] = [
 		name: 'Trade Galleon',
 		tier: 'Tier 3 Galleon',
 		baseHP: 400,
-		maxSpeed: 12.0,
+		maxSpeed: 22.0,
 		cargoHold: 200,
 		cannons: 6,
+		crewCapacity: 6,
 		baseCost: 5000,
 		description: 'Colossal merchant sovereign boasting 200 cargo slots.'
 	}
