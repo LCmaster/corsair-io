@@ -34,6 +34,12 @@
 			>
 				Sea Chart Editor 🗺️
 			</a>
+			<a
+				href="/debug/island-cdt"
+				class="btn-pirate-wood text-xs sm:text-sm font-nautical font-bold px-3.5 py-2 rounded-lg hidden md:inline-block border border-amber-600/40"
+			>
+				CDT Inspector 🏝️
+			</a>
 		</div>
 	</header>
 
