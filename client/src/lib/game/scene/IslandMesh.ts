@@ -354,71 +354,7 @@ export class IslandMesh {
 		this.group.add(trunkInst);
 		this.group.add(frondInst);
 
-		// 4. Wooden Harbor Pier & Moored Skiff in Docking Sector
-		const pierGroup = new THREE.Group();
-		const pierAngle = (config.id * 1.5) % (Math.PI * 2);
-		const pierStart = r * 0.72;
-		const pierLength = Math.max(25, (dockR - pierStart) * 0.85);
-
-		const timberMat = new THREE.MeshStandardMaterial({ color: 0x4e3629, roughness: 0.85 });
-		const plankMat = new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.8 });
-
-		// Pier plank deck
-		const deckGeo = new THREE.BoxGeometry(4.2, 0.4, pierLength);
-		const deck = new THREE.Mesh(deckGeo, plankMat);
-		deck.position.set(0, 1.2, pierLength / 2);
-		deck.castShadow = true;
-		deck.receiveShadow = true;
-		pierGroup.add(deck);
-
-		// Support pilings driven into the water
-		const pilingGeo = new THREE.CylinderGeometry(0.3, 0.35, 4.5, 6);
-		const numPilings = Math.floor(pierLength / 6.0);
-		for (let i = 0; i <= numPilings; i++) {
-			const pz = i * 6.0;
-			const leftPile = new THREE.Mesh(pilingGeo, timberMat);
-			leftPile.position.set(-1.8, -0.6, pz);
-			pierGroup.add(leftPile);
-
-			const rightPile = new THREE.Mesh(pilingGeo, timberMat);
-			rightPile.position.set(1.8, -0.6, pz);
-			pierGroup.add(rightPile);
-		}
-
-		// Brass Harbor Lantern on end post
-		const postGeo = new THREE.CylinderGeometry(0.18, 0.22, 2.8, 6);
-		const lanternPost = new THREE.Mesh(postGeo, timberMat);
-		lanternPost.position.set(1.8, 2.4, pierLength - 1.0);
-		pierGroup.add(lanternPost);
-
-		const lanternGeo = new THREE.DodecahedronGeometry(0.45, 0);
-		const lanternMat = new THREE.MeshStandardMaterial({
-			color: 0xffb74d,
-			emissive: 0xff9800,
-			emissiveIntensity: 0.6,
-			roughness: 0.3
-		});
-		const lantern = new THREE.Mesh(lanternGeo, lanternMat);
-		lantern.position.set(1.8, 3.8, pierLength - 1.0);
-		pierGroup.add(lantern);
-
-		// Moored small wooden rowboat / skiff beside the pier head
-		const skiffGroup = new THREE.Group();
-		const skiffHullGeo = new THREE.BoxGeometry(2.4, 1.2, 5.0);
-		const skiffHull = new THREE.Mesh(skiffHullGeo, plankMat);
-		skiffHull.position.set(0, 0, 0);
-		skiffGroup.add(skiffHull);
-
-		skiffGroup.position.set(3.4, 0.4, pierLength - 4.0);
-		skiffGroup.rotation.y = 0.15;
-		pierGroup.add(skiffGroup);
-
-		// Position pier extending seaward
-		pierGroup.position.set(Math.cos(pierAngle) * pierStart, 0, -Math.sin(pierAngle) * pierStart);
-		pierGroup.rotation.y = pierAngle + Math.PI / 2;
-		this.group.add(pierGroup);
-
-		// 5. Shape-Aware Docking Perimeter Boundary
+		// 4. Shape-Aware Docking Perimeter Boundary
 		const dockPts: THREE.Vector3[] = [];
 		if (config.boundary && config.boundary.length >= 3) {
 			for (let i = 0; i < config.boundary.length; i++) {

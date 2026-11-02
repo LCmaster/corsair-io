@@ -74,7 +74,7 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 		island.dispose();
 	});
 
-	it('generates multi-elevation procedural heightfield with vertex colors and harbor pier', () => {
+	it('generates multi-elevation procedural heightfield with vertex colors', () => {
 		const island = new IslandMesh({
 			id: 4,
 			name: 'Nassau',
@@ -86,19 +86,14 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 
 		// Check for terrain mesh with vertex colors
 		let hasTerrainWithColors = false;
-		let hasPier = false;
 
 		island.group.traverse((child) => {
 			if (child instanceof THREE.Mesh && child.geometry.attributes.color) {
 				hasTerrainWithColors = true;
 			}
-			if (child instanceof THREE.Group && child.children.length > 2) {
-				hasPier = true;
-			}
 		});
 
 		expect(hasTerrainWithColors).toBe(true);
-		expect(hasPier).toBe(true);
 
 		island.dispose();
 	});

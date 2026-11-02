@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { EntityStore } from '$lib/game/entity_store';
 import { CameraController, type CameraMode } from './CameraController';
+import { RaftMesh, preloadRaftModel } from './RaftMesh';
 import { SkiffMesh, preloadSkiffModel } from './SkiffMesh';
 import { SloopMesh, preloadShipModel } from './SloopMesh';
 import { GalleonMesh, preloadGalleonModel } from './GalleonMesh';
@@ -14,8 +15,8 @@ import { ProjectileManager } from './ProjectileManager';
 import { CrateManager } from './CrateManager';
 import { soundEngine } from '$lib/game/audio/AudioController';
 
-export type ShipType = 'skiff' | 'sloop' | 'galleon';
-export type ShipMeshInstance = SkiffMesh | SloopMesh | GalleonMesh;
+export type ShipType = 'raft' | 'skiff' | 'sloop' | 'galleon';
+export type ShipMeshInstance = RaftMesh | SkiffMesh | SloopMesh | GalleonMesh;
 
 export function isGalleonVariant(maxHealth: number): boolean {
 	// War Galleon BaseHP = 450, Trade Galleon BaseHP = 400
@@ -25,7 +26,7 @@ export function isGalleonVariant(maxHealth: number): boolean {
 export function getShipVariantType(maxHealth: number): ShipType {
 	if (maxHealth >= 380) return 'galleon';
 	if (maxHealth > 100) return 'sloop';
-	return 'skiff';
+	return 'raft';
 }
 
 export function createShipMesh(type: ShipType | boolean, isSelf: boolean): ShipMeshInstance {
@@ -38,8 +39,10 @@ export function createShipMesh(type: ShipType | boolean, isSelf: boolean): ShipM
 		case 'sloop':
 			return new SloopMesh(isSelf);
 		case 'skiff':
-		default:
 			return new SkiffMesh(isSelf);
+		case 'raft':
+		default:
+			return new RaftMesh(isSelf);
 	}
 }
 
@@ -92,6 +95,7 @@ export class SceneManager {
 	private selfThrottle = 0;
 
 	constructor(options: SceneManagerOptions) {
+		preloadRaftModel();
 		preloadSkiffModel();
 		preloadShipModel();
 		preloadGalleonModel();
@@ -132,8 +136,8 @@ export class SceneManager {
 		};
 		this.crateManager = new CrateManager(this.scene);
 
-		// 4. Local Self Ship (Starter Skiff)
-		this.selfShipMesh = new SkiffMesh(true);
+		// 4. Local Self Ship (Starter Raft)
+		this.selfShipMesh = new RaftMesh(true);
 		this.scene.add(this.selfShipMesh.group);
 		this.scene.add(this.selfShipMesh.wake.mesh);
 
@@ -188,11 +192,13 @@ export class SceneManager {
 	}
 
 	public setSelfShipType(type: ShipType): void {
-		let currentType: ShipType = 'skiff';
+		let currentType: ShipType = 'raft';
 		if (this.selfShipMesh instanceof GalleonMesh) {
 			currentType = 'galleon';
 		} else if (this.selfShipMesh instanceof SloopMesh) {
 			currentType = 'sloop';
+		} else if (this.selfShipMesh instanceof SkiffMesh) {
+			currentType = 'skiff';
 		}
 		if (type === currentType) return;
 
@@ -317,11 +323,13 @@ export class SceneManager {
 
 		if (selfState) {
 			const targetType = getShipVariantType(selfState.maxHealth);
-			let currentType: ShipType = 'skiff';
+			let currentType: ShipType = 'raft';
 			if (this.selfShipMesh instanceof GalleonMesh) {
 				currentType = 'galleon';
 			} else if (this.selfShipMesh instanceof SloopMesh) {
 				currentType = 'sloop';
+			} else if (this.selfShipMesh instanceof SkiffMesh) {
+				currentType = 'skiff';
 			}
 			if (targetType !== currentType) {
 				this.setSelfShipType(targetType);
@@ -440,7 +448,8 @@ export class SceneManager {
 					mesh &&
 					((targetType === 'galleon' && mesh instanceof GalleonMesh) ||
 						(targetType === 'sloop' && mesh instanceof SloopMesh) ||
-						(targetType === 'skiff' && mesh instanceof SkiffMesh));
+						(targetType === 'skiff' && mesh instanceof SkiffMesh) ||
+						(targetType === 'raft' && mesh instanceof RaftMesh));
 
 				if (!mesh || !meshMatches) {
 					if (mesh) {
