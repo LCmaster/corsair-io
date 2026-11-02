@@ -46,18 +46,32 @@ func (bm *BotManager) shouldDeAggro(ship *entity.ShipEntity, bot *botShipRecord,
 	dz := targetShip.Z() - ship.Z()
 	dist := float32(math.Hypot(float64(dx), float64(dz)))
 
-	// De-aggro condition 1: target opened distance beyond leash range (175m)
-	if dist > BotDeAggroDistance {
+	crewCount := ship.CrewCount()
+	if crewCount < 1 {
+		crewCount = 1
+	}
+	crewBonusDist := float32(crewCount-1) * 10.0
+	leashDist := BotDeAggroDistance + crewBonusDist
+
+	// De-aggro condition 1: target opened distance beyond leash range
+	if dist > leashDist {
 		return true
 	}
 
-	// De-aggro condition 2: continuous chase without landing a hit exceeded max duration (8.0s)
+	// De-aggro condition 2: continuous chase without landing a hit exceeded max duration (8.0s + 1.5s per crew beyond 1)
+	maxChase := BotMaxChaseDurationSec + float32(crewCount-1)*1.5
 	bot.chaseTimer += dt
-	return bot.chaseTimer > BotMaxChaseDurationSec
+	return bot.chaseTimer > maxChase
 }
 
 // acquireCombatTarget finds the best viable target based on recent attackers or perception range.
 func (bm *BotManager) acquireCombatTarget(ship *entity.ShipEntity, bot *botShipRecord) *entity.ShipEntity {
+	crewCount := ship.CrewCount()
+	if crewCount < 1 {
+		crewCount = 1
+	}
+	crewBonusRange := float32(crewCount-1) * 10.0
+
 	// 1. If retaliating against recent attacker
 	if bot.combatTargetID == 0 && ship.CombatLockoutSec() > 0 && ship.LastAttackerID() != 0 {
 		if ent, ok := bm.host.GetEntity(ship.LastAttackerID()); ok && ent.Type() == entity.EntityShip {
@@ -66,7 +80,7 @@ func (bm *BotManager) acquireCombatTarget(ship *entity.ShipEntity, bot *botShipR
 				dx := attacker.X() - ship.X()
 				dz := attacker.Z() - ship.Z()
 				dist := float32(math.Hypot(float64(dx), float64(dz)))
-				if dist <= BotDeAggroDistance {
+				if dist <= BotDeAggroDistance+crewBonusRange {
 					bot.combatTargetID = attacker.ID()
 					bot.chaseTimer = 0
 					return attacker
@@ -75,11 +89,11 @@ func (bm *BotManager) acquireCombatTarget(ship *entity.ShipEntity, bot *botShipR
 		}
 	}
 
-	// 2. Scan within archetype's aggro radius
+	// 2. Scan within archetype's aggro radius (scaled by crew aggressiveness)
 	if bot.combatTargetID == 0 {
-		aggroRange := BotPatrolAggroRange
+		aggroRange := BotPatrolAggroRange + crewBonusRange
 		if bot.archetype == BotArchetypeCorsair {
-			aggroRange = BotCombatAggroRange
+			aggroRange = BotCombatAggroRange + crewBonusRange
 		}
 
 		var minCombatDist float32 = aggroRange

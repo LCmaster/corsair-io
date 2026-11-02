@@ -379,3 +379,139 @@ func TestBotManager_LivingTradeLanesAndPatrols(t *testing.T) {
 		}
 	}
 }
+
+func TestBotManager_CrewAggressivenessScaling(t *testing.T) {
+	clock := sim.NewFakeClock(time.Now())
+	mgr := sim.NewManager(4000, clock)
+	mgr.SetMaxPlayers(1)
+	mgr.BotManager().Step(0.05)
+
+	ships := mgr.World().Ships()
+	botShip := ships[0]
+	botShip.SetPos(1000, 1000)
+	mgr.Grid().Update(botShip.ID(), 1000, 1000)
+	mgr.BotManager().SetBotArchetype(botShip.ID(), bot.BotArchetypeCorsair)
+
+	// Add 3 crew members so total crew is 4 (CrewCapacity 4 -> +30m aggro bonus, total 150m)
+	botShip.SetShipVariant(3) // Raider Brig (Capacity 4)
+	botShip.AddCrewMember("Mate 1")
+	botShip.AddCrewMember("Mate 2")
+	botShip.AddCrewMember("Mate 3")
+
+	// Target at 140m away: (1000, 1140)
+	// Base aggro is 120m, but with 4 crew members aggro is 120 + 30 = 150m!
+	playerShip := mgr.World().NewShip(999, "Target", 1000, 1140)
+	mgr.World().AddEntity(playerShip)
+	mgr.Grid().Insert(playerShip.ID(), 1000, 1140)
+
+	for i := 0; i < 10; i++ {
+		mgr.BotManager().Step(0.05)
+	}
+	_, targetID, exists := mgr.BotManager().BotRecord(botShip.ID())
+	if !exists || targetID != 999 {
+		t.Fatalf("expected 4-crew Corsair with 150m aggro range to acquire target at 140m, got targetID=%d", targetID)
+	}
+}
+
+func TestBotManager_SimultaneousVolley(t *testing.T) {
+	clock := sim.NewFakeClock(time.Now())
+	mgr := sim.NewManager(4000, clock)
+	mgr.SetMaxPlayers(6)
+	mgr.BotManager().Step(0.05)
+
+	ships := mgr.World().Ships()
+	botShip := ships[0]
+	botShip.SetShipVariant(5) // War Galleon (Capacity: 6)
+	botShip.SetPos(1000, 1000)
+	mgr.Grid().Update(botShip.ID(), 1000, 1000)
+	mgr.BotManager().SetBotArchetype(botShip.ID(), bot.BotArchetypeCorsair)
+
+	// Ensure all 6 crew slots are filled and off cooldown
+	for botShip.CrewCount() < 6 {
+		botShip.AddCrewMember("Gunner")
+	}
+	for i := 0; i < 6; i++ {
+		botShip.SetCrewCooldown(i, 0)
+	}
+
+	// Place an enemy 40m directly starboard (1040, 1000)
+	target := mgr.World().NewShip(888, "Enemy", 1040, 1000)
+	mgr.World().AddEntity(target)
+	mgr.Grid().Insert(target.ID(), 1040, 1000)
+
+	// Step sim to engage in combat (let decision timer fire)
+	for i := 0; i < 10; i++ {
+		mgr.BotManager().Step(0.05)
+		if len(mgr.World().Projectiles()) > 0 {
+			break
+		}
+	}
+
+	projectiles := mgr.World().Projectiles()
+	if len(projectiles) != 6 {
+		t.Fatalf("expected Galleon with 6 gunners to fire 6 simultaneous cannonballs, got %d", len(projectiles))
+	}
+	for _, p := range projectiles {
+		if p.SourceID() != botShip.ID() {
+			t.Fatalf("expected projectile owner to be botShip %d, got %d", botShip.ID(), p.SourceID())
+		}
+	}
+}
+
+func TestBotManager_MultiTargetEngagement(t *testing.T) {
+	clock := sim.NewFakeClock(time.Now())
+	mgr := sim.NewManager(4000, clock)
+	mgr.SetMaxPlayers(2)
+	mgr.BotManager().Step(0.05)
+
+	ships := mgr.World().Ships()
+	botShip := ships[0]
+	botShip.SetShipVariant(1) // Sloop (Capacity: 2)
+	botShip.SetPos(1000, 1000)
+	mgr.Grid().Update(botShip.ID(), 1000, 1000)
+	mgr.BotManager().SetBotArchetype(botShip.ID(), bot.BotArchetypeCorsair)
+
+	for botShip.CrewCount() < 2 {
+		botShip.AddCrewMember("Mate")
+	}
+	for i := 0; i < 2; i++ {
+		botShip.SetCrewCooldown(i, 0)
+	}
+
+	// Flanked by 2 enemies:
+	// Enemy 1 at (1040, 1000) - Starboard
+	// Enemy 2 at (960, 1000) - Port
+	e1 := mgr.World().NewShip(701, "EnemyPort", 960, 1000)
+	e2 := mgr.World().NewShip(702, "EnemyStarboard", 1040, 1000)
+	mgr.World().AddEntity(e1)
+	mgr.World().AddEntity(e2)
+	mgr.Grid().Insert(e1.ID(), 960, 1000)
+	mgr.Grid().Insert(e2.ID(), 1040, 1000)
+
+	for i := 0; i < 10; i++ {
+		mgr.BotManager().Step(0.05)
+		if len(mgr.World().Projectiles()) > 0 {
+			break
+		}
+	}
+
+	projectiles := mgr.World().Projectiles()
+	if len(projectiles) != 2 {
+		t.Fatalf("expected 2 projectiles from dual-gunner sloop, got %d", len(projectiles))
+	}
+
+	// Verify both directions were targeted (one towards +X, one towards -X)
+	hasPort := false
+	hasStarboard := false
+	for _, p := range projectiles {
+		if p.TargetX() > 1000 {
+			hasStarboard = true
+		} else if p.TargetX() < 1000 {
+			hasPort = true
+		}
+	}
+
+	if !hasPort || !hasStarboard {
+		t.Fatalf("expected dual gunners to target both port (%v) and starboard (%v) adversaries", hasPort, hasStarboard)
+	}
+}

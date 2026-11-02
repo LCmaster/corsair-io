@@ -98,6 +98,9 @@ func FireCrewCannon(world *World, ship *entity.ShipEntity, crewIdx int, aimYaw, 
 
 // FireBroadside spawns a cannonball projectile using the next ready crew member.
 func FireBroadside(world *World, ship *entity.ShipEntity, aimYaw, aimPitchDist float32) (*entity.ProjectileEntity, error) {
+	if ship.IsDocked() {
+		return nil, ErrCannonDocked
+	}
 	readyIdx := ship.NextReadyCrewIndex()
 	if readyIdx == -1 {
 		return nil, ErrCannonReloading
