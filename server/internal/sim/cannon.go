@@ -39,12 +39,12 @@ func ValidateBroadsideShot(shipHeading, aimYaw float32) (bool, uint8) {
 	return true, SidePort
 }
 
-// FireBroadside spawns a cannonball projectile if the shot is valid and ship is off cooldown.
-func FireBroadside(world *World, ship *entity.ShipEntity, aimYaw, aimPitchDist float32) (*entity.ProjectileEntity, error) {
+// FireCrewCannon fires a cannonball manned by a specific crew member if ready.
+func FireCrewCannon(world *World, ship *entity.ShipEntity, crewIdx int, aimYaw, aimPitchDist float32) (*entity.ProjectileEntity, error) {
 	if ship.IsDocked() {
 		return nil, ErrCannonDocked
 	}
-	if ship.ReloadCooldownSec() > 0 {
+	if !ship.IsCrewReady(crewIdx) {
 		return nil, ErrCannonReloading
 	}
 
@@ -80,7 +80,7 @@ func FireBroadside(world *World, ship *entity.ShipEntity, aimYaw, aimPitchDist f
 	)
 
 	world.AddEntity(proj)
-	ship.SetReloadCooldownSec(CannonReloadCooldownSec)
+	ship.SetCrewCooldown(crewIdx, CannonReloadCooldownSec)
 	ship.SetCombatLockout(economy.CombatLockoutDurationSec)
 
 	world.RecordEvent(protocol.MsgCombatEventPayload{
@@ -94,6 +94,15 @@ func FireBroadside(world *World, ship *entity.ShipEntity, aimYaw, aimPitchDist f
 	})
 
 	return proj, nil
+}
+
+// FireBroadside spawns a cannonball projectile using the next ready crew member.
+func FireBroadside(world *World, ship *entity.ShipEntity, aimYaw, aimPitchDist float32) (*entity.ProjectileEntity, error) {
+	readyIdx := ship.NextReadyCrewIndex()
+	if readyIdx == -1 {
+		return nil, ErrCannonReloading
+	}
+	return FireCrewCannon(world, ship, readyIdx, aimYaw, aimPitchDist)
 }
 
 // StepShipCooldowns decrements weapon and combat lockout timers.

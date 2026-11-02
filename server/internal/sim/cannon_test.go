@@ -86,6 +86,56 @@ func TestCannon_ReloadCooldown(t *testing.T) {
 	}
 }
 
+func TestCannon_MultiCrewIndividualCooldowns(t *testing.T) {
+	world := sim.NewWorld(2000)
+	ship := entity.NewShipEntity(1, "Captain", 0, 0)
+	ship.SetShipVariant(1) // Reinforced Sloop (Capacity: 2)
+	if !ship.AddCrewMember("Gunner Mate") {
+		t.Fatal("failed to add second crew member")
+	}
+	world.AddEntity(ship)
+
+	if ship.ReadyCrewCount() != 2 {
+		t.Fatalf("expected 2 ready crew members, got %d", ship.ReadyCrewCount())
+	}
+
+	// Crew member 0 fires -> succeeds
+	proj1, err := sim.FireCrewCannon(world, ship, 0, float32(math.Pi/2), 60)
+	if err != nil || proj1 == nil {
+		t.Fatalf("crew 0 shot failed: %v", err)
+	}
+	if ship.IsCrewReady(0) {
+		t.Fatal("expected crew 0 to be on cooldown")
+	}
+	if !ship.IsCrewReady(1) {
+		t.Fatal("expected crew 1 to still be ready")
+	}
+	if ship.ReadyCrewCount() != 1 {
+		t.Fatalf("expected 1 ready crew member, got %d", ship.ReadyCrewCount())
+	}
+
+	// Crew member 1 fires immediately in the exact same tick -> succeeds!
+	proj2, err := sim.FireCrewCannon(world, ship, 1, float32(-math.Pi/2), 60)
+	if err != nil || proj2 == nil {
+		t.Fatalf("crew 1 simultaneous shot failed: %v", err)
+	}
+	if ship.ReadyCrewCount() != 0 {
+		t.Fatalf("expected 0 ready crew members after both fired, got %d", ship.ReadyCrewCount())
+	}
+
+	// Attempt third shot when all crew are on cooldown -> rejected
+	_, err = sim.FireBroadside(world, ship, float32(math.Pi/2), 60)
+	if err != sim.ErrCannonReloading {
+		t.Fatalf("expected ErrCannonReloading, got %v", err)
+	}
+
+	// Step cooldowns by 2.1s -> both crew ready again
+	sim.StepShipCooldowns(ship, 2.1)
+	if ship.ReadyCrewCount() != 2 {
+		t.Fatalf("expected both crew to be ready after 2.1s, got %d", ship.ReadyCrewCount())
+	}
+}
+
 func TestCannon_BallisticFlightAndDespawn(t *testing.T) {
 	world := sim.NewWorld(2000)
 	ship := entity.NewShipEntity(1, "Gunner", 0, 0)

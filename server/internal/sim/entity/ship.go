@@ -36,6 +36,7 @@ type ShipEntity struct {
 	shipVariant          uint8
 	upgrades             [3]uint8
 	crew                 []string
+	crewCooldowns        []float32
 	isDocked             bool
 	dockedIslandId       uint8
 	combatLockoutSec     float32
@@ -78,18 +79,20 @@ func NewShipEntity(id uint32, captain string, x, z float32) *ShipEntity {
 	if captain != "" {
 		crew = append(crew, captain)
 	}
+	crewCooldowns := make([]float32, len(crew))
 	return &ShipEntity{
-		id:          id,
-		captainName: captain,
-		crew:        crew,
-		x:           x,
-		z:           z,
-		prevX:       x,
-		prevZ:       z,
-		radius:      12.0, // standard Sloop collision radius
-		health:      100,
-		maxHealth:   100,
-		cargo:       make(map[uint8]uint16),
+		id:            id,
+		captainName:   captain,
+		crew:          crew,
+		crewCooldowns: crewCooldowns,
+		x:             x,
+		z:             z,
+		prevX:         x,
+		prevZ:         z,
+		radius:        12.0, // standard Sloop collision radius
+		health:        100,
+		maxHealth:     100,
+		cargo:         make(map[uint8]uint16),
 	}
 }
 
@@ -135,12 +138,16 @@ func (s *ShipEntity) AddCrewMember(name string) bool {
 		return false
 	}
 	s.crew = append(s.crew, name)
+	s.crewCooldowns = append(s.crewCooldowns, 0)
 	return true
 }
 func (s *ShipEntity) RemoveCrewMember(name string) bool {
 	for i, m := range s.crew {
 		if m == name {
 			s.crew = append(s.crew[:i], s.crew[i+1:]...)
+			if i < len(s.crewCooldowns) {
+				s.crewCooldowns = append(s.crewCooldowns[:i], s.crewCooldowns[i+1:]...)
+			}
 			return true
 		}
 	}
@@ -152,11 +159,57 @@ func (s *ShipEntity) RemoveLastCrewMember() (string, bool) {
 	}
 	last := s.crew[len(s.crew)-1]
 	s.crew = s.crew[:len(s.crew)-1]
+	if len(s.crewCooldowns) > len(s.crew) {
+		s.crewCooldowns = s.crewCooldowns[:len(s.crew)]
+	}
 	return last, true
 }
 func (s *ShipEntity) SetCrew(crew []string) {
 	s.crew = make([]string, len(crew))
 	copy(s.crew, crew)
+	s.crewCooldowns = make([]float32, len(crew))
+}
+func (s *ShipEntity) CrewCooldowns() []float32 {
+	res := make([]float32, len(s.crewCooldowns))
+	copy(res, s.crewCooldowns)
+	return res
+}
+func (s *ShipEntity) CrewCooldown(idx int) float32 {
+	if idx >= 0 && idx < len(s.crewCooldowns) {
+		return s.crewCooldowns[idx]
+	}
+	return 0
+}
+func (s *ShipEntity) SetCrewCooldown(idx int, cd float32) {
+	if idx >= 0 && idx < len(s.crewCooldowns) {
+		if cd < 0 {
+			cd = 0
+		}
+		s.crewCooldowns[idx] = cd
+	}
+}
+func (s *ShipEntity) IsCrewReady(idx int) bool {
+	if idx >= 0 && idx < len(s.crewCooldowns) {
+		return s.crewCooldowns[idx] <= 0
+	}
+	return false
+}
+func (s *ShipEntity) ReadyCrewCount() int {
+	count := 0
+	for _, cd := range s.crewCooldowns {
+		if cd <= 0 {
+			count++
+		}
+	}
+	return count
+}
+func (s *ShipEntity) NextReadyCrewIndex() int {
+	for i, cd := range s.crewCooldowns {
+		if cd <= 0 {
+			return i
+		}
+	}
+	return -1
 }
 func (s *ShipEntity) SetPos(x, z float32)        { s.x, s.z = x, z }
 func (s *ShipEntity) SetHeading(h float32)       { s.heading = h }
@@ -180,7 +233,15 @@ func (s *ShipEntity) SetThrottle(t int8) {
 func (s *ShipEntity) SetRudder(r int8)           { s.rudder = r }
 
 func (s *ShipEntity) ReloadCooldownSec() float32      { return s.reloadCooldownSec }
-func (s *ShipEntity) SetReloadCooldownSec(cd float32) { s.reloadCooldownSec = cd }
+func (s *ShipEntity) SetReloadCooldownSec(cd float32) {
+	if cd < 0 {
+		cd = 0
+	}
+	s.reloadCooldownSec = cd
+	if len(s.crewCooldowns) > 0 {
+		s.crewCooldowns[0] = cd
+	}
+}
 func (s *ShipEntity) Health() uint16                  { return s.health }
 func (s *ShipEntity) MaxHealth() uint16               { return s.maxHealth }
 func (s *ShipEntity) SetHealth(h uint16)              { s.health = h }
@@ -251,6 +312,9 @@ func (s *ShipEntity) SetShipVariant(v uint8) {
 	cap := int(variant.CrewCapacity)
 	if cap > 0 && len(s.crew) > cap {
 		s.crew = s.crew[:cap]
+		if len(s.crewCooldowns) > cap {
+			s.crewCooldowns = s.crewCooldowns[:cap]
+		}
 	}
 }
 func (s *ShipEntity) Upgrades() [3]uint8              { return s.upgrades }
@@ -378,6 +442,25 @@ func (s *ShipEntity) StepCooldowns(dt float32) {
 		if s.reloadCooldownSec < 0 {
 			s.reloadCooldownSec = 0
 		}
+	}
+	for i := range s.crewCooldowns {
+		if s.crewCooldowns[i] > 0 {
+			s.crewCooldowns[i] -= dt
+			if s.crewCooldowns[i] < 0 {
+				s.crewCooldowns[i] = 0
+			}
+		}
+	}
+	if s.ReadyCrewCount() > 0 {
+		s.reloadCooldownSec = 0
+	} else if len(s.crewCooldowns) > 0 {
+		minCD := s.crewCooldowns[0]
+		for _, cd := range s.crewCooldowns[1:] {
+			if cd < minCD {
+				minCD = cd
+			}
+		}
+		s.reloadCooldownSec = minCD
 	}
 	if s.hookCooldownSec > 0 {
 		s.hookCooldownSec -= dt
