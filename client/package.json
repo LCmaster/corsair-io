@@ -42,6 +42,7 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"dependencies": {
+		"cdt2d": "^1.0.0",
 		"three": "^0.186.1"
 	}
 }
