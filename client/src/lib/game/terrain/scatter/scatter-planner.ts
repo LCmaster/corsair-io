@@ -7,6 +7,7 @@ import {
 	ROCK_SMALL_ASSETS,
 	ROCK_MED_ASSETS,
 	ROCK_LARGE_ASSETS,
+	GRASS_ASSETS,
 	getBaseFootprintRadius
 } from './scatter-assets';
 import type {
@@ -122,8 +123,10 @@ export function planIslandScatter(
 	const instances: ScatterInstance[] = [];
 	const enablePalms = config.enablePalms ?? true;
 	const enableRocks = config.enableRocks ?? true;
+	const enableGrass = config.enableGrass ?? true;
 	const palmDensity = Math.max(0, config.palmDensity ?? 1.0);
 	const rockDensity = Math.max(0, config.rockDensity ?? 1.0);
+	const grassDensity = Math.max(0, config.grassDensity ?? 1.0);
 	const basePalmScale = config.palmScale ?? 1.6;
 	const minEdgeMargin = config.minEdgeMargin ?? 2.2;
 
@@ -261,6 +264,33 @@ export function planIslandScatter(
 							});
 						}
 					}
+
+					// Occasional hardy spiky agave or compact grass near summit crags
+					if (enableGrass && prngTier.next() < 0.28 * grassDensity) {
+						const gAsset =
+							prngTier.next() < 0.6
+								? 'Scatter_Grass_Spiky_Agave_01'
+								: 'Scatter_Grass_Tuft_Small_01';
+						const gRadius = getBaseFootprintRadius('grass');
+						if (canPlaceAt(jx, jz, gRadius)) {
+							const gScale = 0.8 + prngTier.next() * 0.35;
+							registerInstance({
+								id: `summit_grass_${idCounter++}`,
+								assetName: gAsset,
+								category: 'grass',
+								surface: 'cap',
+								tierIndex: plan.tierIndex,
+								x: jx,
+								y: capY,
+								z: jz,
+								yawRad: prngTier.next() * Math.PI * 2,
+								pitchRad: (prngTier.next() - 0.5) * 0.08,
+								rollRad: (prngTier.next() - 0.5) * 0.08,
+								scale: gScale,
+								footprintRadius: gRadius * gScale
+							});
+						}
+					}
 				} else {
 					// Grassy lower tiers: Lush Caribbean groves & small stone accents
 					const roll = prngTier.next();
@@ -296,6 +326,36 @@ export function planIslandScatter(
 									scale,
 									footprintRadius: radius * scale
 								});
+
+								// Root the palm naturally with grass tufts or agave around its base
+								if (enableGrass && prngTier.next() < 0.75 * grassDensity) {
+									const gx = px + (prngTier.next() - 0.5) * 2.2;
+									const gz = pz + (prngTier.next() - 0.5) * 2.2;
+									if (
+										isPointInPolygon([gx, gz], rimPoly) &&
+										distanceToPolygonPerimeter([gx, gz], rimPoly) >= 1.0 &&
+										canPlaceAt(gx, gz, 0.4)
+									) {
+										const gAsset =
+											GRASS_ASSETS[Math.floor(prngTier.next() * GRASS_ASSETS.length)];
+										const gScale = 0.85 + prngTier.next() * 0.4;
+										registerInstance({
+											id: `palm_grass_${idCounter++}`,
+											assetName: gAsset,
+											category: 'grass',
+											surface: 'cap',
+											tierIndex: plan.tierIndex,
+											x: gx,
+											y: capY,
+											z: gz,
+											yawRad: prngTier.next() * Math.PI * 2,
+											pitchRad: 0,
+											rollRad: 0,
+											scale: gScale,
+											footprintRadius: 0.4 * gScale
+										});
+									}
+								}
 							}
 						}
 					} else if (roll < 0.85 * rockDensity && enableRocks) {
@@ -323,6 +383,40 @@ export function planIslandScatter(
 								scale,
 								footprintRadius: radius * scale
 							});
+						}
+					}
+
+					// Meadow grass patches & wild tall clumps across grassy plateau interior
+					if (enableGrass && prngTier.next() < 0.7 * grassDensity) {
+						const grassCount = prngTier.next() < 0.5 ? 2 : 1;
+						for (let k = 0; k < grassCount; k++) {
+							const gx = jx + (prngTier.next() - 0.5) * 4.5;
+							const gz = jz + (prngTier.next() - 0.5) * 4.5;
+							if (!isPointInPolygon([gx, gz], rimPoly)) continue;
+							if (distanceToPolygonPerimeter([gx, gz], rimPoly) < 1.0) continue;
+							if (upperToePoly && upperToePoly.length >= 3) {
+								if (isPointInPolygon([gx, gz], upperToePoly)) continue;
+							}
+							if (canPlaceAt(gx, gz, 0.45)) {
+								const gAsset =
+									GRASS_ASSETS[Math.floor(prngTier.next() * GRASS_ASSETS.length)];
+								const gScale = 0.9 + prngTier.next() * 0.45;
+								registerInstance({
+									id: `meadow_grass_${idCounter++}`,
+									assetName: gAsset,
+									category: 'grass',
+									surface: 'cap',
+									tierIndex: plan.tierIndex,
+									x: gx,
+									y: capY,
+									z: gz,
+									yawRad: prngTier.next() * Math.PI * 2,
+									pitchRad: (prngTier.next() - 0.5) * 0.06,
+									rollRad: (prngTier.next() - 0.5) * 0.06,
+									scale: gScale,
+									footprintRadius: 0.45 * gScale
+								});
+							}
 						}
 					}
 				}
@@ -463,6 +557,7 @@ export function planIslandScatter(
 	const rSmall = instances.filter((i) => i.category === 'rockSmall').length;
 	const rMed = instances.filter((i) => i.category === 'rockMed').length;
 	const rLarge = instances.filter((i) => i.category === 'rockLarge').length;
+	const grass = instances.filter((i) => i.category === 'grass').length;
 
 	return {
 		instances,
@@ -472,6 +567,7 @@ export function planIslandScatter(
 			rocksSmallCount: rSmall,
 			rocksMedCount: rMed,
 			rocksLargeCount: rLarge,
+			grassCount: grass,
 			bySurface: {
 				cap: instances.filter((i) => i.surface === 'cap').length,
 				cliffFoot: instances.filter((i) => i.surface === 'cliffFoot').length,

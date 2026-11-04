@@ -33,6 +33,17 @@ export const ROCK_LARGE_ASSETS = [
 	'Scatter_Rock_Large_04_StepRidge'
 ] as const;
 
+export const GRASS_ASSETS = [
+	'Scatter_Grass_Tuft_Small_01',
+	'Scatter_Grass_Tuft_Small_02',
+	'Scatter_Grass_Clump_Compact_01',
+	'Scatter_Grass_Tuft_Fine_01',
+	'Scatter_Grass_Patch_Wide_01',
+	'Scatter_Grass_Clump_Lush_Dense_01',
+	'Scatter_Grass_Wild_Tall_01',
+	'Scatter_Grass_Spiky_Agave_01'
+] as const;
+
 export function cleanScatterAssetName(raw: string): string {
 	// Strip trailing blender numbering like .001 or duplicate numbers
 	return raw.replace(/\.\d+$/, '').replace(/_mesh$/, '');
@@ -44,6 +55,7 @@ export function classifyScatterCategory(assetName: string): ScatterCategory {
 	if (clean.includes('Rock_Small_')) return 'rockSmall';
 	if (clean.includes('Rock_Med_')) return 'rockMed';
 	if (clean.includes('Rock_Large_')) return 'rockLarge';
+	if (clean.includes('Grass_')) return 'grass';
 	return 'rockSmall';
 }
 
@@ -57,5 +69,8 @@ export function getBaseFootprintRadius(category: ScatterCategory): number {
 			return 1.8;
 		case 'rockLarge':
 			return 3.0;
+		case 'grass':
+			return 0.5;
 	}
 }
+

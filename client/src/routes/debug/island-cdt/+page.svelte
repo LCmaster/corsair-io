@@ -48,8 +48,10 @@
 	let showContourCurves = $state(true);
 	let showPalms = $state(true);
 	let showRocks = $state(true);
+	let showGrass = $state(true);
 	let palmDensity = $state(1.0);
 	let rockDensity = $state(1.0);
+	let grassDensity = $state(1.0);
 	let palmScale = $state(1.6);
 	let scatterStats = $state<ScatterStats | null>(null);
 
@@ -215,8 +217,10 @@
 						seed,
 						enablePalms: showPalms,
 						enableRocks: showRocks,
+						enableGrass: showGrass,
 						palmDensity,
 						rockDensity,
+						grassDensity,
 						palmScale
 					}
 				}
@@ -500,8 +504,10 @@
 		showContourCurves;
 		showPalms;
 		showRocks;
+		showGrass;
 		palmDensity;
 		rockDensity;
+		grassDensity;
 		palmScale;
 		strataKit;
 		scatterKit;
@@ -873,6 +879,22 @@
 						class="w-full accent-amber-400"
 					/>
 				</div>
+
+				<div class="space-y-1">
+					<div class="flex justify-between text-xs">
+						<label for="grass-density-input" class="text-zinc-300">🌾 Grass Density</label>
+						<span class="font-mono text-emerald-300">{grassDensity.toFixed(1)}x</span>
+					</div>
+					<input
+						id="grass-density-input"
+						type="range"
+						min="0.0"
+						max="2.0"
+						step="0.1"
+						bind:value={grassDensity}
+						class="w-full accent-emerald-400"
+					/>
+				</div>
 			{/if}
 		</div>
 
@@ -910,6 +932,10 @@
 			<label class="flex items-center space-x-2 text-xs text-zinc-200 cursor-pointer">
 				<input type="checkbox" bind:checked={showRocks} class="accent-amber-400 rounded" />
 				<span>🪨 Geological Rocks (Caps, Seams & Water)</span>
+			</label>
+			<label class="flex items-center space-x-2 text-xs text-zinc-200 cursor-pointer">
+				<input type="checkbox" bind:checked={showGrass} class="accent-emerald-400 rounded" />
+				<span>🌾 Stylized Ground Grass (Tufts & Agaves)</span>
 			</label>
 		</div>
 
@@ -1021,6 +1047,10 @@
 					<div class="flex justify-between text-zinc-300">
 						<span>🌴 Palms:</span>
 						<span class="text-emerald-400">{scatterStats.palmsCount}</span>
+					</div>
+					<div class="flex justify-between text-zinc-300">
+						<span>🌾 Grass Tufts:</span>
+						<span class="text-emerald-400 font-bold">{scatterStats.grassCount}</span>
 					</div>
 					<div class="flex justify-between text-zinc-300">
 						<span>🪨 Rocks (S / M / L):</span>

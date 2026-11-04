@@ -112,4 +112,19 @@ describe('Scatter Planner', () => {
 			expect(r.category === 'rockMed' || r.category === 'rockLarge').toBe(true);
 		}
 	});
+
+	it('scatters stylized grass across grassy plateau caps and around palm bases', () => {
+		const { canonical, sdf, plans } = setupCrescentBay();
+		const result = planIslandScatter(plans, canonical, sdf, { seed: 42, enableGrass: true });
+
+		const grass = result.instances.filter((i) => i.category === 'grass');
+		expect(grass.length).toBeGreaterThan(0);
+		expect(result.stats.grassCount).toBe(grass.length);
+
+		// All grass should sit on the plateau caps
+		for (const g of grass) {
+			expect(g.surface).toBe('cap');
+			expect(g.assetName).toMatch(/^Scatter_Grass_/);
+		}
+	});
 });

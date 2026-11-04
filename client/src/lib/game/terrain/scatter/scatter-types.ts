@@ -1,6 +1,6 @@
 import type { Point2D } from '../core/types';
 
-export type ScatterCategory = 'palm' | 'rockSmall' | 'rockMed' | 'rockLarge';
+export type ScatterCategory = 'palm' | 'rockSmall' | 'rockMed' | 'rockLarge' | 'grass';
 export type ScatterSurface = 'cap' | 'cliffFoot' | 'waterline';
 
 export interface ScatterInstance {
@@ -23,9 +23,11 @@ export interface ScatterConfig {
 	seed: number;
 	palmDensity?: number; // Multiplier, 1.0 default
 	rockDensity?: number; // Multiplier, 1.0 default
+	grassDensity?: number; // Multiplier, 1.0 default
 	palmScale?: number; // Base scale, 1.6 default
 	enablePalms?: boolean;
 	enableRocks?: boolean;
+	enableGrass?: boolean;
 	minEdgeMargin?: number; // Inset from cliff edge, meters (default 2.0)
 }
 
@@ -35,6 +37,7 @@ export interface ScatterStats {
 	rocksSmallCount: number;
 	rocksMedCount: number;
 	rocksLargeCount: number;
+	grassCount: number;
 	bySurface: {
 		cap: number;
 		cliffFoot: number;
@@ -43,3 +46,4 @@ export interface ScatterStats {
 	drawCalls: number;
 	generationTimeMs: number;
 }
+
