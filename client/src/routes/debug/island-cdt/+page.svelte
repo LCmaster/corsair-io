@@ -21,14 +21,16 @@
 	import {
 		buildStrataIsland,
 		buildModularPlateauIsland,
+		buildOrganicCurveAlignedIsland,
 		type StrataIslandResult,
-		type ModularPlateauIslandResult
+		type ModularPlateauIslandResult,
+		type CurveAlignedIslandResult
 	} from '$lib/game/terrain/strata/strata-island';
 
 	let container: HTMLDivElement | null = $state(null);
 	let selectedFixture = $state('crescent');
 	let selectedArchetype = $state<ArchetypeId>('TROPICAL_HIGHLANDS');
-	let renderMode = $state<'modular_plateau' | '3d_stylized' | '2d_base'>('modular_plateau');
+	let renderMode = $state<'curve_aligned' | 'modular_plateau' | '3d_stylized' | '2d_base'>('curve_aligned');
 
 	let seed = $state(42);
 	let minSpacing = $state(16);
@@ -64,6 +66,7 @@
 		ramps?: number;
 		tops?: number;
 		skirtTriangles?: number;
+		bridgeCount?: number;
 	} | null>(null);
 
 	// Three.js instances
@@ -191,7 +194,66 @@
 		// Assemble 3D Scene Group
 		currentGroup = new THREE.Group();
 
-		if (renderMode === 'modular_plateau') {
+		if (renderMode === 'curve_aligned') {
+			const curveAligned = buildOrganicCurveAlignedIsland(
+				terrainField,
+				strataKit,
+				config,
+				{
+					coastalMargin: 20.0
+				}
+			);
+
+			currentGroup.add(curveAligned.group);
+
+			const t1 = performance.now();
+			executionTimeMs = Math.round((t1 - t0) * 100) / 100;
+			vertexCount = curveAligned.stats.totalVertices;
+			triangleCount = curveAligned.stats.totalTriangles;
+			validationResult = validateMeshTopology(mesh2D, canonical);
+
+			primitiveCount = {
+				peaks: terrainField.features.peaks.length,
+				ridges: terrainField.features.ridges.length,
+				plateaus: terrainField.features.plateaus.length,
+				valleys: terrainField.features.valleys.length
+			};
+
+			const lastTier = curveAligned.plans[curveAligned.plans.length - 1];
+			peakMaxElevation = lastTier ? Math.round(lastTier.zTop * 10) / 10 : 1.5;
+
+			strataStats = {
+				tierCount: curveAligned.stats.tierCount,
+				pieceCount: curveAligned.stats.pieceCount,
+				strataTriangles: curveAligned.stats.plateauTriangles,
+				affinity: 'CURVE-ALIGNED 15°',
+				bridgeCount: curveAligned.stats.bridgeCount,
+				skirtTriangles: curveAligned.stats.skirtTriangles
+			};
+
+			// Diagnostic Tier Contour Lines
+			if (showContourCurves && curveAligned.contours.length > 0) {
+				const contourGroup = new THREE.Group();
+				for (const c of curveAligned.contours) {
+					const pts: THREE.Vector3[] = [];
+					for (const p of c.points) {
+						pts.push(new THREE.Vector3(p.x, c.rawElevation + 0.25, -p.z));
+					}
+					const cGeo = new THREE.BufferGeometry().setFromPoints(pts);
+					const cMat = new THREE.LineBasicMaterial({
+						color: 0xffea00,
+						linewidth: 2,
+						transparent: true,
+						opacity: 0.85
+					});
+					const line = c.isClosed
+						? new THREE.LineLoop(cGeo, cMat)
+						: new THREE.Line(cGeo, cMat);
+					contourGroup.add(line);
+				}
+				currentGroup.add(contourGroup);
+			}
+		} else if (renderMode === 'modular_plateau') {
 			const modular = buildModularPlateauIsland(
 				canonical,
 				descriptors,
@@ -458,11 +520,17 @@
 
 		regenerateMesh();
 
-		// Async load Stylized Strata Pack GLB
-		loadStrataKit('/models/island_assets.glb')
+		// Async load Geological Pack 02 GLB (with fallback to island_assets.glb)
+		loadStrataKit('/models/geological_pack_02_core.glb')
 			.then((kit) => {
 				strataKit = kit;
 				regenerateMesh();
+			})
+			.catch(() => {
+				return loadStrataKit('/models/island_assets.glb').then((kit) => {
+					strataKit = kit;
+					regenerateMesh();
+				});
 			})
 			.catch((err) => {
 				console.warn('Could not load Strata kit GLTF:', err);
@@ -647,7 +715,8 @@
 				bind:value={renderMode}
 				class="w-full bg-[#132030] border border-[#2b3e55] rounded px-2.5 py-1.5 text-xs text-amber-100 focus:outline-none focus:border-amber-400"
 			>
-				<option value="modular_plateau">3D Modular Strata Plateau (10m Tall Kitbash)</option>
+				<option value="curve_aligned">🌟 3D Organic Curve-Aligned Strata (Pack 02)</option>
+				<option value="modular_plateau">3D Modular Strata Plateau (16m Kitbash)</option>
 				<option value="3d_stylized">3D Continuous Heightfield Surface</option>
 				<option value="2d_base">2D Flat Base Surface (M1)</option>
 			</select>
@@ -813,7 +882,20 @@
 						<span>Active Tiers:</span>
 						<span class="text-amber-300">{strataStats.tierCount}</span>
 					</div>
-					{#if strataStats.totalCells !== undefined}
+					{#if strataStats.bridgeCount !== undefined}
+						<div class="flex justify-between text-zinc-300">
+							<span>Placed Pieces:</span>
+							<span class="text-amber-300">{strataStats.pieceCount}</span>
+						</div>
+						<div class="flex justify-between text-zinc-300">
+							<span>14-Pt Profile Bridges:</span>
+							<span class="text-amber-300">{strataStats.bridgeCount}</span>
+						</div>
+						<div class="flex justify-between text-zinc-300">
+							<span>Plateau / Skirt Tris:</span>
+							<span class="text-amber-300">{strataStats.strataTriangles} / {strataStats.skirtTriangles}</span>
+						</div>
+					{:else if strataStats.totalCells !== undefined}
 						<div class="flex justify-between text-zinc-300">
 							<span>4.0m Grid Cells:</span>
 							<span class="text-amber-300">{strataStats.totalCells}</span>

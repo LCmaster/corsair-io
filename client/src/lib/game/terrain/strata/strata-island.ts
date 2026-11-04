@@ -19,6 +19,27 @@ import { planPlateauLayout, type PlateauLayout } from './plateau-layout';
 import { assemblePlateauMesh, type PlateauAssemblerResult } from './plateau-assembler';
 import { buildPlateauSkirtMesh, type PlateauSkirtResult } from './plateau-skirt';
 
+// Organic Curve-Aligned Kitbash Assembly (Geological Pack 02)
+import { planContourSplinePieces, type CurveAlignedTierPlan } from './curve-aligned-planner';
+import { assembleCurveAlignedIsland } from './curve-aligned-assembler';
+
+export interface CurveAlignedIslandResult {
+	plans: CurveAlignedTierPlan[];
+	group: THREE.Group;
+	skirtMesh: THREE.Mesh;
+	contours: StrataContour[];
+	stats: {
+		tierCount: number;
+		pieceCount: number;
+		bridgeCount: number;
+		plateauTriangles: number;
+		skirtTriangles: number;
+		totalTriangles: number;
+		totalVertices: number;
+		buildTimeMs: number;
+	};
+}
+
 export interface StrataIslandResult {
 	profile: TerraceProfile;
 	terracedField: TerracedTerrainField;
@@ -314,6 +335,136 @@ export function buildStrataIsland(
 			pieceCount: allSlots.length,
 			strataTriangles: strataGeometry.index ? strataGeometry.index.count / 3 : 0,
 			terrainTriangles: baseMesh2D.triangleCount,
+			buildTimeMs: Math.round(endTime - startTime)
+		}
+	};
+}
+
+/**
+ * Builds an organic curve-aligned island using Geological Pack 02 modular assets,
+ * adaptive contour curvature segmentation, lofted canonical profile bridges, and CDT plateau caps.
+ */
+export function buildOrganicCurveAlignedIsland(
+	baseField: TerrainField,
+	kit: StrataKit | null,
+	config: TerrainConfig,
+	options: {
+		coastalMargin?: number;
+		rockMaterial?: THREE.Material;
+		grassMaterial?: THREE.Material;
+		skirtMaterial?: THREE.Material;
+	} = {}
+): CurveAlignedIslandResult {
+	const startTime = performance.now();
+
+	// 1. Build Terrace Profile & Terraced Field
+	const profile = buildTerraceProfile(config, baseField, config.islandSeed);
+	const terracedField = new TerracedTerrainField(baseField, profile);
+
+	// 2. Extract Elevation Contours (128x128 grid)
+	const grid = terracedField.evaluateGrid(128);
+	const allContours: StrataContour[] = [];
+
+	if (profile.risers.length > 0) {
+		let tIdx = 0;
+		for (const riser of profile.risers) {
+			for (const tier of riser.tiers) {
+				const tierContours = extractElevationContours(
+					grid,
+					tier.rawHigh,
+					profile.minSdfMargin,
+					baseField.sdf
+				);
+				for (const c of tierContours) {
+					c.tierIndex = tIdx;
+					allContours.push(c);
+				}
+				tIdx++;
+			}
+		}
+	}
+
+	// 3. Plan Curve-Aligned Piece Layout along contours
+	const plans: CurveAlignedTierPlan[] = [];
+	let cIdx = 0;
+	for (const riser of profile.risers) {
+		for (const tier of riser.tiers) {
+			const matchingContours = allContours.filter((c) => c.tierIndex === cIdx);
+			for (const c of matchingContours) {
+				const plan = planContourSplinePieces(c, tier.zBase, tier.zTop, config.islandSeed);
+				plans.push(plan);
+			}
+			cIdx++;
+		}
+	}
+
+	// 4. Assemble Curve-Aligned Plateau Mesh with Lofted Bridges & CDT Caps
+	let totalPieces = 0;
+	let totalBridges = 0;
+	let plateauTris = 0;
+	let totalVerts = 0;
+	const mainGroup = new THREE.Group();
+
+	if (kit && plans.length > 0) {
+		const assembly = assembleCurveAlignedIsland(
+			plans,
+			kit,
+			baseField.coastline,
+			baseField.descriptors.bounds,
+			baseField.sdf,
+			options
+		);
+		mainGroup.add(assembly.group);
+		totalPieces = assembly.stats.pieceCount;
+		totalBridges = assembly.stats.bridgeCount;
+		plateauTris = assembly.stats.plateauTriangles;
+		totalVerts = assembly.stats.totalVertices;
+	}
+
+	// 5. Build Shoreline Beach Apron
+	const dummyFootprint: PlateauFootprint = {
+		tiers: [],
+		totalCells: 0,
+		bounds: { minGx: 0, maxGx: 0, minGz: 0, maxGz: 0 }
+	};
+	const skirtResult = buildPlateauSkirtMesh(
+		baseField.coastline,
+		baseField.descriptors.bounds,
+		baseField.sdf,
+		dummyFootprint,
+		config.islandSeed,
+		{ coastalMargin: options.coastalMargin ?? 22.0 }
+	);
+
+	const skirtMat =
+		options.skirtMaterial ??
+		new THREE.MeshStandardMaterial({
+			vertexColors: true,
+			roughness: 0.85,
+			metalness: 0.05,
+			flatShading: true,
+			side: THREE.DoubleSide
+		});
+
+	const skirtMesh = new THREE.Mesh(skirtResult.geometry, skirtMat);
+	skirtMesh.receiveShadow = true;
+	mainGroup.add(skirtMesh);
+
+	const endTime = performance.now();
+
+	return {
+		plans,
+		group: mainGroup,
+		skirtMesh,
+		contours: allContours,
+		stats: {
+			tierCount: profile.totalTiers,
+			pieceCount: totalPieces,
+			bridgeCount: totalBridges,
+			plateauTriangles: plateauTris,
+			skirtTriangles: skirtResult.stats.totalTriangles,
+			totalTriangles: plateauTris + skirtResult.stats.totalTriangles,
+			totalVertices: totalVerts + skirtResult.geometry.attributes.position.count,
 			buildTimeMs: Math.round(endTime - startTime)
 		}
 	};
