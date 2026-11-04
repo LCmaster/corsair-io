@@ -344,6 +344,11 @@ export function buildStrataIsland(
  * Builds an organic curve-aligned island using Geological Pack 02 modular assets,
  * adaptive contour curvature segmentation, lofted canonical profile bridges, and CDT plateau caps.
  */
+/** Height of one Pack 02 cliff piece (toe to rim). */
+const CURVE_ALIGNED_TIER_HEIGHT = 10.0;
+/** Elevation of the grass crown above the tier base. */
+const CURVE_ALIGNED_CROWN_HEIGHT = 10.05;
+
 export function buildOrganicCurveAlignedIsland(
 	baseField: TerrainField,
 	kit: StrataKit | null,
@@ -390,8 +395,12 @@ export function buildOrganicCurveAlignedIsland(
 	for (const riser of profile.risers) {
 		for (const tier of riser.tiers) {
 			const matchingContours = allContours.filter((c) => c.tierIndex === cIdx);
+			// Kit pieces are a fixed ~10m tall, so tiers stack on a 10m pitch regardless of the
+			// 2.5m terrace profile; each tier's cap sits flush with the crown of its pieces.
+			const zBase = cIdx * CURVE_ALIGNED_TIER_HEIGHT;
+			const zTop = zBase + CURVE_ALIGNED_CROWN_HEIGHT;
 			for (const c of matchingContours) {
-				const plan = planContourSplinePieces(c, tier.zBase, tier.zTop, config.islandSeed);
+				const plan = planContourSplinePieces(c, zBase, zTop, config.islandSeed);
 				plans.push(plan);
 			}
 			cIdx++;

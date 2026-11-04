@@ -43,12 +43,12 @@ export function assembleCurveAlignedIsland(
 
 	let totalPiecesPlaced = 0;
 	let totalBridgesBuilt = 0;
-	const totalTiers = plans.length;
+	const totalTiers = plans.reduce((m, p) => Math.max(m, p.tierIndex + 1), 0);
 
 	// Process each tier's cliff walls and lofted bridges
-	for (let t = 0; t < totalTiers; t++) {
+	for (let t = 0; t < plans.length; t++) {
 		const plan = plans[t];
-		const isLastTier = t === totalTiers - 1;
+		const isLastTier = plan.tierIndex === totalTiers - 1;
 		const isSummitRocky = totalTiers > 2 && isLastTier;
 
 		const rimPoints2D: Point2D[] = [];
@@ -117,7 +117,7 @@ export function assembleCurveAlignedIsland(
 
 			// Track rim and toe sample points
 			for (const rp of p.rimSamples) rimPoints2D.push(rp);
-			if (t === 0) {
+			if (plan.tierIndex === 0) {
 				toePoints2D.push([p.inSocket.x, p.inSocket.z]);
 				toePoints2D.push([p.outSocket.x, p.outSocket.z]);
 			}
@@ -161,7 +161,7 @@ export function assembleCurveAlignedIsland(
 				}
 			}
 
-			if (t === 0) {
+			if (plan.tierIndex === 0) {
 				for (const tp of bridge.toeVertices) {
 					toePoints2D.push([tp[0], tp[2]]);
 				}
@@ -214,7 +214,7 @@ export function assembleCurveAlignedIsland(
 				for (let i = 0; i < interiorPoints.length; i++) {
 					const [px, pz] = interiorPoints[i];
 					const isCenter = i === centerIdx;
-					const capY = plan.zTop + (isCenter ? 0.6 : 0.08);
+					const capY = plan.zTop + (isCenter ? 0.25 : 0.0);
 
 					allPositions.push(px, capY, -pz);
 					allNormals.push(0, 1, 0);
