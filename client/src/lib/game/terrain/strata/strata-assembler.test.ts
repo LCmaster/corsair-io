@@ -135,6 +135,31 @@ describe('PiecePlanner & StrataAssembler', () => {
 		expect(result.baseMesh2D.triangleCount).toBeGreaterThan(0);
 		expect(result.stats.tierCount).toBeGreaterThan(0);
 		expect(result.stats.pieceCount).toBeGreaterThan(0);
+
+		// Check face normals across all slots
+		const geo = result.strataGeometry;
+		const pos = geo.getAttribute('position');
+		const idx = geo.getIndex()!;
+
+		let outCount = 0;
+		let inCount = 0;
+		for (let sIdx = 0; sIdx < result.plannedSlots.length; sIdx++) {
+			const slot = result.plannedSlots[sIdx];
+			const [i0, i1, i2] = [idx.getX(sIdx * 6), idx.getX(sIdx * 6 + 1), idx.getX(sIdx * 6 + 2)];
+			const p0 = [pos.getX(i0), pos.getY(i0), pos.getZ(i0)];
+			const p1 = [pos.getX(i1), pos.getY(i1), pos.getZ(i1)];
+			const p2 = [pos.getX(i2), pos.getY(i2), pos.getZ(i2)];
+			const e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+			const e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+			const fnX = e1[1] * e2[2] - e1[2] * e2[1];
+			const fnZ = e1[0] * e2[1] - e1[1] * e2[0];
+			const fnIslandX = fnX;
+			const fnIslandZ = -fnZ;
+			const dot = fnIslandX * slot.normal[0] + fnIslandZ * slot.normal[1];
+			if (dot < 0) inCount++; else outCount++;
+		}
+		expect(inCount).toBe(0);
+		expect(outCount).toBe(result.plannedSlots.length);
 	});
 });
 

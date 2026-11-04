@@ -81,61 +81,82 @@ export function buildContourPoints(
 	isClosed: boolean,
 	sdf?: SignedDistanceField
 ): ContourPoint[] {
-	const n = polyline.length;
+	let pts = polyline;
+	const n = pts.length;
 	if (n < 2) return [];
+
+	// Canonical orientation alignment:
+	// The candidate normal (-tHatZ, tHatX) must point outward/downhill (towards lower SDF).
+	// If the candidate normal points inward/uphill, the polyline is traversed backwards:
+	// reverse it so that the tangent flow produces outward-facing geometry and CCW front faces!
+	if (sdf && n >= 2) {
+		let inwardVotes = 0;
+		let outwardVotes = 0;
+		const samples = Math.min(16, n - 1);
+		const step = Math.max(1, Math.floor((n - 1) / samples));
+
+		for (let k = 0; k < n - 1; k += step) {
+			const p0 = pts[k];
+			const p1 = pts[k + 1];
+			const [thX, thZ] = normalize2D(p1[0] - p0[0], p1[1] - p0[1]);
+			const cnx = -thZ;
+			const cnz = thX;
+
+			const d0 = sdf.getSignedDistance(p0[0], p0[1]);
+			const dProbe = sdf.getSignedDistance(p0[0] + cnx * 1.5, p0[1] + cnz * 1.5);
+			if (dProbe > d0) {
+				inwardVotes++;
+			} else {
+				outwardVotes++;
+			}
+		}
+
+		if (inwardVotes > outwardVotes) {
+			pts = [...pts].reverse();
+		}
+	}
 
 	const result: ContourPoint[] = [];
 
 	for (let i = 0; i < n; i++) {
-		const [x, z] = polyline[i];
+		const [x, z] = pts[i];
 
 		// Tangent vector
 		let tx = 0;
 		let tz = 0;
 		if (isClosed) {
-			const prev = polyline[(i - 1 + n) % n];
-			const next = polyline[(i + 1) % n];
+			const prev = pts[(i - 1 + n) % n];
+			const next = pts[(i + 1) % n];
 			tx = next[0] - prev[0];
 			tz = next[1] - prev[1];
 		} else {
 			if (i === 0) {
-				tx = polyline[1][0] - polyline[0][0];
-				tz = polyline[1][1] - polyline[0][1];
+				tx = pts[1][0] - pts[0][0];
+				tz = pts[1][1] - pts[0][1];
 			} else if (i === n - 1) {
-				tx = polyline[n - 1][0] - polyline[n - 2][0];
-				tz = polyline[n - 1][1] - polyline[n - 2][1];
+				tx = pts[n - 1][0] - pts[n - 2][0];
+				tz = pts[n - 1][1] - pts[n - 2][1];
 			} else {
-				tx = polyline[i + 1][0] - polyline[i - 1][0];
-				tz = polyline[i + 1][1] - polyline[i - 1][1];
+				tx = pts[i + 1][0] - pts[i - 1][0];
+				tz = pts[i + 1][1] - pts[i - 1][1];
 			}
 		}
 
 		const [tHatX, tHatZ] = normalize2D(tx, tz);
-		// Candidate normal perpendicular to tangent: (-tHatZ, tHatX)
-		let nx = -tHatZ;
-		let nz = tHatX;
-
-		// Verify outward direction: the outward normal should point towards lower SDF (towards water)
-		if (sdf) {
-			const dCenter = sdf.getSignedDistance(x, z);
-			const probeDist = 1.0;
-			const dProbe = sdf.getSignedDistance(x + nx * probeDist, z + nz * probeDist);
-			if (dProbe > dCenter) {
-				// Points uphill/inward! Flip to point outward/downhill
-				nx = -nx;
-				nz = -nz;
-			}
-		}
+		// Canonical outward normal perpendicular to tangent: (-tHatZ, tHatX)
+		// Guaranteed outward and smooth because the entire polyline was canonically oriented above.
+		const nx = -tHatZ;
+		const nz = tHatX;
 
 		// Turning angle between incoming segment and outgoing segment
 		let angle = 0;
 		if (isClosed || (i > 0 && i < n - 1)) {
 			const prevIdx = (i - 1 + n) % n;
 			const nextIdx = (i + 1) % n;
-			const inX = x - polyline[prevIdx][0];
-			const inZ = z - polyline[prevIdx][1];
-			const outX = polyline[nextIdx][0] - x;
-			const outZ = polyline[nextIdx][1] - z;
+			const inX = x - pts[prevIdx][0];
+			const inZ = z - pts[prevIdx][1];
+			const outX = pts[nextIdx][0] - x;
+			const outZ = pts[nextIdx][1] - z;
 
 			const [inHatX, inHatZ] = normalize2D(inX, inZ);
 			const [outHatX, outHatZ] = normalize2D(outX, outZ);
@@ -249,7 +270,9 @@ export function extractElevationContours(
 	// Connect segments into continuous polylines
 	const polylines: Point2D[][] = [];
 	const visited = new Uint8Array(segments.length);
-	const snapDist = d * 0.75;
+	// In Marching Squares on a regular grid, endpoints on shared cell edges are identical (< 1mm).
+	// A small snap distance (5cm) prevents jumping across parallel contours!
+	const snapDist = 0.05;
 
 	for (let s = 0; s < segments.length; s++) {
 		if (visited[s]) continue;
@@ -318,7 +341,7 @@ export function extractElevationContours(
 			Math.hypot(
 				rawPoly[0][0] - rawPoly[rawPoly.length - 1][0],
 				rawPoly[0][1] - rawPoly[rawPoly.length - 1][1]
-			) < snapDist * 2.0;
+			) < 0.2;
 
 		// Filter points by minSdfMargin
 		let filtered: Point2D[] = rawPoly;
@@ -350,3 +373,4 @@ export function extractElevationContours(
 
 	return contours;
 }
+

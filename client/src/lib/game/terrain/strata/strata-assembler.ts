@@ -105,9 +105,9 @@ export function assembleStrataGeometry(
 			const nLocY = srcNorm[i * 3 + 1];
 			const nLocZ = srcNorm[i * 3 + 2];
 
-			// Tangent is orthogonal to normal: [-normZ, normX]
-			const curTx = -normZ;
-			const curTz = normX;
+			// Tangent is orthogonal to outward normal: [normZ, -normX]
+			const curTx = normZ;
+			const curTz = -normX;
 
 			const outNx = nLocX * curTx - nLocY * normX;
 			const outNz = nLocX * curTz - nLocY * normZ;
@@ -124,13 +124,19 @@ export function assembleStrataGeometry(
 		}
 
 		// Sort indices into material groups
+		// Note: Because Z is negated for Three.js scene coordinates (+X, +Y, -Z),
+		// triangle winding order must be inverted (k, k+2, k+1) to preserve CCW front-facing normals!
 		const srcIndices = piece.indices;
 		for (const g of piece.groups) {
 			const isGrass = g.materialIndex === 1;
 			const targetArray = isGrass ? grassIndices : rockIndices;
 
-			for (let k = g.start; k < g.start + g.count; k++) {
-				targetArray.push(vertOffset + srcIndices[k]);
+			for (let k = g.start; k < g.start + g.count; k += 3) {
+				targetArray.push(
+					vertOffset + srcIndices[k + 0],
+					vertOffset + srcIndices[k + 2],
+					vertOffset + srcIndices[k + 1]
+				);
 			}
 		}
 
@@ -166,3 +172,4 @@ export function assembleStrataGeometry(
 
 	return geo;
 }
+

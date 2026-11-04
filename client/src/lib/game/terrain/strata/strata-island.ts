@@ -124,6 +124,7 @@ export function buildStrataIsland(
 					roughness: 0.85,
 					metalness: 0.1,
 					flatShading: true,
+					side: THREE.DoubleSide,
 					polygonOffset: true,
 					polygonOffsetFactor: -1.0,
 					polygonOffsetUnits: -1.0
@@ -136,6 +137,7 @@ export function buildStrataIsland(
 					roughness: 0.65,
 					metalness: 0.05,
 					flatShading: false,
+					side: THREE.DoubleSide,
 					polygonOffset: true,
 					polygonOffsetFactor: -1.0,
 					polygonOffsetUnits: -1.0
