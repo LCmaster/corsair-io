@@ -116,8 +116,7 @@ export function assembleCurveAlignedIsland(
 			}
 
 			// Track rim and toe sample points
-			rimPoints2D.push([p.inSocket.x, p.inSocket.z]);
-			rimPoints2D.push([p.outSocket.x, p.outSocket.z]);
+			for (const rp of p.rimSamples) rimPoints2D.push(rp);
 			if (t === 0) {
 				toePoints2D.push([p.inSocket.x, p.inSocket.z]);
 				toePoints2D.push([p.outSocket.x, p.outSocket.z]);
@@ -162,9 +161,6 @@ export function assembleCurveAlignedIsland(
 				}
 			}
 
-			for (const rp of bridge.rimVertices) {
-				rimPoints2D.push([rp[0], rp[2]]);
-			}
 			if (t === 0) {
 				for (const tp of bridge.toeVertices) {
 					toePoints2D.push([tp[0], tp[2]]);
@@ -232,8 +228,20 @@ export function assembleCurveAlignedIsland(
 
 				const targetIndices = isGrassCap ? grassIndices : rockIndices;
 				for (const [ia, ib, ic] of triangles) {
-					// Three.js CCW winding with -Z reflection
-					targetIndices.push(capVertOffset + ia, capVertOffset + ic, capVertOffset + ib);
+					// Orient each triangle so its geometric normal faces +Y (up), regardless of CDT winding
+					const ax = interiorPoints[ia][0];
+					const az = -interiorPoints[ia][1];
+					const bx = interiorPoints[ib][0];
+					const bz = -interiorPoints[ib][1];
+					const cx2 = interiorPoints[ic][0];
+					const cz2 = -interiorPoints[ic][1];
+					// Normal.y of (b-a) x (c-a) = (bz-az)*(cx-ax) - (bx-ax)*(cz-az)
+					const ny = (bz - az) * (cx2 - ax) - (bx - ax) * (cz2 - az);
+					if (ny >= 0) {
+						targetIndices.push(capVertOffset + ia, capVertOffset + ib, capVertOffset + ic);
+					} else {
+						targetIndices.push(capVertOffset + ia, capVertOffset + ic, capVertOffset + ib);
+					}
 				}
 			}
 		}
