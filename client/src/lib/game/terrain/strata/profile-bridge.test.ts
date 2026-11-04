@@ -3,8 +3,8 @@ import { buildLoftedProfileBridge, CANONICAL_PROFILE_14, type SocketFrame } from
 
 describe('Profile Bridge Generator', () => {
 	it('generates a watertight lofted bridge connecting two 14-vertex sockets', () => {
-		const socketA: SocketFrame = { x: 0, y: 10, z: 0, yawRad: 0 };
-		const socketB: SocketFrame = { x: 4, y: 10, z: 0, yawRad: 0 };
+		const socketA: SocketFrame = { x: 0, y: 10, z: 0, tx: 1, tz: 0, nx: 0, nz: 1 };
+		const socketB: SocketFrame = { x: 4, y: 10, z: 0, tx: 1, tz: 0, nx: 0, nz: 1 };
 
 		const bridge = buildLoftedProfileBridge(socketA, socketB, { numSubdivisions: 1 });
 
@@ -28,3 +28,4 @@ describe('Profile Bridge Generator', () => {
 		expect(bridge.rimVertices[0][1]).toBeCloseTo(20.0);
 	});
 });
+

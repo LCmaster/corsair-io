@@ -7,10 +7,13 @@ export interface CurveAlignedPiece {
 	assetName: string;
 	kind: StrataPieceKind;
 	tierIndex: number;
-	x: number;
-	y: number; // Base elevation
-	z: number;
-	yawDeg: number;
+	px: number;
+	py: number; // Base elevation
+	pz: number;
+	tx: number; // Tangent vector (piece local +X)
+	tz: number;
+	nx: number; // Outward normal vector (piece local -Y)
+	nz: number;
 	inSocket: SocketFrame;
 	outSocket: SocketFrame;
 	arcLength: number;
@@ -152,16 +155,54 @@ export function planContourSplinePieces(
 			const rightDotOutward = rightNx * cur.nx + rightNz * cur.nz;
 			const isOuter = rightDotOutward > 0 ? deltaYaw < 0 : deltaYaw > 0;
 
-			if (bestAng === 90) {
-				chosenAsset = isOuter ? 'GEO_Corner_01_Outer90' : 'GEO_Corner_03_Inner90';
-			} else {
-				chosenAsset = `GEO_Curve_${isOuter ? 'Outer' : 'Inner'}_${bestAng.toString().padStart(2, '0')}Deg`;
-			}
+			chosenAsset = `GEO_Curve_${isOuter ? 'Outer' : 'Inner'}_${bestAng.toString().padStart(2, '0')}Deg`;
 			kind = isOuter ? 'cornerOuter' : 'cornerInner';
 
 			const angRad = (bestAng * Math.PI) / 180.0;
 			turnAngleRad = isOuter ? angRad : -angRad;
 			pieceArcLen = Math.max(3.0, 10.0 * angRad);
+
+			// Calculate socket frames
+			const inSocket: SocketFrame = {
+				x: cur.x,
+				y: zBase,
+				z: cur.z,
+				tx: cur.tx,
+				tz: cur.tz,
+				nx: cur.nx,
+				nz: cur.nz
+			};
+
+			const nextDist = currentDist + pieceArcLen;
+			const exitSample = sampleContourSpline(pts, nextDist, totalLen, contour.isClosed);
+			const outSocket: SocketFrame = {
+				x: exitSample.x,
+				y: zBase,
+				z: exitSample.z,
+				tx: exitSample.tx,
+				tz: exitSample.tz,
+				nx: exitSample.nx,
+				nz: exitSample.nz
+			};
+
+			// Curve pieces have local origin at entrance socket (x=0)
+			pieces.push({
+				assetName: chosenAsset,
+				kind,
+				tierIndex: contour.tierIndex,
+				px: cur.x,
+				py: zBase,
+				pz: cur.z,
+				tx: cur.tx,
+				tz: cur.tz,
+				nx: cur.nx,
+				nz: cur.nz,
+				inSocket,
+				outSocket,
+				arcLength: pieceArcLen
+			});
+
+			currentDist = nextDist;
 		} else {
 			// Straight span (16.0m)
 			// Place at least one ramp per tier if length permits
@@ -176,44 +217,52 @@ export function planContourSplinePieces(
 			}
 			pieceArcLen = 16.0;
 			turnAngleRad = 0.0;
+
+			// Calculate socket frames
+			const inSocket: SocketFrame = {
+				x: cur.x,
+				y: zBase,
+				z: cur.z,
+				tx: cur.tx,
+				tz: cur.tz,
+				nx: cur.nx,
+				nz: cur.nz
+			};
+
+			const nextDist = currentDist + pieceArcLen;
+			const exitSample = sampleContourSpline(pts, nextDist, totalLen, contour.isClosed);
+			const outSocket: SocketFrame = {
+				x: exitSample.x,
+				y: zBase,
+				z: exitSample.z,
+				tx: exitSample.tx,
+				tz: exitSample.tz,
+				nx: exitSample.nx,
+				nz: exitSample.nz
+			};
+
+			// Straight pieces have local origin at center (x in [-8, +8])
+			const midDist = currentDist + 8.0;
+			const midSample = sampleContourSpline(pts, midDist, totalLen, contour.isClosed);
+
+			pieces.push({
+				assetName: chosenAsset,
+				kind,
+				tierIndex: contour.tierIndex,
+				px: midSample.x,
+				py: zBase,
+				pz: midSample.z,
+				tx: midSample.tx,
+				tz: midSample.tz,
+				nx: midSample.nx,
+				nz: midSample.nz,
+				inSocket,
+				outSocket,
+				arcLength: pieceArcLen
+			});
+
+			currentDist = nextDist;
 		}
-
-		// Calculate socket frames
-		const inSocket: SocketFrame = {
-			x: cur.x,
-			y: zBase,
-			z: cur.z,
-			yawRad: cur.yawRad
-		};
-
-		// Advance to exit socket
-		const nextDist = currentDist + pieceArcLen;
-		const exitSample = sampleContourSpline(pts, nextDist, totalLen, contour.isClosed);
-		const outSocket: SocketFrame = {
-			x: exitSample.x,
-			y: zBase,
-			z: exitSample.z,
-			yawRad: cur.yawRad + turnAngleRad
-		};
-
-		// Piece placement location (center of piece)
-		const midDist = currentDist + pieceArcLen * 0.5;
-		const midSample = sampleContourSpline(pts, midDist, totalLen, contour.isClosed);
-
-		pieces.push({
-			assetName: chosenAsset,
-			kind,
-			tierIndex: contour.tierIndex,
-			x: midSample.x,
-			y: zBase,
-			z: midSample.z,
-			yawDeg: (midSample.yawRad * 180) / Math.PI,
-			inSocket,
-			outSocket,
-			arcLength: pieceArcLen
-		});
-
-		currentDist = nextDist;
 	}
 
 	// Create bridges between adjacent pieces to guarantee 0.000mm watertight joints
@@ -225,11 +274,10 @@ export function planContourSplinePieces(
 		const socketB = pieces[nextIdx].inSocket;
 
 		const gapDist = Math.hypot(socketB.x - socketA.x, socketB.z - socketA.z);
-		let gapYaw = Math.abs(socketB.yawRad - socketA.yawRad);
-		while (gapYaw > Math.PI) gapYaw = Math.abs(gapYaw - Math.PI * 2);
+		const dotT = socketA.tx * socketB.tx + socketA.tz * socketB.tz;
 
-		// If there is any gap (> 0.005m or > 1 deg), bridge it seamlessly
-		if (gapDist > 0.005 || gapYaw > 0.02) {
+		// If there is any gap (> 0.05m or > 5 deg angular discontinuity), bridge it seamlessly
+		if (gapDist > 0.05 || dotT < 0.99) {
 			bridges.push({ socketA, socketB });
 		}
 	}

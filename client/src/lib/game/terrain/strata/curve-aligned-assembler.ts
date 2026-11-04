@@ -59,13 +59,13 @@ export function assembleCurveAlignedIsland(
 			const kitPiece = kit.pieces.get(p.assetName);
 			if (!kitPiece) continue;
 
-			const yawRad = (p.yawDeg * Math.PI) / 180.0;
-			const cosT = Math.cos(yawRad);
-			const sinT = Math.sin(yawRad);
-
-			const posX = p.x;
-			const posY = p.y;
-			const posZ = p.z;
+			const posX = p.px;
+			const posY = p.py;
+			const posZ = p.pz;
+			const tx = p.tx;
+			const tz = p.tz;
+			const nx = p.nx;
+			const nz = p.nz;
 
 			const vertOffset = allPositions.length / 3;
 			const pCount = kitPiece.vertexCount;
@@ -78,13 +78,12 @@ export function assembleCurveAlignedIsland(
 				const ly = srcPos[i * 3 + 1];
 				const lz = srcPos[i * 3 + 2];
 
-				// 2D horizontal rotation
-				const rx = lx * cosT - ly * sinT;
-				const rz = lx * sinT + ly * cosT;
-
-				const wx = posX + rx;
+				// Direct 2D vector frame projection:
+				// lx moves along tangent T=(tx, tz)
+				// ly is inward (+ly in Blender), so it moves in direction -N = (-nx, -nz)
+				const wx = posX + lx * tx - ly * nx;
 				const wy = posY + lz;
-				const wz = posZ + rz;
+				const wz = posZ + lx * tz - ly * nz;
 
 				allPositions.push(wx, wy, -wz);
 
@@ -93,8 +92,8 @@ export function assembleCurveAlignedIsland(
 				const lny = srcNorm[i * 3 + 1];
 				const lnz = srcNorm[i * 3 + 2];
 
-				const rnx = lnx * cosT - lny * sinT;
-				const rnz = lnx * sinT + lny * cosT;
+				const rnx = lnx * tx - lny * nx;
+				const rnz = lnx * tz - lny * nz;
 
 				allNormals.push(rnx, lnz, -rnz);
 
@@ -302,3 +301,4 @@ export function assembleCurveAlignedIsland(
 		}
 	};
 }
+
