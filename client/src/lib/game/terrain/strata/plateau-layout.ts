@@ -67,7 +67,9 @@ export function planPlateauLayout(
 	let rampsCount = 0;
 	let topsCount = 0;
 
-	for (let t = 0; t < footprint.tiers.length; t++) {
+	const totalTiers = footprint.tiers.length;
+
+	for (let t = 0; t < totalTiers; t++) {
 		const tier = footprint.tiers[t];
 		const tierCells = tier.cells;
 		if (tierCells.size === 0) continue;
@@ -75,20 +77,37 @@ export function planPlateauLayout(
 		const zBase = tier.zBase;
 		const zTop = tier.zTop;
 
-		// 1. Place Strata_Top_* for every cell in this tier
-		// Higher tiers receive Transition or Rocky tops
+		// Rule: If totalTiers > 2, only the last tier can be rocky.
+		// Every plateau before that MUST be grassy! (And if totalTiers <= 2, all tiers are grassy).
+		const isLastTier = t === totalTiers - 1;
+		const isRockyAllowed = totalTiers > 2 && isLastTier;
+
+		const tierSideVariants = isRockyAllowed
+			? sideVariants
+			: ['Strata_Side_Grassy_01', 'Strata_Side_Grassy_02'];
+
+		const tierOuterCornerVariants = isRockyAllowed
+			? outerCornerVariants
+			: ['Strata_Corner_Outer_Grassy_01'];
+
+		// 1. Place Strata_Top_* for cells in this tier
+		// Skip interior cells covered by upper tier above
+		const nextTier = footprint.tiers[t + 1];
+
 		for (const cellKey of tierCells) {
+			if (nextTier && nextTier.cells.has(cellKey)) {
+				continue;
+			}
+
 			const [gx, gz] = fromCellKey(cellKey);
 			const cx = gx * CELL_SIZE;
 			const cz = gz * CELL_SIZE;
 
 			let topAsset: string;
-			if (t === 0) {
+			if (!isRockyAllowed) {
 				topAsset = 'Strata_Top_Grassy_01';
-			} else if (t === 1) {
-				topAsset = prng.next() < 0.5 ? 'Strata_Top_Grassy_01' : 'Strata_Top_Transition_01';
 			} else {
-				topAsset = prng.next() < 0.6 ? 'Strata_Top_Rocky_01' : 'Strata_Top_Transition_01';
+				topAsset = prng.next() < 0.65 ? 'Strata_Top_Rocky_01' : 'Strata_Top_Transition_01';
 			}
 
 			// Random 90-degree yaw rotation for top visual variation
@@ -214,14 +233,14 @@ export function planPlateauLayout(
 				rampsCount++;
 			} else {
 				// Pick side variant avoiding consecutive repeat
-				let pick = Math.floor(prng.next() * sideVariants.length);
-				if (pick === lastSideIdx && sideVariants.length > 1) {
-					pick = (pick + 1) % sideVariants.length;
+				let pick = Math.floor(prng.next() * tierSideVariants.length);
+				if (pick === lastSideIdx && tierSideVariants.length > 1) {
+					pick = (pick + 1) % tierSideVariants.length;
 				}
 				lastSideIdx = pick;
 
 				pieces.push({
-					assetName: sideVariants[pick],
+					assetName: tierSideVariants[pick],
 					kind: 'side',
 					tierIndex: t,
 					x: edge.x,
@@ -267,7 +286,7 @@ export function planPlateauLayout(
 			if (solidCount === 1) {
 				// Convex Outer Corner
 				const cornerAsset =
-					outerCornerVariants[Math.floor(prng.next() * outerCornerVariants.length)];
+					tierOuterCornerVariants[Math.floor(prng.next() * tierOuterCornerVariants.length)];
 
 				if (sw) {
 					// Cell (vx-1, vz-1) has its NE outer corner at (vx, vz)

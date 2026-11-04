@@ -99,7 +99,7 @@ export function assemblePlateauMesh(
 			colors[vIdx + 2] = srcCol[i * 3 + 2];
 		}
 
-		// Segregate triangles into rock and grass groups with inverted winding for Three.js -Z
+		// Segregate triangles into rock and grass groups with CCW winding for Three.js
 		const srcIndices = kitPiece.indices;
 		for (const g of kitPiece.groups) {
 			const isGrass = g.materialIndex === 1;
@@ -108,8 +108,8 @@ export function assemblePlateauMesh(
 			for (let k = g.start; k < g.start + g.count; k += 3) {
 				targetArray.push(
 					vertOffset + srcIndices[k + 0],
-					vertOffset + srcIndices[k + 2],
-					vertOffset + srcIndices[k + 1]
+					vertOffset + srcIndices[k + 1],
+					vertOffset + srcIndices[k + 2]
 				);
 			}
 		}
@@ -155,3 +155,4 @@ export function assemblePlateauMesh(
 		}
 	};
 }
+

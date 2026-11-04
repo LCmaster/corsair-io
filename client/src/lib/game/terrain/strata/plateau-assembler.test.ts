@@ -96,11 +96,12 @@ describe('PlateauAssembler', () => {
 		expect(pos.getY(1)).toBeCloseTo(1.5);
 		expect(pos.getZ(1)).toBeCloseTo(-21.0);
 
-		// Triangle winding check: index array should have swapped winding (0, 2, 1) instead of (0, 1, 2)
+		// Triangle winding check: index array should preserve standard CCW winding (0, 1, 2)
 		const index = result.geometry.getIndex();
 		expect(index).not.toBeNull();
 		expect(index!.getX(0)).toBe(0);
-		expect(index!.getX(1)).toBe(2);
-		expect(index!.getX(2)).toBe(1);
+		expect(index!.getX(1)).toBe(1);
+		expect(index!.getX(2)).toBe(2);
 	});
 });
+

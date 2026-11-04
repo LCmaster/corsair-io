@@ -72,6 +72,14 @@ export function extractStrataKitFromGLTF(gltfScene: THREE.Group): StrataKit {
 		const normAttr = geo.getAttribute('normal');
 		const colAttr = geo.getAttribute('color') || geo.getAttribute('_color_0');
 
+		const matName = Array.isArray(child.material)
+			? child.material[0]?.name
+			: child.material?.name;
+		const isGrass =
+			matName === 'M_Stylized_Grass' ||
+			(!matName && (name.includes('Top_Grassy') || name.includes('Grass')));
+		const primitiveMaterialIndex: 0 | 1 = isGrass ? 1 : 0;
+
 		const vertexCount = posAttr.count;
 		const positions = new Float32Array(vertexCount * 3);
 		const normals = new Float32Array(vertexCount * 3);
@@ -105,15 +113,19 @@ export function extractStrataKitFromGLTF(gltfScene: THREE.Group): StrataKit {
 				normals[i * 3 + 2] = nyg;
 			}
 
-			if (colAttr) {
-				colors[i * 3 + 0] = colAttr.getX(i);
-				colors[i * 3 + 1] = colAttr.getY(i);
-				colors[i * 3 + 2] = colAttr.getZ(i);
+			// Assign stylized Caribbean vertex colors matching the island palette:
+			// Grass: lush coastal lawn [0.35, 0.65, 0.28] matching plateau-skirt.ts
+			// Rock: warm limestone [0.72, 0.68, 0.62] with subtle stratification
+			if (primitiveMaterialIndex === 1) {
+				const upDot = normAttr ? Math.max(0.0, normAttr.getY(i)) : 1.0;
+				colors[i * 3 + 0] = 0.33 + upDot * 0.04;
+				colors[i * 3 + 1] = 0.64 + upDot * 0.04;
+				colors[i * 3 + 2] = 0.26 + upDot * 0.04;
 			} else {
-				// Fallback to neutral warm stone
-				colors[i * 3 + 0] = 0.65;
-				colors[i * 3 + 1] = 0.62;
-				colors[i * 3 + 2] = 0.58;
+				const band = Math.sin(yg * 1.5) * 0.03;
+				colors[i * 3 + 0] = 0.72 + band;
+				colors[i * 3 + 1] = 0.68 + band;
+				colors[i * 3 + 2] = 0.62 + band;
 			}
 		}
 
@@ -136,12 +148,11 @@ export function extractStrataKitFromGLTF(gltfScene: THREE.Group): StrataKit {
 				});
 			}
 		} else {
-			// Single group
-			const isGrass = name.includes('Grassy') || name.includes('Transition');
+			// Single group from authoritative glTF primitive material
 			groups.push({
 				start: 0,
 				count: indices.length,
-				materialIndex: isGrass ? 1 : 0
+				materialIndex: primitiveMaterialIndex
 			});
 		}
 
