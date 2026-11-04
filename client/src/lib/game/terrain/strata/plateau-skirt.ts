@@ -52,7 +52,7 @@ export function buildPlateauSkirtMesh(
 ): PlateauSkirtResult {
 	const prng = new PRNG(deriveSeed(seed, 'plateau_skirt_mesh'));
 	const margin = options.coastalMargin ?? 20.0;
-	const pointSpacing = options.pointSpacing ?? 8.0;
+	const minSpacing = options.pointSpacing ?? 8.0;
 
 	// 1. Build 2D Delaunay triangulated base mesh
 	const baseMesh: TriangulatedMesh2D = buildBaseTriangulatedMesh(
@@ -60,7 +60,7 @@ export function buildPlateauSkirtMesh(
 		bounds,
 		sdf,
 		prng,
-		{ pointSpacing, minTriangleArea: 1e-4 }
+		{ minSpacing, minTriangleArea: 1e-4 }
 	);
 
 	const vCount = baseMesh.vertexCount;

@@ -18,12 +18,17 @@
 	import { buildElevatedTerrainMesh } from '$lib/game/terrain/terrain/elevated-mesh-builder';
 	import type { Point2D, Polygon2D, TopologyValidationResult } from '$lib/game/terrain/core/types';
 	import { loadStrataKit, type StrataKit } from '$lib/game/terrain/strata/strata-kit';
-	import { buildStrataIsland, type StrataIslandResult } from '$lib/game/terrain/strata/strata-island';
+	import {
+		buildStrataIsland,
+		buildModularPlateauIsland,
+		type StrataIslandResult,
+		type ModularPlateauIslandResult
+	} from '$lib/game/terrain/strata/strata-island';
 
 	let container: HTMLDivElement | null = $state(null);
 	let selectedFixture = $state('crescent');
 	let selectedArchetype = $state<ArchetypeId>('TROPICAL_HIGHLANDS');
-	let renderMode = $state<'3d_stylized' | '3d_heatmap' | '2d_base'>('3d_stylized');
+	let renderMode = $state<'modular_plateau' | '3d_stylized' | '2d_base'>('modular_plateau');
 
 	let seed = $state(42);
 	let minSpacing = $state(16);
@@ -52,6 +57,13 @@
 		pieceCount: number;
 		strataTriangles: number;
 		affinity: string;
+		totalCells?: number;
+		sides?: number;
+		cornersOuter?: number;
+		cornersInner?: number;
+		ramps?: number;
+		tops?: number;
+		skirtTriangles?: number;
 	} | null>(null);
 
 	// Three.js instances
@@ -60,7 +72,7 @@
 	let camera: THREE.PerspectiveCamera | null = null;
 
 	let currentGroup: THREE.Group | null = null;
-	let currentWireframe: THREE.LineSegments | null = null;
+	let currentWireframe: THREE.Object3D | null = null;
 	let currentCoastlines: THREE.Group | null = null;
 	let currentAnchorsGroup: THREE.Group | null = null;
 
@@ -179,7 +191,70 @@
 		// Assemble 3D Scene Group
 		currentGroup = new THREE.Group();
 
-		if (renderMode === '2d_base') {
+		if (renderMode === 'modular_plateau') {
+			const modular = buildModularPlateauIsland(
+				canonical,
+				descriptors,
+				sdf,
+				strataKit,
+				seed,
+				{
+					densityMultiplier: featureDensity,
+					coastalMargin: 20.0
+				}
+			);
+
+			currentGroup.add(modular.group);
+
+			const t1 = performance.now();
+			executionTimeMs = Math.round((t1 - t0) * 100) / 100;
+			vertexCount =
+				modular.skirtMesh.geometry.attributes.position.count +
+				(modular.plateauMesh ? modular.plateauMesh.geometry.attributes.position.count : 0);
+			triangleCount = modular.stats.totalTriangles;
+			validationResult = validateMeshTopology(mesh2D, canonical);
+
+			primitiveCount = {
+				peaks: terrainField.features.peaks.length,
+				ridges: terrainField.features.ridges.length,
+				plateaus: terrainField.features.plateaus.length,
+				valleys: terrainField.features.valleys.length
+			};
+
+			const lastTier = modular.footprint.tiers[modular.footprint.tiers.length - 1];
+			peakMaxElevation = lastTier ? Math.round(lastTier.zTop * 10) / 10 : 1.5;
+
+			strataStats = {
+				tierCount: modular.stats.tierCount,
+				pieceCount: modular.stats.totalPieces,
+				strataTriangles: modular.stats.plateauTriangles,
+				affinity: 'MODULAR 4M',
+				totalCells: modular.stats.totalCells,
+				sides: modular.stats.sides,
+				cornersOuter: modular.stats.cornersOuter,
+				cornersInner: modular.stats.cornersInner,
+				ramps: modular.stats.ramps,
+				tops: modular.stats.tops,
+				skirtTriangles: modular.stats.skirtTriangles
+			};
+
+			// Wireframe overlay
+			const wireGroup = new THREE.Group();
+			const skirtWireGeo = new THREE.WireframeGeometry(modular.skirtMesh.geometry);
+			const wireMat = new THREE.LineBasicMaterial({
+				color: 0x112211,
+				transparent: true,
+				opacity: 0.5
+			});
+			wireGroup.add(new THREE.LineSegments(skirtWireGeo, wireMat));
+			if (modular.plateauMesh) {
+				const platWireGeo = new THREE.WireframeGeometry(modular.plateauMesh.geometry);
+				wireGroup.add(new THREE.LineSegments(platWireGeo, wireMat));
+			}
+			wireGroup.visible = showWireframe;
+			currentWireframe = wireGroup;
+			currentGroup.add(wireGroup);
+		} else if (renderMode === '2d_base') {
 			// M1 Flat Base Surface
 			const baseViz = new BaseMeshVisualizer(mesh2D, canonical, {
 				showWireframe: false,
@@ -572,8 +647,8 @@
 				bind:value={renderMode}
 				class="w-full bg-[#132030] border border-[#2b3e55] rounded px-2.5 py-1.5 text-xs text-amber-100 focus:outline-none focus:border-amber-400"
 			>
-				<option value="3d_stylized">3D Stylized Caribbean Surface</option>
-				<option value="3d_heatmap">3D Continuous Elevation Heatmap</option>
+				<option value="modular_plateau">3D Modular Strata Plateau (4m Kitbash)</option>
+				<option value="3d_stylized">3D Continuous Heightfield Surface</option>
 				<option value="2d_base">2D Flat Base Surface (M1)</option>
 			</select>
 		</div>
@@ -731,21 +806,44 @@
 						<span class="text-amber-400 font-bold">{strataKit ? 'Loaded' : 'Awaiting / Fallback'}</span>
 					</div>
 					<div class="flex justify-between text-zinc-300">
-						<span>Coastal Affinity:</span>
+						<span>Architecture:</span>
 						<span class="text-amber-300 font-bold">{strataStats.affinity}</span>
 					</div>
 					<div class="flex justify-between text-zinc-300">
 						<span>Active Tiers:</span>
 						<span class="text-amber-300">{strataStats.tierCount}</span>
 					</div>
-					<div class="flex justify-between text-zinc-300">
-						<span>Strata Pieces:</span>
-						<span class="text-amber-300">{strataStats.pieceCount}</span>
-					</div>
-					<div class="flex justify-between text-zinc-300">
-						<span>Strata Triangles:</span>
-						<span class="text-amber-300">{strataStats.strataTriangles}</span>
-					</div>
+					{#if strataStats.totalCells !== undefined}
+						<div class="flex justify-between text-zinc-300">
+							<span>4.0m Grid Cells:</span>
+							<span class="text-amber-300">{strataStats.totalCells}</span>
+						</div>
+						<div class="flex justify-between text-zinc-300">
+							<span>Sides / Ramps:</span>
+							<span class="text-amber-300">{strataStats.sides} / {strataStats.ramps}</span>
+						</div>
+						<div class="flex justify-between text-zinc-300">
+							<span>Corners (Out/In):</span>
+							<span class="text-amber-300">{strataStats.cornersOuter} / {strataStats.cornersInner}</span>
+						</div>
+						<div class="flex justify-between text-zinc-300">
+							<span>Top Shells:</span>
+							<span class="text-amber-300">{strataStats.tops}</span>
+						</div>
+						<div class="flex justify-between text-zinc-300">
+							<span>Plateau / Skirt Tris:</span>
+							<span class="text-amber-300">{strataStats.strataTriangles} / {strataStats.skirtTriangles}</span>
+						</div>
+					{:else}
+						<div class="flex justify-between text-zinc-300">
+							<span>Strata Pieces:</span>
+							<span class="text-amber-300">{strataStats.pieceCount}</span>
+						</div>
+						<div class="flex justify-between text-zinc-300">
+							<span>Strata Triangles:</span>
+							<span class="text-amber-300">{strataStats.strataTriangles}</span>
+						</div>
+					{/if}
 				</div>
 			{/if}
 		</div>

@@ -1,5 +1,5 @@
 import type { SignedDistanceField } from '../shape/signed-distance';
-import type { ShapeDescriptors } from '../shape/shape-analysis';
+import type { ShapeDescriptors } from '../core/types';
 import { PRNG, deriveSeed } from '../core/random';
 
 export const CELL_SIZE = 4.0; // Canonical 4.0m grid

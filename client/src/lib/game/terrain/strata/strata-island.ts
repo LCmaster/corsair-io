@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { TerrainConfig } from '../terrain/config/terrain-config';
 import type { TerrainField } from '../terrain/terrain-field';
-import type { TriangulatedMesh2D } from '../core/types';
+import type { TriangulatedMesh2D, CanonicalCoastline, Bounds2D, ShapeDescriptors } from '../core/types';
+import type { SignedDistanceField } from '../shape/signed-distance';
 import type { StrataKit } from './strata-kit';
 import { buildTerraceProfile, type TerraceProfile } from './terrace-profile';
 import { TerracedTerrainField } from './terraced-field';
@@ -11,6 +12,12 @@ import { assembleStrataGeometry } from './strata-assembler';
 import { buildElevatedTerrainMesh } from '../terrain/elevated-mesh-builder';
 import { buildBaseTriangulatedMesh } from '../topology/base-mesh-builder';
 import { PRNG, deriveSeed } from '../core/random';
+
+// Modular 4.0m Grid Assembly
+import { generatePlateauFootprint, type PlateauFootprint } from './plateau-grid';
+import { planPlateauLayout, type PlateauLayout } from './plateau-layout';
+import { assemblePlateauMesh, type PlateauAssemblerResult } from './plateau-assembler';
+import { buildPlateauSkirtMesh, type PlateauSkirtResult } from './plateau-skirt';
 
 export interface StrataIslandResult {
 	profile: TerraceProfile;
@@ -27,6 +34,148 @@ export interface StrataIslandResult {
 		strataTriangles: number;
 		terrainTriangles: number;
 		buildTimeMs: number;
+	};
+}
+
+export interface ModularPlateauIslandResult {
+	footprint: PlateauFootprint;
+	layout: PlateauLayout;
+	plateauMesh: THREE.Mesh | null;
+	skirtMesh: THREE.Mesh;
+	group: THREE.Group;
+	stats: {
+		tierCount: number;
+		totalCells: number;
+		totalPieces: number;
+		sides: number;
+		cornersOuter: number;
+		cornersInner: number;
+		ramps: number;
+		tops: number;
+		plateauTriangles: number;
+		skirtTriangles: number;
+		totalTriangles: number;
+		buildTimeMs: number;
+	};
+}
+
+/**
+ * Builds a modular kitbash island plateau on a canonical 4.0m grid.
+ * Combines exact rigid strata pieces (sides, outer/inner corners, ramps, tops)
+ * with a continuous sandy beach skirt apron from coastline (Z=0.0m) to cliff toe (Z=1.5m).
+ */
+export function buildModularPlateauIsland(
+	canonicalCoastline: CanonicalCoastline,
+	descriptors: ShapeDescriptors,
+	sdf: SignedDistanceField,
+	kit: StrataKit | null,
+	seed: number,
+	options: {
+		coastalMargin?: number;
+		densityMultiplier?: number;
+		targetTiers?: number;
+		rockMaterial?: THREE.Material;
+		grassMaterial?: THREE.Material;
+		skirtMaterial?: THREE.Material;
+	} = {}
+): ModularPlateauIslandResult {
+	const startTime = performance.now();
+
+	// 1. Generate 4.0m integer grid footprint
+	const footprint = generatePlateauFootprint(sdf, descriptors, seed, {
+		coastalMargin: options.coastalMargin ?? 22.0,
+		densityMultiplier: options.densityMultiplier ?? 1.0,
+		targetTiers: options.targetTiers
+	});
+
+	// 2. Plan Piece Layout (Sides, Corners, Ramps, Tops)
+	const layout = planPlateauLayout(footprint, seed);
+
+	// 3. Assemble Plateau Mesh
+	let plateauMesh: THREE.Mesh | null = null;
+	let plateauTriangles = 0;
+
+	if (kit && layout.pieces.length > 0) {
+		const assembly: PlateauAssemblerResult = assemblePlateauMesh(layout, kit);
+		plateauTriangles = assembly.stats.totalTriangles;
+
+		const rockMat =
+			options.rockMaterial ??
+			new THREE.MeshStandardMaterial({
+				vertexColors: true,
+				roughness: 0.85,
+				metalness: 0.1,
+				flatShading: true,
+				side: THREE.DoubleSide
+			});
+
+		const grassMat =
+			options.grassMaterial ??
+			new THREE.MeshStandardMaterial({
+				vertexColors: true,
+				roughness: 0.65,
+				metalness: 0.05,
+				flatShading: false,
+				side: THREE.DoubleSide
+			});
+
+		plateauMesh = new THREE.Mesh(assembly.geometry, [rockMat, grassMat]);
+		plateauMesh.castShadow = true;
+		plateauMesh.receiveShadow = true;
+	}
+
+	// 4. Build Shoreline Beach Skirt
+	const skirtResult: PlateauSkirtResult = buildPlateauSkirtMesh(
+		canonicalCoastline,
+		descriptors.bounds,
+		sdf,
+		footprint,
+		seed,
+		{ coastalMargin: options.coastalMargin ?? 22.0 }
+	);
+
+	const skirtMat =
+		options.skirtMaterial ??
+		new THREE.MeshStandardMaterial({
+			vertexColors: true,
+			roughness: 0.85,
+			metalness: 0.05,
+			flatShading: true,
+			side: THREE.DoubleSide
+		});
+
+	const skirtMesh = new THREE.Mesh(skirtResult.geometry, skirtMat);
+	skirtMesh.receiveShadow = true;
+
+	// 5. Assemble Scene Group
+	const group = new THREE.Group();
+	group.add(skirtMesh);
+	if (plateauMesh) {
+		group.add(plateauMesh);
+	}
+
+	const endTime = performance.now();
+
+	return {
+		footprint,
+		layout,
+		plateauMesh,
+		skirtMesh,
+		group,
+		stats: {
+			tierCount: layout.stats.tierCount,
+			totalCells: footprint.totalCells,
+			totalPieces: layout.stats.totalPieces,
+			sides: layout.stats.sides,
+			cornersOuter: layout.stats.cornersOuter,
+			cornersInner: layout.stats.cornersInner,
+			ramps: layout.stats.ramps,
+			tops: layout.stats.tops,
+			plateauTriangles,
+			skirtTriangles: skirtResult.stats.totalTriangles,
+			totalTriangles: plateauTriangles + skirtResult.stats.totalTriangles,
+			buildTimeMs: Math.round(endTime - startTime)
+		}
 	};
 }
 
@@ -169,4 +318,3 @@ export function buildStrataIsland(
 		}
 	};
 }
-
