@@ -1,0 +1,253 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+export type StrataPieceKind = 'side' | 'cornerOuter' | 'cornerInner' | 'ramp' | 'top';
+
+export interface StrataPiece {
+	name: string;
+	kind: StrataPieceKind;
+	/**
+	 * Local positions transformed into kit-local coordinates:
+	 * x: along span [-2.0, +2.0]
+	 * y: outward depth (negative is outward cliff face, positive is inward plateau)
+	 * z: vertical elevation [0.0, 2.50]
+	 */
+	positions: Float32Array;
+	colors: Float32Array;
+	normals: Float32Array;
+	indices: Uint32Array;
+	groups: { start: number; count: number; materialIndex: 0 | 1 }[];
+	vertexCount: number;
+	triangleCount: number;
+}
+
+export interface StrataKit {
+	pieces: Map<string, StrataPiece>;
+	spanLength: number; // 4.0m
+	tierHeight: number; // 2.5m
+	innerRadius: number; // 0.85m
+	toeRadius: number; // -0.90m
+}
+
+export const STRATA_CONSTANTS = {
+	SPAN_LENGTH: 4.0,
+	TIER_HEIGHT: 2.5,
+	INNER_S: 0.85,
+	TOE_S: -0.9
+} as const;
+
+export function classifyPieceKind(name: string): StrataPieceKind {
+	if (name.includes('Corner_Outer')) return 'cornerOuter';
+	if (name.includes('Corner_Inner')) return 'cornerInner';
+	if (name.includes('Side_Ramp')) return 'ramp';
+	if (name.includes('Side_')) return 'side';
+	if (name.includes('Top_')) return 'top';
+	return 'side';
+}
+
+/**
+ * Parses and extracts kit-normalized geometry from a loaded GLTF scene.
+ */
+export function extractStrataKitFromGLTF(gltfScene: THREE.Group): StrataKit {
+	const pieces = new Map<string, StrataPiece>();
+
+	gltfScene.traverse((child) => {
+		if (!(child instanceof THREE.Mesh) || !child.geometry) return;
+
+		// The mesh name or its immediate parent name
+		let name = child.name;
+		if (!name || !name.startsWith('Strata_')) {
+			if (child.parent && child.parent.name.startsWith('Strata_')) {
+				name = child.parent.name;
+			}
+		}
+		if (!name || !name.startsWith('Strata_')) return;
+
+		// If a mesh has multi-primitive parts with identical base name (e.g. grass and rock),
+		// merge or aggregate them. Let's inspect the geometry attributes.
+		const geo = child.geometry;
+		const posAttr = geo.getAttribute('position');
+		if (!posAttr) return;
+
+		const normAttr = geo.getAttribute('normal');
+		const colAttr = geo.getAttribute('color') || geo.getAttribute('_color_0');
+
+		const vertexCount = posAttr.count;
+		const positions = new Float32Array(vertexCount * 3);
+		const normals = new Float32Array(vertexCount * 3);
+		const colors = new Float32Array(vertexCount * 3);
+
+		// GLTF is Y-up: [x_g, y_g, z_g].
+		// In our blender scene, Z is up, X is along span, Y is depth.
+		// Blender's Y-up glTF exporter maps:
+		// x_g = x_blender
+		// y_g = z_blender
+		// z_g = -y_blender
+		// Therefore:
+		// x_kit = x_g
+		// y_kit = -z_g
+		// z_kit = y_g
+		for (let i = 0; i < vertexCount; i++) {
+			const xg = posAttr.getX(i);
+			const yg = posAttr.getY(i);
+			const zg = posAttr.getZ(i);
+
+			positions[i * 3 + 0] = xg;
+			positions[i * 3 + 1] = -zg;
+			positions[i * 3 + 2] = yg;
+
+			if (normAttr) {
+				const nxg = normAttr.getX(i);
+				const nyg = normAttr.getY(i);
+				const nzg = normAttr.getZ(i);
+				normals[i * 3 + 0] = nxg;
+				normals[i * 3 + 1] = -nzg;
+				normals[i * 3 + 2] = nyg;
+			}
+
+			if (colAttr) {
+				colors[i * 3 + 0] = colAttr.getX(i);
+				colors[i * 3 + 1] = colAttr.getY(i);
+				colors[i * 3 + 2] = colAttr.getZ(i);
+			} else {
+				// Fallback to neutral warm stone
+				colors[i * 3 + 0] = 0.65;
+				colors[i * 3 + 1] = 0.62;
+				colors[i * 3 + 2] = 0.58;
+			}
+		}
+
+		let indices: Uint32Array;
+		if (geo.index) {
+			indices = new Uint32Array(geo.index.array);
+		} else {
+			indices = new Uint32Array(vertexCount);
+			for (let i = 0; i < vertexCount; i++) indices[i] = i;
+		}
+
+		// Material groups
+		const groups: { start: number; count: number; materialIndex: 0 | 1 }[] = [];
+		if (geo.groups && geo.groups.length > 0) {
+			for (const g of geo.groups) {
+				groups.push({
+					start: g.start,
+					count: g.count,
+					materialIndex: (g.materialIndex ?? 0) === 1 ? 1 : 0
+				});
+			}
+		} else {
+			// Single group
+			const isGrass = name.includes('Grassy') || name.includes('Transition');
+			groups.push({
+				start: 0,
+				count: indices.length,
+				materialIndex: isGrass ? 1 : 0
+			});
+		}
+
+		// Clean glTF duplicate suffixes like .001 or _0 / _1 from multi-material primitives
+		// e.g. Strata_Side_Grassy_01_1 -> Strata_Side_Grassy_01
+		// but preserve original asset suffix like _01 or _02!
+		const cleanName = name.replace(/\.\d+$/, '').replace(/_primitive\d+$/, '');
+		const finalName = cleanName.match(/^(Strata_[A-Za-z]+_[A-Za-z]+_\d+)/)
+			? cleanName.match(/^(Strata_[A-Za-z]+_[A-Za-z]+_\d+)/)![1]
+			: cleanName;
+		const kind = classifyPieceKind(finalName);
+
+		// If this piece already exists (due to multi-primitive split in glTF), append or merge
+		if (pieces.has(finalName)) {
+			const existing = pieces.get(finalName)!;
+			const mergedPos = new Float32Array(existing.positions.length + positions.length);
+			mergedPos.set(existing.positions, 0);
+			mergedPos.set(positions, existing.positions.length);
+
+			const mergedNorm = new Float32Array(existing.normals.length + normals.length);
+			mergedNorm.set(existing.normals, 0);
+			mergedNorm.set(normals, existing.normals.length);
+
+			const mergedCol = new Float32Array(existing.colors.length + colors.length);
+			mergedCol.set(existing.colors, 0);
+			mergedCol.set(colors, existing.colors.length);
+
+			const offset = existing.vertexCount;
+			const mergedIndices = new Uint32Array(existing.indices.length + indices.length);
+			mergedIndices.set(existing.indices, 0);
+			for (let i = 0; i < indices.length; i++) {
+				mergedIndices[existing.indices.length + i] = indices[i] + offset;
+			}
+
+			const mergedGroups = [...existing.groups];
+			const groupOffset = existing.indices.length;
+			for (const g of groups) {
+				mergedGroups.push({
+					start: g.start + groupOffset,
+					count: g.count,
+					materialIndex: g.materialIndex
+				});
+			}
+
+			pieces.set(finalName, {
+				name: finalName,
+				kind,
+				positions: mergedPos,
+				normals: mergedNorm,
+				colors: mergedCol,
+				indices: mergedIndices,
+				groups: mergedGroups,
+				vertexCount: existing.vertexCount + vertexCount,
+				triangleCount: (existing.indices.length + indices.length) / 3
+			});
+		} else {
+			pieces.set(finalName, {
+				name: finalName,
+				kind,
+				positions,
+				normals,
+				colors,
+				indices,
+				groups,
+				vertexCount,
+				triangleCount: indices.length / 3
+			});
+		}
+	});
+
+	return {
+		pieces,
+		spanLength: STRATA_CONSTANTS.SPAN_LENGTH,
+		tierHeight: STRATA_CONSTANTS.TIER_HEIGHT,
+		innerRadius: STRATA_CONSTANTS.INNER_S,
+		toeRadius: STRATA_CONSTANTS.TOE_S
+	};
+}
+
+let cachedKitPromise: Promise<StrataKit> | null = null;
+
+/**
+ * Loads the Stylized Strata Kit glTF asset asynchronously.
+ */
+export async function loadStrataKit(
+	url = '/models/island_assets.glb',
+	loader?: GLTFLoader
+): Promise<StrataKit> {
+	if (cachedKitPromise) return cachedKitPromise;
+
+	cachedKitPromise = new Promise<StrataKit>((resolve, reject) => {
+		const gltfLoader = loader ?? new GLTFLoader();
+		gltfLoader.load(
+			url,
+			(gltf) => {
+				try {
+					const kit = extractStrataKitFromGLTF(gltf.scene);
+					resolve(kit);
+				} catch (err) {
+					reject(err);
+				}
+			},
+			undefined,
+			(error) => reject(error)
+		);
+	});
+
+	return cachedKitPromise;
+}
