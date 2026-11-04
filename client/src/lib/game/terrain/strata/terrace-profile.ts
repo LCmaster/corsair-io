@@ -1,4 +1,5 @@
 import type { TerrainConfig } from '../terrain/config/terrain-config';
+import { ARCHETYPE_DEFINITIONS } from '../terrain/config/archetypes';
 import type { TerrainField } from '../terrain/terrain-field';
 import { deriveSeed, PRNG } from '../core/random';
 
@@ -45,6 +46,7 @@ export function buildTerraceProfile(
 
 	const isLowland = config.archetypeId === 'LOWLAND';
 	const isHighlands = config.archetypeId === 'TROPICAL_HIGHLANDS';
+	const coastalSlopeWidth = ARCHETYPE_DEFINITIONS[config.archetypeId]?.coastalSlopeWidth ?? 25.0;
 
 	// 1. Coastal Cliff Affinity
 	const affinity = prng.next();
@@ -54,11 +56,11 @@ export function buildTerraceProfile(
 	if (isLowland) {
 		// Lowland islands are predominantly sandy beaches with very rare coastal cliffs
 		affinityType = affinity > 0.85 ? 'mixed' : 'beach';
-		minSdfMargin = affinityType === 'beach' ? field.config.coastalSlopeWidth * 0.7 : -MAX_COAST_OVERRUN;
+		minSdfMargin = affinityType === 'beach' ? coastalSlopeWidth * 0.7 : -MAX_COAST_OVERRUN;
 	} else if (isHighlands) {
 		if (affinity < 0.35) {
 			affinityType = 'beach';
-			minSdfMargin = field.config.coastalSlopeWidth * 0.55;
+			minSdfMargin = coastalSlopeWidth * 0.55;
 		} else if (affinity < 0.75) {
 			affinityType = 'mixed';
 			minSdfMargin = -MAX_COAST_OVERRUN;
@@ -69,7 +71,7 @@ export function buildTerraceProfile(
 	} else {
 		// Other archetypes currently default to beach until their vertical slice
 		affinityType = 'beach';
-		minSdfMargin = field.config.coastalSlopeWidth * 0.6;
+		minSdfMargin = coastalSlopeWidth * 0.6;
 	}
 
 	// 2. Decide Risers (cliff bands)

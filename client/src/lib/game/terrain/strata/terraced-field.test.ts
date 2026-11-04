@@ -7,7 +7,8 @@ import { createCanonicalCoastline } from '../shape/canonical-coastline';
 import { analyzeShape } from '../shape/shape-analysis';
 import { SignedDistanceField } from '../shape/signed-distance';
 import type { TerrainConfig } from '../terrain/config/terrain-config';
-import type { Polygon2D } from '../core/types';
+import { createDefaultTerrainConfig } from '../terrain/config/archetypes';
+import type { Point2D } from '../core/types';
 
 describe('TerraceProfile & TerracedTerrainField', () => {
 	// Simple square island polygon: 100m x 100m centered at origin
@@ -23,14 +24,10 @@ describe('TerraceProfile & TerracedTerrainField', () => {
 	const sdf = new SignedDistanceField(canonical.originalPolygon);
 	const descriptors = analyzeShape(canonical.originalPolygon);
 
-	const config: TerrainConfig = {
-		islandSeed: 12345,
-		archetypeId: 'TROPICAL_HIGHLANDS',
+	const config = createDefaultTerrainConfig(12345, 'TROPICAL_HIGHLANDS', {
 		elevationRange: [1.0, 28.0],
-		noiseScale: 0.015,
-		lowFrequencyVariationStrength: 0.12,
-		coastalSlopeWidth: 25.0
-	};
+		lowFrequencyVariationStrength: 0.12
+	});
 
 	const baseField = new TerrainField(canonical, descriptors, sdf, config);
 

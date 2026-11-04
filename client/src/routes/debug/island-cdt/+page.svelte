@@ -10,10 +10,15 @@
 	import { BaseMeshVisualizer } from '$lib/game/terrain/debug/BaseMeshVisualizer';
 	import { PRNG } from '$lib/game/terrain/core/random';
 	import { TerrainField } from '$lib/game/terrain/terrain/terrain-field';
-	import { createDefaultTerrainConfig, ARCHETYPE_DEFINITIONS } from '$lib/game/terrain/terrain/config/archetypes';
+	import {
+		createDefaultTerrainConfig,
+		ARCHETYPE_DEFINITIONS
+	} from '$lib/game/terrain/terrain/config/archetypes';
 	import type { ArchetypeId } from '$lib/game/terrain/terrain/config/terrain-config';
 	import { buildElevatedTerrainMesh } from '$lib/game/terrain/terrain/elevated-mesh-builder';
 	import type { Point2D, Polygon2D, TopologyValidationResult } from '$lib/game/terrain/core/types';
+	import { loadStrataKit, type StrataKit } from '$lib/game/terrain/strata/strata-kit';
+	import { buildStrataIsland, type StrataIslandResult } from '$lib/game/terrain/strata/strata-island';
 
 	let container: HTMLDivElement | null = $state(null);
 	let selectedFixture = $state('crescent');
@@ -30,6 +35,8 @@
 	let showWireframe = $state(false);
 	let showCoastlines = $state(true);
 	let showFeatureAnchors = $state(true);
+	let showStrataTerraces = $state(true);
+	let showContourCurves = $state(true);
 
 	// Diagnostic state
 	let executionTimeMs = $state(0);
@@ -38,6 +45,14 @@
 	let primitiveCount = $state({ peaks: 0, ridges: 0, plateaus: 0, valleys: 0 });
 	let peakMaxElevation = $state(0);
 	let validationResult: TopologyValidationResult | null = $state(null);
+
+	let strataKit = $state<StrataKit | null>(null);
+	let strataStats = $state<{
+		tierCount: number;
+		pieceCount: number;
+		strataTriangles: number;
+		affinity: string;
+	} | null>(null);
 
 	// Three.js instances
 	let renderer: THREE.WebGLRenderer | null = null;
@@ -94,7 +109,11 @@
 		if (currentGroup) {
 			scene.remove(currentGroup);
 			currentGroup.traverse((obj) => {
-				if (obj instanceof THREE.Mesh || obj instanceof THREE.Line || obj instanceof THREE.LineSegments) {
+				if (
+					obj instanceof THREE.Mesh ||
+					obj instanceof THREE.Line ||
+					obj instanceof THREE.LineSegments
+				) {
 					obj.geometry.dispose();
 					if (Array.isArray(obj.material)) {
 						obj.material.forEach((m) => m.dispose());
@@ -119,19 +138,23 @@
 		const descriptors = analyzeShape(canonical.originalPolygon);
 		const prng = new PRNG(seed);
 
-		// 1. Milestone 1 Base Mesh
-		const mesh2D = buildBaseTriangulatedMesh(canonical, norm.bounds, sdf, prng, {
-			minSpacing,
-			coastMargin: 8.0
-		});
-
-		// 2. Milestone 2 Continuous Terrain Field
+		// 2. Continuous Terrain Field & Strata Integration
 		const config = createDefaultTerrainConfig(seed, selectedArchetype, {
 			elevationRange: [1.0, customMaxHeight],
 			featureDensity,
 			lowFrequencyVariationStrength: noiseStrength
 		});
 		const terrainField = new TerrainField(canonical, descriptors, sdf, config);
+
+		const isTerracedArchetype =
+			selectedArchetype === 'TROPICAL_HIGHLANDS' || selectedArchetype === 'LOWLAND';
+		const useStrata = showStrataTerraces && isTerracedArchetype;
+
+		const strataIsland = buildStrataIsland(terrainField, strataKit, config, {
+			enableStrata: useStrata
+		});
+
+		const mesh2D = strataIsland.baseMesh2D;
 
 		const t1 = performance.now();
 		executionTimeMs = Math.round((t1 - t0) * 100) / 100;
@@ -146,6 +169,13 @@
 			valleys: terrainField.features.valleys.length
 		};
 
+		strataStats = {
+			tierCount: strataIsland.stats.tierCount,
+			pieceCount: strataIsland.stats.pieceCount,
+			strataTriangles: strataIsland.stats.strataTriangles,
+			affinity: strataIsland.profile.affinityType.toUpperCase()
+		};
+
 		// Assemble 3D Scene Group
 		currentGroup = new THREE.Group();
 
@@ -158,12 +188,38 @@
 			});
 			currentGroup.add(baseViz.group);
 		} else {
-			// M2 3D Elevated Continuous Mesh
-			const elevatedMesh = buildElevatedTerrainMesh(mesh2D, terrainField, {
-				colorMode: renderMode === '3d_heatmap' ? 'heatmap' : 'stylized',
-				flatShading: true
-			});
+			// Elevated Terraced Terrain Mesh
+			const elevatedMesh = strataIsland.elevatedTerrainMesh;
 			currentGroup.add(elevatedMesh);
+
+			// Strata Shell Cliffs
+			if (strataIsland.strataMesh) {
+				currentGroup.add(strataIsland.strataMesh);
+			}
+
+			// Diagnostic Tier Contour Lines
+			if (showContourCurves && strataIsland.contours.length > 0) {
+				const contourGroup = new THREE.Group();
+				for (const c of strataIsland.contours) {
+					const pts: THREE.Vector3[] = [];
+					for (const p of c.points) {
+						const y = strataIsland.terracedField.sampleTerrainHeight(p.x, p.z) + 0.15;
+						pts.push(new THREE.Vector3(p.x, y, -p.z));
+					}
+					const cGeo = new THREE.BufferGeometry().setFromPoints(pts);
+					const cMat = new THREE.LineBasicMaterial({
+						color: 0xffea00,
+						linewidth: 2,
+						transparent: true,
+						opacity: 0.85
+					});
+					const line = c.isClosed
+						? new THREE.LineLoop(cGeo, cMat)
+						: new THREE.Line(cGeo, cMat);
+					contourGroup.add(line);
+				}
+				currentGroup.add(contourGroup);
+			}
 
 			// Compute max elevation sampled
 			const posAttr = elevatedMesh.geometry.attributes.position;
@@ -194,7 +250,10 @@
 			origPts.push(new THREE.Vector3(ox, 0.4, -oz));
 		}
 		const origGeo = new THREE.BufferGeometry().setFromPoints(origPts);
-		const origLine = new THREE.LineLoop(origGeo, new THREE.LineBasicMaterial({ color: 0xff2222, linewidth: 2 }));
+		const origLine = new THREE.LineLoop(
+			origGeo,
+			new THREE.LineBasicMaterial({ color: 0xff2222, linewidth: 2 })
+		);
 		currentCoastlines.add(origLine);
 
 		const resampPts: THREE.Vector3[] = [];
@@ -203,7 +262,10 @@
 			resampPts.push(new THREE.Vector3(rx, 0.35, -rz));
 		}
 		const resampGeo = new THREE.BufferGeometry().setFromPoints(resampPts);
-		const resampLine = new THREE.LineLoop(resampGeo, new THREE.LineBasicMaterial({ color: 0x00e5ff, linewidth: 1 }));
+		const resampLine = new THREE.LineLoop(
+			resampGeo,
+			new THREE.LineBasicMaterial({ color: 0x00e5ff, linewidth: 1 })
+		);
 		currentCoastlines.add(resampLine);
 		currentCoastlines.visible = showCoastlines;
 		currentGroup.add(currentCoastlines);
@@ -255,7 +317,10 @@
 				rPts.push(new THREE.Vector3(rx, ry + 1.2, -rz));
 			}
 			const rGeo = new THREE.BufferGeometry().setFromPoints(rPts);
-			const rLine = new THREE.Line(rGeo, new THREE.LineBasicMaterial({ color: 0xab47bc, linewidth: 2 }));
+			const rLine = new THREE.Line(
+				rGeo,
+				new THREE.LineBasicMaterial({ color: 0xab47bc, linewidth: 2 })
+			);
 			currentAnchorsGroup.add(rLine);
 		}
 
@@ -275,6 +340,9 @@
 		customMaxHeight;
 		featureDensity;
 		noiseStrength;
+		showStrataTerraces;
+		showContourCurves;
+		strataKit;
 		regenerateMesh();
 	});
 
@@ -314,6 +382,16 @@
 		scene.add(gridHelper);
 
 		regenerateMesh();
+
+		// Async load Stylized Strata Pack GLB
+		loadStrataKit('/models/island_assets.glb')
+			.then((kit) => {
+				strataKit = kit;
+				regenerateMesh();
+			})
+			.catch((err) => {
+				console.warn('Could not load Strata kit GLTF:', err);
+			});
 
 		let animId: number;
 		let isPointerDown = false;
@@ -396,21 +474,37 @@
 	<title>Corsair.io — Milestone 2 Procedural Terrain & Archetypes</title>
 </svelte:head>
 
-<div class="flex h-screen w-screen bg-[#070e17] text-amber-50 font-sans overflow-hidden select-none">
+<div
+	class="flex h-screen w-screen bg-[#070e17] text-amber-50 font-sans overflow-hidden select-none"
+>
 	<!-- 3D Canvas Viewport -->
 	<div bind:this={container} class="flex-1 h-full cursor-grab active:cursor-grabbing relative">
 		<!-- Overlay Info -->
-		<div class="absolute top-4 left-4 bg-black/80 backdrop-blur border border-amber-900/60 rounded-lg p-3 text-xs pointer-events-none space-y-1">
+		<div
+			class="absolute top-4 left-4 bg-black/80 backdrop-blur border border-amber-900/60 rounded-lg p-3 text-xs pointer-events-none space-y-1"
+		>
 			<div class="text-brass-gold font-bold text-sm">Milestone 2 — Procedural Macro Terrain</div>
 			<div class="text-emerald-400 font-mono">Generation: {executionTimeMs} ms</div>
-			<div class="text-zinc-300">Archetype: <span class="font-bold text-amber-300">{selectedArchetype}</span></div>
-			<div class="text-zinc-300">Peak Height: <span class="font-mono text-amber-300">{peakMaxElevation} m</span> | Triangles: <span class="font-mono text-amber-300">{triangleCount}</span></div>
+			<div class="text-zinc-300">
+				Archetype: <span class="font-bold text-amber-300">{selectedArchetype}</span>
+			</div>
+			<div class="text-zinc-300">
+				Peak Height: <span class="font-mono text-amber-300">{peakMaxElevation} m</span> | Triangles:
+				<span class="font-mono text-amber-300">{triangleCount}</span>
+			</div>
 			<div class="text-[10px] text-zinc-400">Left-drag to Orbit • Scroll to Zoom</div>
 		</div>
 
 		<!-- Feature Anchor Legend -->
-		<div class="absolute bottom-4 left-4 bg-black/80 backdrop-blur border border-amber-900/60 rounded-lg p-3 text-xs pointer-events-none space-y-1.5 font-mono">
-			<div class="text-[11px] font-bold text-zinc-300 mb-1">Terrain Primitives ({primitiveCount.peaks + primitiveCount.ridges + primitiveCount.plateaus + primitiveCount.valleys}):</div>
+		<div
+			class="absolute bottom-4 left-4 bg-black/80 backdrop-blur border border-amber-900/60 rounded-lg p-3 text-xs pointer-events-none space-y-1.5 font-mono"
+		>
+			<div class="text-[11px] font-bold text-zinc-300 mb-1">
+				Terrain Primitives ({primitiveCount.peaks +
+					primitiveCount.ridges +
+					primitiveCount.plateaus +
+					primitiveCount.valleys}):
+			</div>
 			<div class="flex items-center space-x-2">
 				<span class="w-2.5 h-2.5 rounded-full bg-[#ffb300] inline-block"></span>
 				<span class="text-zinc-200">Peaks ({primitiveCount.peaks})</span>
@@ -431,9 +525,14 @@
 	</div>
 
 	<!-- Sidebar Controls & Diagnostic Panel -->
-	<aside class="w-84 bg-[#0d1622] border-l border-[#243447] p-5 flex flex-col space-y-4 overflow-y-auto">
+	<aside
+		class="w-84 bg-[#0d1622] border-l border-[#243447] p-5 flex flex-col space-y-4 overflow-y-auto"
+	>
 		<div>
-			<a href="/" class="text-xs text-amber-400/80 hover:text-amber-300 flex items-center space-x-1 mb-2">
+			<a
+				href="/"
+				class="text-xs text-amber-400/80 hover:text-amber-300 flex items-center space-x-1 mb-2"
+			>
 				<span>← Back to Haven</span>
 			</a>
 			<h1 class="text-lg font-bold text-brass-gold tracking-wide">Macro Terrain Inspector</h1>
@@ -444,7 +543,10 @@
 
 		<!-- Archetype Selector -->
 		<div class="space-y-1.5">
-			<label for="archetype-select" class="text-xs font-semibold text-zinc-300 uppercase tracking-wider">Island Archetype</label>
+			<label
+				for="archetype-select"
+				class="text-xs font-semibold text-zinc-300 uppercase tracking-wider">Island Archetype</label
+			>
 			<select
 				id="archetype-select"
 				bind:value={selectedArchetype}
@@ -462,7 +564,9 @@
 
 		<!-- Render Mode -->
 		<div class="space-y-1.5">
-			<label for="mode-select" class="text-xs font-semibold text-zinc-300 uppercase tracking-wider">Visualization Mode</label>
+			<label for="mode-select" class="text-xs font-semibold text-zinc-300 uppercase tracking-wider"
+				>Visualization Mode</label
+			>
 			<select
 				id="mode-select"
 				bind:value={renderMode}
@@ -476,7 +580,10 @@
 
 		<!-- Fixture Selector -->
 		<div class="space-y-1.5">
-			<label for="fixture-select" class="text-xs font-semibold text-zinc-300 uppercase tracking-wider">Island Fixture</label>
+			<label
+				for="fixture-select"
+				class="text-xs font-semibold text-zinc-300 uppercase tracking-wider">Island Fixture</label
+			>
 			<select
 				id="fixture-select"
 				bind:value={selectedFixture}
@@ -498,7 +605,14 @@
 					<label for="seed-input" class="text-zinc-300">Seed</label>
 					<span class="font-mono text-amber-300">{seed}</span>
 				</div>
-				<input id="seed-input" type="range" min="1" max="500" bind:value={seed} class="w-full accent-amber-400" />
+				<input
+					id="seed-input"
+					type="range"
+					min="1"
+					max="500"
+					bind:value={seed}
+					class="w-full accent-amber-400"
+				/>
 			</div>
 
 			<div class="space-y-1">
@@ -506,7 +620,14 @@
 					<label for="height-input" class="text-zinc-300">Summit Height</label>
 					<span class="font-mono text-amber-300">{customMaxHeight}m</span>
 				</div>
-				<input id="height-input" type="range" min="10" max="60" bind:value={customMaxHeight} class="w-full accent-amber-400" />
+				<input
+					id="height-input"
+					type="range"
+					min="10"
+					max="60"
+					bind:value={customMaxHeight}
+					class="w-full accent-amber-400"
+				/>
 			</div>
 
 			<div class="space-y-1">
@@ -514,7 +635,15 @@
 					<label for="density-input" class="text-zinc-300">Feature Density</label>
 					<span class="font-mono text-amber-300">{featureDensity.toFixed(1)}x</span>
 				</div>
-				<input id="density-input" type="range" min="0.5" max="2.0" step="0.1" bind:value={featureDensity} class="w-full accent-amber-400" />
+				<input
+					id="density-input"
+					type="range"
+					min="0.5"
+					max="2.0"
+					step="0.1"
+					bind:value={featureDensity}
+					class="w-full accent-amber-400"
+				/>
 			</div>
 
 			<div class="space-y-1">
@@ -522,7 +651,15 @@
 					<label for="noise-input" class="text-zinc-300">Noise Strength</label>
 					<span class="font-mono text-amber-300">{(noiseStrength * 100).toFixed(0)}%</span>
 				</div>
-				<input id="noise-input" type="range" min="0.0" max="0.30" step="0.02" bind:value={noiseStrength} class="w-full accent-amber-400" />
+				<input
+					id="noise-input"
+					type="range"
+					min="0.0"
+					max="0.30"
+					step="0.02"
+					bind:value={noiseStrength}
+					class="w-full accent-amber-400"
+				/>
 			</div>
 		</div>
 
@@ -530,7 +667,17 @@
 
 		<!-- Layer Toggles -->
 		<div class="space-y-2">
-			<span class="text-xs font-semibold text-zinc-300 uppercase tracking-wider block">Diagnostic Overlays</span>
+			<span class="text-xs font-semibold text-zinc-300 uppercase tracking-wider block"
+				>Diagnostic Overlays</span
+			>
+			<label class="flex items-center space-x-2 text-xs text-zinc-200 cursor-pointer">
+				<input type="checkbox" bind:checked={showStrataTerraces} class="accent-amber-400 rounded" />
+				<span>Strata Terraces (2.5m Tiers)</span>
+			</label>
+			<label class="flex items-center space-x-2 text-xs text-zinc-200 cursor-pointer">
+				<input type="checkbox" bind:checked={showContourCurves} class="accent-amber-400 rounded" />
+				<span>Tier Contour Curves</span>
+			</label>
 			<label class="flex items-center space-x-2 text-xs text-zinc-200 cursor-pointer">
 				<input type="checkbox" bind:checked={showFeatureAnchors} class="accent-amber-400 rounded" />
 				<span>Feature Anchors & Spines</span>
@@ -549,9 +696,13 @@
 
 		<!-- Invariants & Diagnostics -->
 		<div class="space-y-2 flex-1">
-			<span class="text-xs font-semibold text-zinc-300 uppercase tracking-wider block">M1/M2 Invariants</span>
+			<span class="text-xs font-semibold text-zinc-300 uppercase tracking-wider block"
+				>M1/M2 Invariants</span
+			>
 			{#if validationResult}
-				<div class="bg-[#121c29] border border-emerald-600/60 rounded-lg p-3 space-y-1.5 text-xs font-mono">
+				<div
+					class="bg-[#121c29] border border-emerald-600/60 rounded-lg p-3 space-y-1.5 text-xs font-mono"
+				>
 					<div class="flex items-center justify-between">
 						<span class="text-zinc-400">Topology:</span>
 						<span class="text-emerald-400 font-bold">✓ PASSED</span>
@@ -567,6 +718,33 @@
 					<div class="flex justify-between text-zinc-300">
 						<span>Max Elevation:</span>
 						<span class="text-amber-300">{peakMaxElevation}m</span>
+					</div>
+				</div>
+			{/if}
+
+			{#if strataStats}
+				<div
+					class="bg-[#121c29] border border-amber-600/60 rounded-lg p-3 space-y-1.5 text-xs font-mono"
+				>
+					<div class="flex items-center justify-between">
+						<span class="text-zinc-400">Strata Pack:</span>
+						<span class="text-amber-400 font-bold">{strataKit ? 'Loaded' : 'Awaiting / Fallback'}</span>
+					</div>
+					<div class="flex justify-between text-zinc-300">
+						<span>Coastal Affinity:</span>
+						<span class="text-amber-300 font-bold">{strataStats.affinity}</span>
+					</div>
+					<div class="flex justify-between text-zinc-300">
+						<span>Active Tiers:</span>
+						<span class="text-amber-300">{strataStats.tierCount}</span>
+					</div>
+					<div class="flex justify-between text-zinc-300">
+						<span>Strata Pieces:</span>
+						<span class="text-amber-300">{strataStats.pieceCount}</span>
+					</div>
+					<div class="flex justify-between text-zinc-300">
+						<span>Strata Triangles:</span>
+						<span class="text-amber-300">{strataStats.strataTriangles}</span>
 					</div>
 				</div>
 			{/if}
