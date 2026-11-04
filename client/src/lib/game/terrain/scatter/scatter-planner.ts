@@ -125,9 +125,14 @@ export function planIslandScatter(
 	const enablePalms = config.enablePalms ?? true;
 	const enableRocks = config.enableRocks ?? true;
 	const enableGrass = config.enableGrass ?? true;
-	const palmDensity = Math.max(0, config.palmDensity ?? 1.0);
-	const rockDensity = Math.max(0, config.rockDensity ?? 1.0);
-	const grassDensity = Math.max(0, config.grassDensity ?? 1.0);
+	const prngDensities = new PRNG(deriveSeed(config.seed, 'scatter_densities_default'));
+	const defaultPalmDensity = 0.5 + prngDensities.next() * (0.8 - 0.5);
+	const defaultRockDensity = 0.2 + prngDensities.next() * (0.5 - 0.2);
+	const defaultGrassDensity = 2.0 + prngDensities.next() * (4.0 - 2.0);
+
+	const palmDensity = Math.max(0, config.palmDensity ?? defaultPalmDensity);
+	const rockDensity = Math.max(0, config.rockDensity ?? defaultRockDensity);
+	const grassDensity = Math.max(0, config.grassDensity ?? defaultGrassDensity);
 	const basePalmScale = config.palmScale ?? 1.6;
 	const minEdgeMargin = config.minEdgeMargin ?? 2.2;
 

@@ -8,6 +8,10 @@ import { IslandMesh } from './IslandMesh';
 import { SandbarMesh } from './SandbarMesh';
 import { worldToScene } from './coords';
 import type { EntityStore } from '$lib/game/entity_store';
+import type { StrataKit } from '../terrain/strata/strata-kit';
+import { loadStrataKit } from '../terrain/strata/strata-kit';
+import type { ScatterKit } from '../terrain/scatter/scatter-kit';
+import { loadScatterKit } from '../terrain/scatter/scatter-kit';
 
 export class WorldEnvironment {
 	public readonly skyDome: SkyDome;
@@ -20,6 +24,9 @@ export class WorldEnvironment {
 
 	public readonly islandMeshes = new Map<number, IslandMesh>();
 	public readonly sandbarMeshes = new Map<number, SandbarMesh>();
+
+	private cachedStrataKit: StrataKit | null = null;
+	private cachedScatterKit: ScatterKit | null = null;
 
 	constructor(private readonly scene: THREE.Scene) {
 		// 1. Atmospheric Fog & Sky Clear Color (Tropical sea haze, linear fade 380m - 800m)
@@ -54,6 +61,25 @@ export class WorldEnvironment {
 		// 7. World Boundary Buoy Perimeter (Default 8000, dynamically resized in initTerrain)
 		this.buoyPerimeter = new BuoyPerimeter({ worldSize: 8000 });
 		this.scene.add(this.buoyPerimeter.group);
+
+		// 8. Preload procedural island strata and scatter kits in browser
+		if (typeof window !== 'undefined') {
+			Promise.all([
+				loadStrataKit('/models/geological_pack_02_core.glb'),
+				loadScatterKit('/models/scatter_pack_01.glb')
+			])
+				.then(([strataKit, scatterKit]) => {
+					this.cachedStrataKit = strataKit;
+					this.cachedScatterKit = scatterKit;
+					// Rebuild any already-instantiated islands
+					for (const mesh of this.islandMeshes.values()) {
+						mesh.buildProceduralIsland(strataKit, scatterKit);
+					}
+				})
+				.catch((err) => {
+					console.warn('[WorldEnvironment] Procedural island kit load failed:', err);
+				});
+		}
 	}
 
 	public initTerrain(entityStore: EntityStore): void {
@@ -83,7 +109,10 @@ export class WorldEnvironment {
 
 		// Instantiate Island meshes
 		for (const island of entityStore.getIslands().values()) {
-			const mesh = new IslandMesh(island);
+			const mesh = new IslandMesh(island, {
+				strataKit: this.cachedStrataKit,
+				scatterKit: this.cachedScatterKit
+			});
 			this.scene.add(mesh.group);
 			this.islandMeshes.set(island.id, mesh);
 			terrainList.push({

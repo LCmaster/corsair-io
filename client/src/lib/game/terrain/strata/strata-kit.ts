@@ -233,18 +233,19 @@ export function extractStrataKitFromGLTF(gltfScene: THREE.Group): StrataKit {
 	};
 }
 
-let cachedKitPromise: Promise<StrataKit> | null = null;
+const cachedKitPromises = new Map<string, Promise<StrataKit>>();
 
 /**
  * Loads the Stylized Strata Kit glTF asset asynchronously.
  */
 export async function loadStrataKit(
-	url = '/models/island_assets.glb',
+	url = '/models/geological_pack_02_core.glb',
 	loader?: GLTFLoader
 ): Promise<StrataKit> {
-	if (cachedKitPromise) return cachedKitPromise;
+	let promise = cachedKitPromises.get(url);
+	if (promise) return promise;
 
-	cachedKitPromise = new Promise<StrataKit>((resolve, reject) => {
+	promise = new Promise<StrataKit>((resolve, reject) => {
 		const gltfLoader = loader ?? new GLTFLoader();
 		gltfLoader.load(
 			url,
@@ -261,5 +262,6 @@ export async function loadStrataKit(
 		);
 	});
 
-	return cachedKitPromise;
+	cachedKitPromises.set(url, promise);
+	return promise;
 }

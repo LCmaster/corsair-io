@@ -342,4 +342,23 @@ describe('3D Terrain Meshes (Island & Sandbar)', () => {
 		expect(updatedMesh.geometry.attributes.position.count).toBe((32 + 1) * (64 + 1));
 		sandbar.dispose();
 	});
+
+	it('builds procedural curve-aligned island geometry and updates terrainMesh', () => {
+		const island = new IslandMesh({
+			id: 10,
+			name: 'Procedural Atoll',
+			x: 3000,
+			z: 3000,
+			radius: 200,
+			dockRadius: 300
+		});
+
+		const success = island.buildProceduralIsland(null, null);
+		expect(success).toBe(true);
+		expect(island.terrainMesh).toBeDefined();
+		expect(island.terrainMesh.geometry.attributes.position.count).toBeGreaterThan(0);
+		expect(island.terrainMesh.geometry.attributes.color).toBeDefined();
+
+		island.dispose();
+	});
 });

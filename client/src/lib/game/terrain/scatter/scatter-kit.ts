@@ -48,15 +48,16 @@ export function extractScatterKitFromGLTF(
 	};
 }
 
-let cachedScatterKitPromise: Promise<ScatterKit> | null = null;
+const cachedScatterKitPromises = new Map<string, Promise<ScatterKit>>();
 
 export async function loadScatterKit(
 	url = '/models/scatter_pack_01.glb',
 	loader?: GLTFLoader
 ): Promise<ScatterKit> {
-	if (cachedScatterKitPromise) return cachedScatterKitPromise;
+	let promise = cachedScatterKitPromises.get(url);
+	if (promise) return promise;
 
-	cachedScatterKitPromise = new Promise<ScatterKit>((resolve, reject) => {
+	promise = new Promise<ScatterKit>((resolve, reject) => {
 		const gltfLoader = loader ?? new GLTFLoader();
 		gltfLoader.load(
 			url,
@@ -73,6 +74,7 @@ export async function loadScatterKit(
 		);
 	});
 
-	return cachedScatterKitPromise;
+	cachedScatterKitPromises.set(url, promise);
+	return promise;
 }
 

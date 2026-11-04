@@ -49,9 +49,9 @@
 	let showPalms = $state(true);
 	let showRocks = $state(true);
 	let showGrass = $state(true);
-	let palmDensity = $state(1.0);
-	let rockDensity = $state(1.0);
-	let grassDensity = $state(1.0);
+	let palmDensity = $state(0.65);
+	let rockDensity = $state(0.35);
+	let grassDensity = $state(3.0);
 	let palmScale = $state(1.6);
 	let scatterStats = $state<ScatterStats | null>(null);
 
@@ -858,7 +858,7 @@
 						type="range"
 						min="0.0"
 						max="2.0"
-						step="0.1"
+						step="0.05"
 						bind:value={palmDensity}
 						class="w-full accent-emerald-400"
 					/>
@@ -867,14 +867,14 @@
 				<div class="space-y-1">
 					<div class="flex justify-between text-xs">
 						<label for="rock-density-input" class="text-zinc-300">🪨 Rock Density</label>
-						<span class="font-mono text-amber-300">{rockDensity.toFixed(1)}x</span>
+						<span class="font-mono text-amber-300">{rockDensity.toFixed(2)}x</span>
 					</div>
 					<input
 						id="rock-density-input"
 						type="range"
 						min="0.0"
 						max="2.0"
-						step="0.1"
+						step="0.05"
 						bind:value={rockDensity}
 						class="w-full accent-amber-400"
 					/>
@@ -889,7 +889,7 @@
 						id="grass-density-input"
 						type="range"
 						min="0.0"
-						max="2.0"
+						max="5.0"
 						step="0.1"
 						bind:value={grassDensity}
 						class="w-full accent-emerald-400"

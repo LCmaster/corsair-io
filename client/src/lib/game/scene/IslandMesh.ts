@@ -1,6 +1,16 @@
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { worldToScene } from './coords';
+import { validateAndNormalizePolygon } from '../terrain/shape/polygon-validation';
+import { createCanonicalCoastline } from '../terrain/shape/canonical-coastline';
+import { SignedDistanceField } from '../terrain/shape/signed-distance';
+import { analyzeShape } from '../terrain/shape/shape-analysis';
+import { createDefaultTerrainConfig } from '../terrain/terrain/config/archetypes';
+import { TerrainField } from '../terrain/terrain/terrain-field';
+import { buildOrganicCurveAlignedIsland } from '../terrain/strata/strata-island';
+import type { StrataKit } from '../terrain/strata/strata-kit';
+import type { ScatterKit } from '../terrain/scatter/scatter-kit';
+import { PRNG, deriveSeed } from '../terrain/core/random';
 
 export interface IslandConfig {
 	id: number;
@@ -9,8 +19,18 @@ export interface IslandConfig {
 	z: number;
 	radius: number;
 	dockRadius: number;
+	archetype?: string;
+	seed?: number;
 	coastline?: [number, number][];
 	boundary?: [number, number][];
+}
+
+export interface IslandMeshOptions {
+	strataKit?: StrataKit | null;
+	scatterKit?: ScatterKit | null;
+	palmDensity?: number;
+	rockDensity?: number;
+	grassDensity?: number;
 }
 
 // Deterministic harmonic noise for organic non-circular coastlines
@@ -169,18 +189,190 @@ export function sampleTerrainColor(y: number, maxHeight: number): THREE.Color {
 export class IslandMesh {
 	public readonly group: THREE.Group;
 	public readonly config: IslandConfig;
-	public readonly terrainMesh: THREE.Mesh;
+	public terrainMesh!: THREE.Mesh;
 
-	constructor(config: IslandConfig) {
+	private legacyTerrainGroup: THREE.Group | null = null;
+	private proceduralGroup: THREE.Group | null = null;
+
+	constructor(config: IslandConfig, options?: IslandMeshOptions) {
 		this.config = config;
 		this.group = new THREE.Group();
 
 		const scenePos = worldToScene(config.x, config.z);
 		this.group.position.set(scenePos.x, 0, scenePos.z);
 
-		const r = config.radius;
-		const dockR = config.dockRadius;
-		const seed = config.id * 1.6180339887;
+		// 1. Build Base Docking Line & Mooring Barrels
+		this.buildDockingPerimeter();
+
+		// 2. Build Terrain
+		if (options?.strataKit && options?.scatterKit) {
+			const success = this.buildProceduralIsland(options.strataKit, options.scatterKit, options);
+			if (!success) {
+				this.buildFallbackMesh();
+			}
+		} else {
+			this.buildFallbackMesh();
+			if (options?.strataKit || options?.scatterKit) {
+				this.buildProceduralIsland(options.strataKit ?? null, options.scatterKit ?? null, options);
+			}
+		}
+	}
+
+	private buildDockingPerimeter(): void {
+		const dockR = this.config.dockRadius;
+
+		// Shape-Aware Docking Perimeter Boundary
+		const dockPts: THREE.Vector3[] = [];
+		if (this.config.boundary && this.config.boundary.length >= 3) {
+			for (let i = 0; i < this.config.boundary.length; i++) {
+				const [bx, bz] = this.config.boundary[i];
+				dockPts.push(new THREE.Vector3(bx, 0.4, -bz));
+			}
+			dockPts.push(new THREE.Vector3(this.config.boundary[0][0], 0.4, -this.config.boundary[0][1]));
+		} else {
+			const segments = 48;
+			for (let i = 0; i <= segments; i++) {
+				const theta = (i / segments) * Math.PI * 2;
+				dockPts.push(new THREE.Vector3(Math.cos(theta) * dockR, 0.4, -Math.sin(theta) * dockR));
+			}
+		}
+		const dockGeo = new THREE.BufferGeometry().setFromPoints(dockPts);
+		const dockMat = new THREE.LineDashedMaterial({
+			color: 0xd4af37,
+			linewidth: 2,
+			scale: 1,
+			dashSize: 15,
+			gapSize: 8,
+			transparent: true,
+			opacity: 0.85
+		});
+		const dockLine = new THREE.Line(dockGeo, dockMat);
+		dockLine.computeLineDistances();
+		this.group.add(dockLine);
+
+		// Floating Mooring Barrels at cardinal ports
+		const barrelGeo = new THREE.CylinderGeometry(1.2, 1.2, 2.2, 8);
+		const barrelMat = new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.8 });
+		for (let i = 0; i < 4; i++) {
+			const bAngle = (i * Math.PI) / 2 + this.config.id * 0.5;
+			const barrel = new THREE.Mesh(barrelGeo, barrelMat);
+			barrel.position.set(Math.cos(bAngle) * dockR, 0.5, -Math.sin(bAngle) * dockR);
+			barrel.castShadow = true;
+			this.group.add(barrel);
+		}
+	}
+
+	/**
+	 * Builds an organic curve-aligned multi-tiered procedural island with kitbash strata,
+	 * lofted profile bridges, CDT plateau caps, beach apron, and instanced palms/rocks/grass.
+	 */
+	public buildProceduralIsland(
+		strataKit: StrataKit | null,
+		scatterKit: ScatterKit | null,
+		options?: IslandMeshOptions
+	): boolean {
+		try {
+			const r = this.config.radius;
+			const seed = this.config.seed ?? (this.config.id * 1000 + 42);
+
+			let rawPts: [number, number][] = [];
+			if (this.config.coastline && this.config.coastline.length >= 3) {
+				rawPts = this.config.coastline;
+			} else {
+				const n = 36;
+				const fbmSeed = this.config.id * 1.6180339887;
+				for (let i = 0; i < n; i++) {
+					const theta = (i / n) * Math.PI * 2;
+					const noiseVal = fbmNoise(theta, fbmSeed);
+					const cr = r * (0.88 + 0.22 * noiseVal);
+					rawPts.push([Math.cos(theta) * cr, Math.sin(theta) * cr]);
+				}
+			}
+
+			const norm = validateAndNormalizePolygon(rawPts);
+			const canonical = createCanonicalCoastline(norm.cleanPolygon, 12);
+			const sdf = new SignedDistanceField(canonical.originalPolygon);
+			const descriptors = analyzeShape(canonical.originalPolygon);
+
+			// Deterministic scatter densities per seed matching specifications:
+			// tree scatter: 0.5 to 0.8, rocks: 0.2 to 0.5, grass: 2.0 to 4.0
+			const prng = new PRNG(deriveSeed(seed, 'island_scatter_densities'));
+			const palmDensity = options?.palmDensity ?? (0.5 + prng.next() * 0.3);
+			const rockDensity = options?.rockDensity ?? (0.2 + prng.next() * 0.3);
+			const grassDensity = options?.grassDensity ?? (2.0 + prng.next() * 2.0);
+
+			const maxHeight = Math.min(48, Math.max(16, r * 0.22));
+			const terrainConfig = createDefaultTerrainConfig(
+				seed,
+				(this.config.archetype as any) || 'TROPICAL_HIGHLANDS',
+				{
+					elevationRange: [1.0, maxHeight],
+					featureDensity: 1.0,
+					lowFrequencyVariationStrength: 0.12
+				}
+			);
+			const terrainField = new TerrainField(canonical, descriptors, sdf, terrainConfig);
+
+			const curveAligned = buildOrganicCurveAlignedIsland(
+				terrainField,
+				strataKit,
+				terrainConfig,
+				{
+					coastalMargin: 20.0,
+					scatterKit,
+					scatterConfig: {
+						seed,
+						enablePalms: true,
+						enableRocks: true,
+						enableGrass: true,
+						palmDensity,
+						rockDensity,
+						grassDensity,
+						palmScale: 1.6
+					}
+				}
+			);
+
+			// Remove legacy fallback meshes if present
+			if (this.legacyTerrainGroup) {
+				this.group.remove(this.legacyTerrainGroup);
+				this.legacyTerrainGroup.traverse((obj) => {
+					if (obj instanceof THREE.Mesh) {
+						obj.geometry.dispose();
+						if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+						else obj.material?.dispose();
+					}
+				});
+				this.legacyTerrainGroup = null;
+			}
+
+			// Remove previous procedural group if replacing
+			if (this.proceduralGroup) {
+				this.group.remove(this.proceduralGroup);
+				this.proceduralGroup.traverse((obj) => {
+					if (obj instanceof THREE.Mesh) {
+						obj.geometry.dispose();
+					}
+				});
+				this.proceduralGroup = null;
+			}
+
+			this.proceduralGroup = curveAligned.group;
+			this.terrainMesh = curveAligned.skirtMesh;
+			this.group.add(this.proceduralGroup);
+			return true;
+		} catch (err) {
+			console.error(`[IslandMesh] Failed to build procedural island for ${this.config.name}:`, err);
+			return false;
+		}
+	}
+
+	private buildFallbackMesh(): void {
+		const r = this.config.radius;
+		const seed = this.config.id * 1.6180339887;
+
+		this.legacyTerrainGroup = new THREE.Group();
+		this.legacyTerrainGroup.name = 'Legacy_Terrain_Fallback';
 
 		// 1. Procedural Radial Harmonic FBM Heightfield Mesh
 		const rings = 40;
@@ -200,8 +392,8 @@ export class IslandMesh {
 
 				// Authoritative shoreline radius from coastline polygon, or harmonic perturbation fallback
 				const rShore =
-					config.coastline && config.coastline.length >= 3
-						? sampleCoastlineRadius(theta, config.coastline, r)
+					this.config.coastline && this.config.coastline.length >= 3
+						? sampleCoastlineRadius(theta, this.config.coastline, r)
 						: r * (0.88 + 0.22 * noiseVal);
 
 				let currentR: number;
@@ -284,7 +476,7 @@ export class IslandMesh {
 		this.terrainMesh = new THREE.Mesh(creasedTerrainGeo, terrainMat);
 		this.terrainMesh.receiveShadow = true;
 		this.terrainMesh.castShadow = true;
-		this.group.add(this.terrainMesh);
+		this.legacyTerrainGroup.add(this.terrainMesh);
 
 		// 2. Instanced Coastal Granite Boulders in Surf
 		const rockGeo = new THREE.DodecahedronGeometry(2.5, 0);
@@ -314,7 +506,7 @@ export class IslandMesh {
 		}
 		boulderInst.castShadow = true;
 		boulderInst.receiveShadow = true;
-		this.group.add(boulderInst);
+		this.legacyTerrainGroup.add(boulderInst);
 
 		// 3. Low-Poly Curved Palm Trees (Instanced)
 		const palmTrunkGeo = new THREE.CylinderGeometry(0.25, 0.45, 6, 6);
@@ -351,48 +543,10 @@ export class IslandMesh {
 		trunkInst.castShadow = true;
 		trunkInst.receiveShadow = true;
 		frondInst.castShadow = true;
-		this.group.add(trunkInst);
-		this.group.add(frondInst);
+		this.legacyTerrainGroup.add(trunkInst);
+		this.legacyTerrainGroup.add(frondInst);
 
-		// 4. Shape-Aware Docking Perimeter Boundary
-		const dockPts: THREE.Vector3[] = [];
-		if (config.boundary && config.boundary.length >= 3) {
-			for (let i = 0; i < config.boundary.length; i++) {
-				const [bx, bz] = config.boundary[i];
-				dockPts.push(new THREE.Vector3(bx, 0.4, -bz));
-			}
-			dockPts.push(new THREE.Vector3(config.boundary[0][0], 0.4, -config.boundary[0][1]));
-		} else {
-			const segments = 48;
-			for (let i = 0; i <= segments; i++) {
-				const theta = (i / segments) * Math.PI * 2;
-				dockPts.push(new THREE.Vector3(Math.cos(theta) * dockR, 0.4, -Math.sin(theta) * dockR));
-			}
-		}
-		const dockGeo = new THREE.BufferGeometry().setFromPoints(dockPts);
-		const dockMat = new THREE.LineDashedMaterial({
-			color: 0xd4af37,
-			linewidth: 2,
-			scale: 1,
-			dashSize: 15,
-			gapSize: 8,
-			transparent: true,
-			opacity: 0.85
-		});
-		const dockLine = new THREE.Line(dockGeo, dockMat);
-		dockLine.computeLineDistances();
-		this.group.add(dockLine);
-
-		// 6. Floating Mooring Barrels at cardinal ports
-		const barrelGeo = new THREE.CylinderGeometry(1.2, 1.2, 2.2, 8);
-		const barrelMat = new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.8 });
-		for (let i = 0; i < 4; i++) {
-			const bAngle = (i * Math.PI) / 2 + config.id * 0.5;
-			const barrel = new THREE.Mesh(barrelGeo, barrelMat);
-			barrel.position.set(Math.cos(bAngle) * dockR, 0.5, -Math.sin(bAngle) * dockR);
-			barrel.castShadow = true;
-			this.group.add(barrel);
-		}
+		this.group.add(this.legacyTerrainGroup);
 	}
 
 	/**
@@ -434,7 +588,10 @@ export class IslandMesh {
 					currentR = t * rCoast;
 					const worldLx = Math.cos(theta) * currentR;
 					const worldLz = Math.sin(theta) * currentR;
-					y = Math.max(0.05, sampleBilinearHeightmap(worldLx, worldLz, elevations, resolution, extent));
+					y = Math.max(
+						0.05,
+						sampleBilinearHeightmap(worldLx, worldLz, elevations, resolution, extent)
+					);
 				} else {
 					// Submerged coastal shelf: slopes smoothly from 0.05m down to -1.8m
 					const t = (normR - 0.85) / 0.15;
@@ -483,13 +640,21 @@ export class IslandMesh {
 	}
 
 	dispose(): void {
+		if (this.legacyTerrainGroup) {
+			this.group.remove(this.legacyTerrainGroup);
+			this.legacyTerrainGroup = null;
+		}
+		if (this.proceduralGroup) {
+			this.group.remove(this.proceduralGroup);
+			this.proceduralGroup = null;
+		}
 		this.group.traverse((obj) => {
 			if (obj instanceof THREE.Mesh || obj instanceof THREE.Line) {
 				obj.geometry.dispose();
 				if (Array.isArray(obj.material)) {
 					obj.material.forEach((m) => m.dispose());
 				} else {
-					obj.material.dispose();
+					obj.material?.dispose();
 				}
 			}
 		});
