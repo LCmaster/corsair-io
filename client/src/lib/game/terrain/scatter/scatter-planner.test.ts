@@ -113,7 +113,7 @@ describe('Scatter Planner', () => {
 		}
 	});
 
-	it('scatters stylized grass across grassy plateau caps and around palm bases', () => {
+	it('scatters stylized grass on the base of the island and the first tier plateau only', () => {
 		const { canonical, sdf, plans } = setupCrescentBay();
 		const result = planIslandScatter(plans, canonical, sdf, { seed: 42, enableGrass: true });
 
@@ -121,10 +121,24 @@ describe('Scatter Planner', () => {
 		expect(grass.length).toBeGreaterThan(0);
 		expect(result.stats.grassCount).toBe(grass.length);
 
-		// All grass should sit on the plateau caps
+		const baseGrass = grass.filter((g) => g.surface === 'base');
+		const capGrass = grass.filter((g) => g.surface === 'cap');
+
+		// Both island base and first tier plateau have grass
+		expect(baseGrass.length).toBeGreaterThan(0);
+		expect(capGrass.length).toBeGreaterThan(0);
+		expect(result.stats.bySurface.base).toBe(baseGrass.length);
+		expect(result.stats.bySurface.cap).toBe(result.instances.filter((i) => i.surface === 'cap').length);
+
+		// Every grass instance must strictly be on the base (tierIndex 0) or the first tier plateau (tierIndex 0)
 		for (const g of grass) {
-			expect(g.surface).toBe('cap');
+			expect(g.surface === 'base' || g.surface === 'cap').toBe(true);
+			expect(g.tierIndex).toBe(0);
 			expect(g.assetName).toMatch(/^Scatter_Grass_/);
 		}
+
+		// Higher tier plateaus (tierIndex > 0) must NOT have grass
+		const higherTierGrass = grass.filter((g) => g.tierIndex > 0);
+		expect(higherTierGrass.length).toBe(0);
 	});
 });

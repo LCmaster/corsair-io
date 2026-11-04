@@ -1,6 +1,7 @@
 import type { Point2D, Polygon2D, CanonicalCoastline } from '../core/types';
 import type { SignedDistanceField } from '../shape/signed-distance';
 import type { CurveAlignedTierPlan } from '../strata/curve-aligned-planner';
+import { sampleSkirtHeight } from '../strata/plateau-skirt';
 import { PRNG, deriveSeed } from '../core/random';
 import {
 	PALM_ASSETS,
@@ -162,6 +163,7 @@ export function planIslandScatter(
 		const rimPoly = tierRims[t];
 		if (rimPoly.length < 3) continue;
 
+		const isFirstTier = plan.tierIndex === 0;
 		const isSummit = plan.tierIndex === totalTiers - 1;
 		const isRockySummit = isSummit && totalTiers > 2;
 
@@ -264,33 +266,6 @@ export function planIslandScatter(
 							});
 						}
 					}
-
-					// Occasional hardy spiky agave or compact grass near summit crags
-					if (enableGrass && prngTier.next() < 0.28 * grassDensity) {
-						const gAsset =
-							prngTier.next() < 0.6
-								? 'Scatter_Grass_Spiky_Agave_01'
-								: 'Scatter_Grass_Tuft_Small_01';
-						const gRadius = getBaseFootprintRadius('grass');
-						if (canPlaceAt(jx, jz, gRadius)) {
-							const gScale = 0.8 + prngTier.next() * 0.35;
-							registerInstance({
-								id: `summit_grass_${idCounter++}`,
-								assetName: gAsset,
-								category: 'grass',
-								surface: 'cap',
-								tierIndex: plan.tierIndex,
-								x: jx,
-								y: capY,
-								z: jz,
-								yawRad: prngTier.next() * Math.PI * 2,
-								pitchRad: (prngTier.next() - 0.5) * 0.08,
-								rollRad: (prngTier.next() - 0.5) * 0.08,
-								scale: gScale,
-								footprintRadius: gRadius * gScale
-							});
-						}
-					}
 				} else {
 					// Grassy lower tiers: Lush Caribbean groves & small stone accents
 					const roll = prngTier.next();
@@ -327,8 +302,8 @@ export function planIslandScatter(
 									footprintRadius: radius * scale
 								});
 
-								// Root the palm naturally with grass tufts or agave around its base
-								if (enableGrass && prngTier.next() < 0.75 * grassDensity) {
+								// Root the palm naturally with grass tufts or agave around its base (first tier plateau only)
+								if (enableGrass && isFirstTier && prngTier.next() < 0.75 * grassDensity) {
 									const gx = px + (prngTier.next() - 0.5) * 2.2;
 									const gz = pz + (prngTier.next() - 0.5) * 2.2;
 									if (
@@ -386,8 +361,8 @@ export function planIslandScatter(
 						}
 					}
 
-					// Meadow grass patches & wild tall clumps across grassy plateau interior
-					if (enableGrass && prngTier.next() < 0.7 * grassDensity) {
+					// Meadow grass patches & wild tall clumps across grassy plateau interior (first tier plateau only)
+					if (enableGrass && isFirstTier && prngTier.next() < 0.7 * grassDensity) {
 						const grassCount = prngTier.next() < 0.5 ? 2 : 1;
 						for (let k = 0; k < grassCount; k++) {
 							const gx = jx + (prngTier.next() - 0.5) * 4.5;
@@ -552,6 +527,97 @@ export function planIslandScatter(
 		}
 	}
 
+	// =========================================================================
+	// 4. ISLAND BASE GRASS PATCHES (Shoreline Beach Apron & Base of Island)
+	// =========================================================================
+	if (enableGrass && grassDensity > 0) {
+		const prngBase = new PRNG(deriveSeed(config.seed, 'scatter_island_base_grass'));
+		const coastalMargin = config.coastalMargin ?? 22.0;
+
+		// Extract toe polygons of all tier 0 plans
+		const tier0Plans = plans.filter((p) => p.tierIndex === 0);
+		const tier0Toes = tier0Plans.map((p) => extractToePolygon(p));
+
+		// Bounding box of the island coastline
+		const boundary = canonicalCoastline.resampledBoundary;
+		let minX = Infinity,
+			maxX = -Infinity,
+			minZ = Infinity,
+			maxZ = -Infinity;
+		for (const [bx, bz] of boundary) {
+			if (bx < minX) minX = bx;
+			if (bx > maxX) maxX = bx;
+			if (bz < minZ) minZ = bz;
+			if (bz > maxZ) maxZ = bz;
+		}
+
+		// Jittered grid sampling on the island base apron
+		const baseGridStep = 4.0;
+		for (let gx = minX; gx <= maxX; gx += baseGridStep) {
+			for (let gz = minZ; gz <= maxZ; gz += baseGridStep) {
+				if (prngBase.next() > 0.65 * grassDensity) continue;
+
+				// Jitter position within grid cell
+				const bx = gx + (prngBase.next() - 0.5) * (baseGridStep * 0.8);
+				const bz = gz + (prngBase.next() - 0.5) * (baseGridStep * 0.8);
+
+				// Must be strictly inside island polygon and beyond the wet sand/surf edge
+				const q = sdf.query(bx, bz);
+				if (!q.isInside || q.distance < 5.0) continue;
+
+				// Must be outside all Tier 0 cliff toe polygons with safety margin
+				let insideCliffToe = false;
+				for (const toePoly of tier0Toes) {
+					if (toePoly.length < 3) continue;
+					if (isPointInPolygon([bx, bz], toePoly)) {
+						insideCliffToe = true;
+						break;
+					}
+					if (distanceToPolygonPerimeter([bx, bz], toePoly) < 1.4) {
+						insideCliffToe = true;
+						break;
+					}
+				}
+				if (insideCliffToe) continue;
+
+				const gRadius = getBaseFootprintRadius('grass');
+				if (!canPlaceAt(bx, bz, gRadius)) continue;
+
+				// Spawn 1 or 2 grass tufts/clumps in a natural micro-cluster
+				const clusterCount = prngBase.next() < 0.35 ? 2 : 1;
+				for (let c = 0; c < clusterCount; c++) {
+					const px = c === 0 ? bx : bx + (prngBase.next() - 0.5) * 1.6;
+					const pz = c === 0 ? bz : bz + (prngBase.next() - 0.5) * 1.6;
+
+					const subQ = sdf.query(px, pz);
+					if (!subQ.isInside || subQ.distance < 4.5) continue;
+
+					if (canPlaceAt(px, pz, 0.4)) {
+						const gAsset = GRASS_ASSETS[Math.floor(prngBase.next() * GRASS_ASSETS.length)];
+						const gScale = 0.85 + prngBase.next() * 0.45;
+						const gy = sampleSkirtHeight(px, pz, sdf, coastalMargin) + 0.04;
+
+						registerInstance({
+							id: `base_grass_${idCounter++}`,
+							assetName: gAsset,
+							category: 'grass',
+							surface: 'base',
+							tierIndex: 0,
+							x: px,
+							y: gy,
+							z: pz,
+							yawRad: prngBase.next() * Math.PI * 2,
+							pitchRad: (prngBase.next() - 0.5) * 0.08,
+							rollRad: (prngBase.next() - 0.5) * 0.08,
+							scale: gScale,
+							footprintRadius: 0.4 * gScale
+						});
+					}
+				}
+			}
+		}
+	}
+
 	const t1 = performance.now();
 	const palms = instances.filter((i) => i.category === 'palm').length;
 	const rSmall = instances.filter((i) => i.category === 'rockSmall').length;
@@ -571,7 +637,8 @@ export function planIslandScatter(
 			bySurface: {
 				cap: instances.filter((i) => i.surface === 'cap').length,
 				cliffFoot: instances.filter((i) => i.surface === 'cliffFoot').length,
-				waterline: instances.filter((i) => i.surface === 'waterline').length
+				waterline: instances.filter((i) => i.surface === 'waterline').length,
+				base: instances.filter((i) => i.surface === 'base').length
 			},
 			drawCalls: 0, // Calculated by renderer
 			generationTimeMs: Math.round((t1 - t0) * 100) / 100

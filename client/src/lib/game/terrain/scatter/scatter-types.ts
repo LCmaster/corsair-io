@@ -1,7 +1,7 @@
 import type { Point2D } from '../core/types';
 
 export type ScatterCategory = 'palm' | 'rockSmall' | 'rockMed' | 'rockLarge' | 'grass';
-export type ScatterSurface = 'cap' | 'cliffFoot' | 'waterline';
+export type ScatterSurface = 'cap' | 'cliffFoot' | 'waterline' | 'base';
 
 export interface ScatterInstance {
 	id: string;
@@ -29,6 +29,7 @@ export interface ScatterConfig {
 	enableRocks?: boolean;
 	enableGrass?: boolean;
 	minEdgeMargin?: number; // Inset from cliff edge, meters (default 2.0)
+	coastalMargin?: number; // Distance from coastline for beach apron slope (default 22.0)
 }
 
 export interface ScatterStats {
@@ -42,6 +43,7 @@ export interface ScatterStats {
 		cap: number;
 		cliffFoot: number;
 		waterline: number;
+		base: number;
 	};
 	drawCalls: number;
 	generationTimeMs: number;

@@ -475,11 +475,14 @@ export function buildOrganicCurveAlignedIsland(
 	// 6. Plan and Render Island Scatter (Palms & Rocks)
 	let scatterData: CurveAlignedIslandResult['scatter'] | undefined;
 	if (options.scatterKit && plans.length > 0) {
+		const coastalMargin = options.coastalMargin ?? 22.0;
 		const scatterPlan = planIslandScatter(
 			plans,
 			baseField.coastline,
 			baseField.sdf,
-			options.scatterConfig ?? { seed: config.islandSeed }
+			options.scatterConfig
+				? { coastalMargin, ...options.scatterConfig }
+				: { seed: config.islandSeed, coastalMargin }
 		);
 		const scatterRender = renderIslandScatter(scatterPlan.instances, options.scatterKit);
 		mainGroup.add(scatterRender.group);

@@ -1057,8 +1057,8 @@
 						<span class="text-amber-300">{scatterStats.rocksSmallCount} / {scatterStats.rocksMedCount} / {scatterStats.rocksLargeCount}</span>
 					</div>
 					<div class="flex justify-between text-zinc-300">
-						<span>Surfaces (Cap/Foot/Water):</span>
-						<span class="text-zinc-300">{scatterStats.bySurface.cap} / {scatterStats.bySurface.cliffFoot} / {scatterStats.bySurface.waterline}</span>
+						<span>Surfaces (Cap/Foot/Water/Base):</span>
+						<span class="text-zinc-300">{scatterStats.bySurface.cap} / {scatterStats.bySurface.cliffFoot} / {scatterStats.bySurface.waterline} / {scatterStats.bySurface.base}</span>
 					</div>
 					<div class="flex justify-between text-zinc-300">
 						<span>Draw Calls:</span>
