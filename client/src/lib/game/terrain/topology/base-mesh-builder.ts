@@ -56,32 +56,21 @@ export function buildBaseTriangulatedMesh(
 		allPoints.push([interiorPoints[i][0], interiorPoints[i][1]]);
 	}
 
-	// 4. Append optional constraint loop vertices and edges
-	const allEdges: CDTEdge[] = [...boundaryEdges];
+	// 4. Append optional constraint loop vertices as interior terrain vertices
 	if (config.constraintLoops && config.constraintLoops.length > 0) {
 		for (const loop of config.constraintLoops) {
 			if (loop.length < 2) continue;
-			const loopStartIdx = allPoints.length;
 			for (let p = 0; p < loop.length; p++) {
-				allPoints.push([loop[p][0], loop[p][1]]);
-			}
-			for (let e = 0; e < loop.length - 1; e++) {
-				allEdges.push([loopStartIdx + e, loopStartIdx + e + 1]);
-			}
-			// If closed loop (first and last points coincide or distance < 0.1)
-			const isClosed =
-				Math.hypot(
-					loop[0][0] - loop[loop.length - 1][0],
-					loop[0][1] - loop[loop.length - 1][1]
-				) < 0.2;
-			if (isClosed && loop.length > 2) {
-				allEdges.push([loopStartIdx + loop.length - 1, loopStartIdx]);
+				// Only include points strictly within the island interior (safe margin from shoreline)
+				if (sdf.getSignedDistance(loop[p][0], loop[p][1]) > 0.5) {
+					allPoints.push([loop[p][0], loop[p][1]]);
+				}
 			}
 		}
 	}
 
-	// 5. Run Constrained Delaunay Triangulation
-	const rawTriangles = CDTAdapter.triangulate(allPoints, allEdges, {
+	// 5. Run Constrained Delaunay Triangulation with coastline boundary
+	const rawTriangles = CDTAdapter.triangulate(allPoints, boundaryEdges, {
 		delaunay: true,
 		interior: true,
 		exterior: false

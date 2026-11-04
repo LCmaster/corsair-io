@@ -81,16 +81,13 @@ export function buildStrataIsland(
 		}
 	}
 
-	// 3. Build 2D Base Mesh with embedded CDT constraint loops
+	// 3. Build 2D Base Mesh
 	const prng = new PRNG(deriveSeed(config.islandSeed, 'base_mesh'));
 	const baseMesh2D = buildBaseTriangulatedMesh(
 		baseField.coastline,
 		baseField.descriptors.bounds,
 		baseField.sdf,
-		prng,
-		{
-			constraintLoops: constraintLoops.length > 0 ? constraintLoops : undefined
-		}
+		prng
 	);
 
 	// 4. Build 3D Elevated Terrain Mesh using Terraced Field
@@ -170,3 +167,4 @@ export function buildStrataIsland(
 		}
 	};
 }
+

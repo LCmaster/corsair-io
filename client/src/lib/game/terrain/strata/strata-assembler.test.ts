@@ -102,4 +102,39 @@ describe('PiecePlanner & StrataAssembler', () => {
 		// 2 slots * 2 tris = 4 tris (12 indices)
 		expect(geo.getIndex()!.count).toBe(12);
 	});
+
+	it('builds full strata island for Peninsula fixture seed 110', async () => {
+		const { validateAndNormalizePolygon } = await import('../shape/polygon-validation');
+		const { createCanonicalCoastline } = await import('../shape/canonical-coastline');
+		const { SignedDistanceField } = await import('../shape/signed-distance');
+		const { analyzeShape } = await import('../shape/shape-analysis');
+		const { TerrainField } = await import('../terrain/terrain-field');
+		const { createDefaultTerrainConfig } = await import('../terrain/config/archetypes');
+		const { buildStrataIsland } = await import('./strata-island');
+
+		const pts: any[] = [];
+		const n = 40;
+		for (let i = 0; i < n; i++) {
+			const theta = (i / n) * Math.PI * 2;
+			const r = 160 + 60 * Math.sin(theta * 2);
+			pts.push([Math.cos(theta) * r, Math.sin(theta) * r]);
+		}
+		const norm = validateAndNormalizePolygon(pts);
+		const canonical = createCanonicalCoastline(norm.cleanPolygon, 12);
+		const sdf = new SignedDistanceField(canonical.originalPolygon);
+		const descriptors = analyzeShape(canonical.originalPolygon);
+
+		const config = createDefaultTerrainConfig(110, 'TROPICAL_HIGHLANDS', {
+			elevationRange: [1.0, 38],
+			featureDensity: 1.8,
+			lowFrequencyVariationStrength: 0.12
+		});
+		const terrainField = new TerrainField(canonical, descriptors, sdf, config);
+		const result = buildStrataIsland(terrainField, mockKit, config, { enableStrata: true });
+
+		expect(result.baseMesh2D.triangleCount).toBeGreaterThan(0);
+		expect(result.stats.tierCount).toBeGreaterThan(0);
+		expect(result.stats.pieceCount).toBeGreaterThan(0);
+	});
 });
+
