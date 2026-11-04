@@ -30,10 +30,10 @@ export interface StrataKit {
 }
 
 export const STRATA_CONSTANTS = {
-	SPAN_LENGTH: 4.0,
-	TIER_HEIGHT: 2.5,
-	INNER_S: 0.85,
-	TOE_S: -0.9
+	SPAN_LENGTH: 16.0,
+	TIER_HEIGHT: 10.0,
+	INNER_S: 3.4,
+	TOE_S: -3.6
 } as const;
 
 export function classifyPieceKind(name: string): StrataPieceKind {

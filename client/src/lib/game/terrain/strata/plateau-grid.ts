@@ -2,9 +2,9 @@ import type { SignedDistanceField } from '../shape/signed-distance';
 import type { ShapeDescriptors } from '../core/types';
 import { PRNG, deriveSeed } from '../core/random';
 
-export const CELL_SIZE = 4.0; // Canonical 4.0m grid
-export const TIER_HEIGHT = 2.5; // Canonical 2.5m strata step
-export const BASE_SKIRT_HEIGHT = 1.5; // Elevation where Tier 1 cliff toe begins
+export const CELL_SIZE = 16.0; // Canonical 16.0m grid matching 10m height strata pieces
+export const TIER_HEIGHT = 10.0; // Canonical 10.0m strata step (taller than palm trees)
+export const BASE_SKIRT_HEIGHT = 2.5; // Shoreline beach apron elevation (Z=0.0m to Z=2.5m)
 
 export type CellKey = string; // "${gx},${gz}"
 

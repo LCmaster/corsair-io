@@ -44,8 +44,8 @@ const DEFAULT_OUTER_CORNER_VARIANTS = [
 	'Strata_Corner_Outer_Rocky_02'
 ];
 
-// Offset from cell center to cliff module center (HALF_TILE + INNER_S = 2.0 + 0.85 = 2.85m)
-const SEAM_OFFSET = 2.85;
+// Offset from cell center to cliff module center (HALF_TILE + INNER_S = 8.0 + 3.4 = 11.4m)
+const SEAM_OFFSET = 11.4;
 
 /**
  * Plans the exact modular kitbash piece layout for a multi-tier plateau footprint.
@@ -421,3 +421,4 @@ export function planPlateauLayout(
 		}
 	};
 }
+

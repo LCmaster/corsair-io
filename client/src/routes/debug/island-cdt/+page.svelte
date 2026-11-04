@@ -647,7 +647,7 @@
 				bind:value={renderMode}
 				class="w-full bg-[#132030] border border-[#2b3e55] rounded px-2.5 py-1.5 text-xs text-amber-100 focus:outline-none focus:border-amber-400"
 			>
-				<option value="modular_plateau">3D Modular Strata Plateau (4m Kitbash)</option>
+				<option value="modular_plateau">3D Modular Strata Plateau (10m Tall Kitbash)</option>
 				<option value="3d_stylized">3D Continuous Heightfield Surface</option>
 				<option value="2d_base">2D Flat Base Surface (M1)</option>
 			</select>
