@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-export type StrataPieceKind = 'side' | 'cornerOuter' | 'cornerInner' | 'ramp' | 'top';
+export type StrataPieceKind = 'side' | 'cornerOuter' | 'cornerInner' | 'ramp' | 'top' | 'endCap';
 
 export interface StrataPiece {
 	name: string;
 	kind: StrataPieceKind;
 	/**
 	 * Local positions transformed into kit-local coordinates:
-	 * x: along span [-2.0, +2.0]
+	 * x: along span [-8.0, +8.0]
 	 * y: outward depth (negative is outward cliff face, positive is inward plateau)
-	 * z: vertical elevation [0.0, 2.50]
+	 * z: vertical elevation [0.0, 10.0]
 	 */
 	positions: Float32Array;
 	colors: Float32Array;
@@ -23,10 +23,10 @@ export interface StrataPiece {
 
 export interface StrataKit {
 	pieces: Map<string, StrataPiece>;
-	spanLength: number; // 4.0m
-	tierHeight: number; // 2.5m
-	innerRadius: number; // 0.85m
-	toeRadius: number; // -0.90m
+	spanLength: number; // 16.0m
+	tierHeight: number; // 10.0m
+	innerRadius: number; // 3.4m
+	toeRadius: number; // -3.6m
 }
 
 export const STRATA_CONSTANTS = {
@@ -37,10 +37,11 @@ export const STRATA_CONSTANTS = {
 } as const;
 
 export function classifyPieceKind(name: string): StrataPieceKind {
-	if (name.includes('Corner_Outer')) return 'cornerOuter';
-	if (name.includes('Corner_Inner')) return 'cornerInner';
-	if (name.includes('Side_Ramp')) return 'ramp';
-	if (name.includes('Side_')) return 'side';
+	if (name.includes('Corner_Outer') || name.includes('Curve_Outer')) return 'cornerOuter';
+	if (name.includes('Corner_Inner') || name.includes('Curve_Inner')) return 'cornerInner';
+	if (name.includes('Side_Ramp') || name.includes('Transition_') || name.includes('Slope')) return 'ramp';
+	if (name.includes('Connector_') || name.includes('EndCap')) return 'endCap';
+	if (name.includes('Side_') || name.includes('Cliff_')) return 'side';
 	if (name.includes('Top_')) return 'top';
 	return 'side';
 }
@@ -56,12 +57,13 @@ export function extractStrataKitFromGLTF(gltfScene: THREE.Group): StrataKit {
 
 		// The mesh name or its immediate parent name
 		let name = child.name;
-		if (!name || !name.startsWith('Strata_')) {
-			if (child.parent && child.parent.name.startsWith('Strata_')) {
+		const isStrataOrGeo = (n: string) => n.startsWith('Strata_') || n.startsWith('GEO_');
+		if (!name || !isStrataOrGeo(name)) {
+			if (child.parent && isStrataOrGeo(child.parent.name)) {
 				name = child.parent.name;
 			}
 		}
-		if (!name || !name.startsWith('Strata_')) return;
+		if (!name || !isStrataOrGeo(name)) return;
 
 		// If a mesh has multi-primitive parts with identical base name (e.g. grass and rock),
 		// merge or aggregate them. Let's inspect the geometry attributes.
@@ -158,13 +160,10 @@ export function extractStrataKitFromGLTF(gltfScene: THREE.Group): StrataKit {
 
 		// Clean glTF duplicate suffixes like .001 or _1 / _2 from multi-material primitives
 		// e.g. Strata_Corner_Outer_Grassy_01_1 -> Strata_Corner_Outer_Grassy_01
-		// e.g. Strata_Corner_Inner_Grassy_01_2 -> Strata_Corner_Inner_Grassy_01
-		// e.g. Strata_Side_Grassy_01_1 -> Strata_Side_Grassy_01
-		// Match canonical pack asset name: Strata_<Descriptor>_<VariantNumber>
-		const match = name.match(/^(Strata_[A-Za-z_]+_\d{2})/);
-		const finalName = match
-			? match[1]
-			: name.replace(/\.\d+$/, '').replace(/_primitive\d+$/, '');
+		// e.g. GEO_Cliff_01_Classic_1 -> GEO_Cliff_01_Classic
+		// e.g. GEO_Curve_Outer_15Deg_2 -> GEO_Curve_Outer_15Deg
+		let finalName = name.replace(/_primitive\d+$/, '').replace(/_([1-9])$/, '');
+		finalName = finalName.replace(/\.\d+$/, '');
 		const kind = classifyPieceKind(finalName);
 
 		// If this piece already exists (due to multi-primitive split in glTF), append or merge

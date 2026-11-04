@@ -10,6 +10,16 @@ describe('StrataKit', () => {
 		expect(classifyPieceKind('Strata_Corner_Outer_Grassy_01')).toBe('cornerOuter');
 		expect(classifyPieceKind('Strata_Corner_Inner_Grassy_01')).toBe('cornerInner');
 		expect(classifyPieceKind('Strata_Top_Grassy_01')).toBe('top');
+
+		// Geological Pack 02 Classifications
+		expect(classifyPieceKind('GEO_Cliff_01_Classic')).toBe('side');
+		expect(classifyPieceKind('GEO_Cliff_02_Eroded')).toBe('side');
+		expect(classifyPieceKind('GEO_Cliff_03_Overhang')).toBe('side');
+		expect(classifyPieceKind('GEO_Curve_Outer_15Deg')).toBe('cornerOuter');
+		expect(classifyPieceKind('GEO_Curve_Outer_45Deg')).toBe('cornerOuter');
+		expect(classifyPieceKind('GEO_Curve_Inner_30Deg')).toBe('cornerInner');
+		expect(classifyPieceKind('GEO_Transition_01_Slope')).toBe('ramp');
+		expect(classifyPieceKind('GEO_Connector_01_EndCap')).toBe('endCap');
 	});
 
 	it('extracts kit pieces with proper coordinate conversions from mock GLTF', () => {
