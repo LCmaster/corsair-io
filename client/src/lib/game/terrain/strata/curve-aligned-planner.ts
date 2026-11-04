@@ -225,7 +225,6 @@ export function planContourSplinePieces(
 	let frame: Frame = { x: p0.x, z: p0.z, tx: (p1.x - p0.x) / l0, tz: (p1.z - p0.z) / l0 };
 
 	let sCur = 0;
-	let rampPlaced = false;
 	const endS = isClosed ? total - 6.0 : total - 4.0;
 	const maxS = isClosed ? total + 2.0 : total + 6.0;
 
@@ -280,14 +279,8 @@ export function planContourSplinePieces(
 		let rim: [number, number][];
 
 		if (bestCand.kind === 'straight') {
-			if (!rampPlaced && sCur > 16.0 && sCur < total - 32.0) {
-				assetName = 'GEO_Transition_01_Slope';
-				kind = 'ramp';
-				rampPlaced = true;
-			} else {
-				assetName = STRAIGHT_VARIANTS[Math.floor(prng.next() * STRAIGHT_VARIANTS.length)];
-				kind = 'side';
-			}
+			assetName = STRAIGHT_VARIANTS[Math.floor(prng.next() * STRAIGHT_VARIANTS.length)];
+			kind = 'side';
 			arcLength = STRAIGHT_LEN;
 			// Straight pieces have their origin at the center (x in [-8, +8])
 			const [cx, cz] = localToWorld(start, STRAIGHT_LEN / 2, 0);
