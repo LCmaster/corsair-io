@@ -156,13 +156,15 @@ export function extractStrataKitFromGLTF(gltfScene: THREE.Group): StrataKit {
 			});
 		}
 
-		// Clean glTF duplicate suffixes like .001 or _0 / _1 from multi-material primitives
+		// Clean glTF duplicate suffixes like .001 or _1 / _2 from multi-material primitives
+		// e.g. Strata_Corner_Outer_Grassy_01_1 -> Strata_Corner_Outer_Grassy_01
+		// e.g. Strata_Corner_Inner_Grassy_01_2 -> Strata_Corner_Inner_Grassy_01
 		// e.g. Strata_Side_Grassy_01_1 -> Strata_Side_Grassy_01
-		// but preserve original asset suffix like _01 or _02!
-		const cleanName = name.replace(/\.\d+$/, '').replace(/_primitive\d+$/, '');
-		const finalName = cleanName.match(/^(Strata_[A-Za-z]+_[A-Za-z]+_\d+)/)
-			? cleanName.match(/^(Strata_[A-Za-z]+_[A-Za-z]+_\d+)/)![1]
-			: cleanName;
+		// Match canonical pack asset name: Strata_<Descriptor>_<VariantNumber>
+		const match = name.match(/^(Strata_[A-Za-z_]+_\d{2})/);
+		const finalName = match
+			? match[1]
+			: name.replace(/\.\d+$/, '').replace(/_primitive\d+$/, '');
 		const kind = classifyPieceKind(finalName);
 
 		// If this piece already exists (due to multi-primitive split in glTF), append or merge

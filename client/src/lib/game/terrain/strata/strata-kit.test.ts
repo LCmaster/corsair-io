@@ -50,4 +50,38 @@ describe('StrataKit', () => {
 		expect(kit.tierHeight).toBe(STRATA_CONSTANTS.TIER_HEIGHT);
 		expect(kit.spanLength).toBe(STRATA_CONSTANTS.SPAN_LENGTH);
 	});
+
+	it('merges multi-primitive parts with suffixes like _1 and _2 into canonical piece names', () => {
+		const group = new THREE.Group();
+
+		// Primitive 1: Rock
+		const geo1 = new THREE.BufferGeometry();
+		geo1.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
+		geo1.setIndex([0, 1, 2]);
+		const mesh1 = new THREE.Mesh(geo1);
+		mesh1.name = 'Strata_Corner_Outer_Grassy_01_1';
+		mesh1.material = new THREE.MeshBasicMaterial({ name: 'M_Stylized_Rock' });
+		group.add(mesh1);
+
+		// Primitive 2: Grass
+		const geo2 = new THREE.BufferGeometry();
+		geo2.setAttribute('position', new THREE.BufferAttribute(new Float32Array([1, 1, 0, 2, 1, 0, 1, 2, 0]), 3));
+		geo2.setIndex([0, 1, 2]);
+		const mesh2 = new THREE.Mesh(geo2);
+		mesh2.name = 'Strata_Corner_Outer_Grassy_01_2';
+		mesh2.material = new THREE.MeshBasicMaterial({ name: 'M_Stylized_Grass' });
+		group.add(mesh2);
+
+		const kit = extractStrataKitFromGLTF(group);
+		expect(kit.pieces.has('Strata_Corner_Outer_Grassy_01')).toBe(true);
+
+		const corner = kit.pieces.get('Strata_Corner_Outer_Grassy_01')!;
+		expect(corner.kind).toBe('cornerOuter');
+		expect(corner.vertexCount).toBe(6);
+		expect(corner.triangleCount).toBe(2);
+		expect(corner.groups.length).toBe(2);
+		expect(corner.groups[0].materialIndex).toBe(0); // Rock
+		expect(corner.groups[1].materialIndex).toBe(1); // Grass
+	});
 });
+
