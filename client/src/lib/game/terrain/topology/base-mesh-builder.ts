@@ -11,6 +11,11 @@ export interface BaseMeshBuilderConfig extends InteriorSamplerConfig {
 	 * Tolerance for degenerate face area (default: 1e-6)
 	 */
 	minTriangleArea?: number;
+	/**
+	 * Optional closed or open constraint loops (e.g. strata cliff rim & toe contours)
+	 * embedded as constrained edges in the 2D Delaunay triangulation.
+	 */
+	constraintLoops?: Point2D[][];
 }
 
 /**
@@ -42,7 +47,7 @@ export function buildBaseTriangulatedMesh(
 		config
 	);
 
-	// 3. Assemble complete vertex list: [boundaryVertices..., interiorVertices...]
+	// 3. Assemble complete vertex list: [boundaryVertices..., interiorVertices..., constraintVertices...]
 	const allPoints: Point2D[] = [];
 	for (let i = 0; i < boundaryCount; i++) {
 		allPoints.push([boundaryPoints[i][0], boundaryPoints[i][1]]);
@@ -51,8 +56,32 @@ export function buildBaseTriangulatedMesh(
 		allPoints.push([interiorPoints[i][0], interiorPoints[i][1]]);
 	}
 
-	// 4. Run Constrained Delaunay Triangulation
-	const rawTriangles = CDTAdapter.triangulate(allPoints, boundaryEdges, {
+	// 4. Append optional constraint loop vertices and edges
+	const allEdges: CDTEdge[] = [...boundaryEdges];
+	if (config.constraintLoops && config.constraintLoops.length > 0) {
+		for (const loop of config.constraintLoops) {
+			if (loop.length < 2) continue;
+			const loopStartIdx = allPoints.length;
+			for (let p = 0; p < loop.length; p++) {
+				allPoints.push([loop[p][0], loop[p][1]]);
+			}
+			for (let e = 0; e < loop.length - 1; e++) {
+				allEdges.push([loopStartIdx + e, loopStartIdx + e + 1]);
+			}
+			// If closed loop (first and last points coincide or distance < 0.1)
+			const isClosed =
+				Math.hypot(
+					loop[0][0] - loop[loop.length - 1][0],
+					loop[0][1] - loop[loop.length - 1][1]
+				) < 0.2;
+			if (isClosed && loop.length > 2) {
+				allEdges.push([loopStartIdx + loop.length - 1, loopStartIdx]);
+			}
+		}
+	}
+
+	// 5. Run Constrained Delaunay Triangulation
+	const rawTriangles = CDTAdapter.triangulate(allPoints, allEdges, {
 		delaunay: true,
 		interior: true,
 		exterior: false
