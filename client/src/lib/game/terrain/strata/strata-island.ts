@@ -23,11 +23,22 @@ import { buildPlateauSkirtMesh, type PlateauSkirtResult } from './plateau-skirt'
 import { planContourSplinePieces, type CurveAlignedTierPlan } from './curve-aligned-planner';
 import { assembleCurveAlignedIsland } from './curve-aligned-assembler';
 
+// Island Scatter (Palms & Rocks)
+import { planIslandScatter } from '../scatter/scatter-planner';
+import { renderIslandScatter } from '../scatter/scatter-renderer';
+import type { ScatterKit } from '../scatter/scatter-kit';
+import type { ScatterConfig, ScatterInstance, ScatterStats } from '../scatter/scatter-types';
+
 export interface CurveAlignedIslandResult {
 	plans: CurveAlignedTierPlan[];
 	group: THREE.Group;
 	skirtMesh: THREE.Mesh;
 	contours: StrataContour[];
+	scatter?: {
+		instances: ScatterInstance[];
+		stats: ScatterStats;
+		group: THREE.Group;
+	};
 	stats: {
 		tierCount: number;
 		pieceCount: number;
@@ -358,6 +369,8 @@ export function buildOrganicCurveAlignedIsland(
 		rockMaterial?: THREE.Material;
 		grassMaterial?: THREE.Material;
 		skirtMaterial?: THREE.Material;
+		scatterKit?: ScatterKit | null;
+		scatterConfig?: ScatterConfig;
 	} = {}
 ): CurveAlignedIslandResult {
 	const startTime = performance.now();
@@ -459,6 +472,27 @@ export function buildOrganicCurveAlignedIsland(
 	skirtMesh.receiveShadow = true;
 	mainGroup.add(skirtMesh);
 
+	// 6. Plan and Render Island Scatter (Palms & Rocks)
+	let scatterData: CurveAlignedIslandResult['scatter'] | undefined;
+	if (options.scatterKit && plans.length > 0) {
+		const scatterPlan = planIslandScatter(
+			plans,
+			baseField.coastline,
+			baseField.sdf,
+			options.scatterConfig ?? { seed: config.islandSeed }
+		);
+		const scatterRender = renderIslandScatter(scatterPlan.instances, options.scatterKit);
+		mainGroup.add(scatterRender.group);
+		scatterData = {
+			instances: scatterPlan.instances,
+			stats: {
+				...scatterPlan.stats,
+				drawCalls: scatterRender.drawCalls
+			},
+			group: scatterRender.group
+		};
+	}
+
 	const endTime = performance.now();
 
 	return {
@@ -466,6 +500,7 @@ export function buildOrganicCurveAlignedIsland(
 		group: mainGroup,
 		skirtMesh,
 		contours: allContours,
+		scatter: scatterData,
 		stats: {
 			tierCount: profile.totalTiers,
 			pieceCount: totalPieces,

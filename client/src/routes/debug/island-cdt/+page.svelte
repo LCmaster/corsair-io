@@ -18,6 +18,8 @@
 	import { buildElevatedTerrainMesh } from '$lib/game/terrain/terrain/elevated-mesh-builder';
 	import type { Point2D, Polygon2D, TopologyValidationResult } from '$lib/game/terrain/core/types';
 	import { loadStrataKit, type StrataKit } from '$lib/game/terrain/strata/strata-kit';
+	import { loadScatterKit, type ScatterKit } from '$lib/game/terrain/scatter/scatter-kit';
+	import type { ScatterStats } from '$lib/game/terrain/scatter/scatter-types';
 	import {
 		buildStrataIsland,
 		buildModularPlateauIsland,
@@ -44,6 +46,12 @@
 	let showFeatureAnchors = $state(true);
 	let showStrataTerraces = $state(true);
 	let showContourCurves = $state(true);
+	let showPalms = $state(true);
+	let showRocks = $state(true);
+	let palmDensity = $state(1.0);
+	let rockDensity = $state(1.0);
+	let palmScale = $state(1.6);
+	let scatterStats = $state<ScatterStats | null>(null);
 
 	// Diagnostic state
 	let executionTimeMs = $state(0);
@@ -54,6 +62,7 @@
 	let validationResult: TopologyValidationResult | null = $state(null);
 
 	let strataKit = $state<StrataKit | null>(null);
+	let scatterKit = $state<ScatterKit | null>(null);
 	let strataStats = $state<{
 		tierCount: number;
 		pieceCount: number;
@@ -200,7 +209,16 @@
 				strataKit,
 				config,
 				{
-					coastalMargin: 20.0
+					coastalMargin: 20.0,
+					scatterKit,
+					scatterConfig: {
+						seed,
+						enablePalms: showPalms,
+						enableRocks: showRocks,
+						palmDensity,
+						rockDensity,
+						palmScale
+					}
 				}
 			);
 
@@ -211,6 +229,7 @@
 			vertexCount = curveAligned.stats.totalVertices;
 			triangleCount = curveAligned.stats.totalTriangles;
 			validationResult = validateMeshTopology(mesh2D, canonical);
+			scatterStats = curveAligned.scatter?.stats ?? null;
 
 			primitiveCount = {
 				peaks: terrainField.features.peaks.length,
@@ -479,7 +498,13 @@
 		noiseStrength;
 		showStrataTerraces;
 		showContourCurves;
+		showPalms;
+		showRocks;
+		palmDensity;
+		rockDensity;
+		palmScale;
 		strataKit;
+		scatterKit;
 		regenerateMesh();
 	});
 
@@ -534,6 +559,16 @@
 			})
 			.catch((err) => {
 				console.warn('Could not load Strata kit GLTF:', err);
+			});
+
+		// Async load Scatter Pack 01 GLB (Palms & Rocks)
+		loadScatterKit('/models/scatter_pack_01.glb')
+			.then((kit) => {
+				scatterKit = kit;
+				regenerateMesh();
+			})
+			.catch((err) => {
+				console.warn('Could not load Scatter kit GLTF:', err);
 			});
 
 		let animId: number;
@@ -805,6 +840,40 @@
 					class="w-full accent-amber-400"
 				/>
 			</div>
+
+			{#if renderMode === 'curve_aligned'}
+				<div class="space-y-1 pt-1">
+					<div class="flex justify-between text-xs">
+						<label for="palm-density-input" class="text-zinc-300">🌴 Palm Density</label>
+						<span class="font-mono text-emerald-300">{palmDensity.toFixed(1)}x</span>
+					</div>
+					<input
+						id="palm-density-input"
+						type="range"
+						min="0.0"
+						max="2.0"
+						step="0.1"
+						bind:value={palmDensity}
+						class="w-full accent-emerald-400"
+					/>
+				</div>
+
+				<div class="space-y-1">
+					<div class="flex justify-between text-xs">
+						<label for="rock-density-input" class="text-zinc-300">🪨 Rock Density</label>
+						<span class="font-mono text-amber-300">{rockDensity.toFixed(1)}x</span>
+					</div>
+					<input
+						id="rock-density-input"
+						type="range"
+						min="0.0"
+						max="2.0"
+						step="0.1"
+						bind:value={rockDensity}
+						class="w-full accent-amber-400"
+					/>
+				</div>
+			{/if}
 		</div>
 
 		<hr class="border-[#1b2b3d]" />
@@ -833,6 +902,14 @@
 			<label class="flex items-center space-x-2 text-xs text-zinc-200 cursor-pointer">
 				<input type="checkbox" bind:checked={showCoastlines} class="accent-amber-400 rounded" />
 				<span>Coastline Boundaries</span>
+			</label>
+			<label class="flex items-center space-x-2 text-xs text-zinc-200 cursor-pointer">
+				<input type="checkbox" bind:checked={showPalms} class="accent-emerald-400 rounded" />
+				<span>🌴 Tropical Palms (1.6x Scaled)</span>
+			</label>
+			<label class="flex items-center space-x-2 text-xs text-zinc-200 cursor-pointer">
+				<input type="checkbox" bind:checked={showRocks} class="accent-amber-400 rounded" />
+				<span>🪨 Geological Rocks (Caps, Seams & Water)</span>
 			</label>
 		</div>
 
@@ -926,6 +1003,37 @@
 							<span class="text-amber-300">{strataStats.strataTriangles}</span>
 						</div>
 					{/if}
+				</div>
+			{/if}
+
+			{#if scatterStats}
+				<div
+					class="bg-[#121c29] border border-emerald-600/60 rounded-lg p-3 space-y-1.5 text-xs font-mono"
+				>
+					<div class="flex items-center justify-between">
+						<span class="text-zinc-400">Scatter Kit:</span>
+						<span class="text-emerald-400 font-bold">{scatterKit ? 'Loaded' : 'Loading...'}</span>
+					</div>
+					<div class="flex justify-between text-zinc-300">
+						<span>Total Instances:</span>
+						<span class="text-emerald-300 font-bold">{scatterStats.totalInstances}</span>
+					</div>
+					<div class="flex justify-between text-zinc-300">
+						<span>🌴 Palms:</span>
+						<span class="text-emerald-400">{scatterStats.palmsCount}</span>
+					</div>
+					<div class="flex justify-between text-zinc-300">
+						<span>🪨 Rocks (S / M / L):</span>
+						<span class="text-amber-300">{scatterStats.rocksSmallCount} / {scatterStats.rocksMedCount} / {scatterStats.rocksLargeCount}</span>
+					</div>
+					<div class="flex justify-between text-zinc-300">
+						<span>Surfaces (Cap/Foot/Water):</span>
+						<span class="text-zinc-300">{scatterStats.bySurface.cap} / {scatterStats.bySurface.cliffFoot} / {scatterStats.bySurface.waterline}</span>
+					</div>
+					<div class="flex justify-between text-zinc-300">
+						<span>Draw Calls:</span>
+						<span class="text-emerald-300 font-bold">{scatterStats.drawCalls}</span>
+					</div>
 				</div>
 			{/if}
 		</div>
