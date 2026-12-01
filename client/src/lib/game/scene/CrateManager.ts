@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SalvageHookMesh } from './SalvageHookMesh';
-import { createWoodenCrateMesh, createGoldenCrateMesh } from './CrateMesh';
+import { createWoodenCrateMesh, createGoldenCrateMesh, disposeCrateMesh } from './CrateMesh';
 import { worldToScene } from './coords';
 import { sampleWaveHeight } from './Ocean';
 import type { CrateSnapshot } from '$lib/network/decoders';
@@ -39,16 +39,7 @@ export class CrateManager {
 			this.activeReelCrateId = null;
 			if (this.activeReelCrateMesh) {
 				this.scene.remove(this.activeReelCrateMesh);
-				this.activeReelCrateMesh.traverse((child) => {
-					if (child instanceof THREE.Mesh) {
-						child.geometry?.dispose();
-						if (Array.isArray(child.material)) {
-							child.material.forEach((m) => m.dispose());
-						} else if (child.material) {
-							child.material.dispose();
-						}
-					}
-				});
+				disposeCrateMesh(this.activeReelCrateMesh);
 				this.crateMeshes.delete(crateId);
 				this.activeReelCrateMesh = null;
 			}
@@ -134,16 +125,7 @@ export class CrateManager {
 					continue;
 				}
 				this.scene.remove(cMesh);
-				cMesh.traverse((child) => {
-					if (child instanceof THREE.Mesh) {
-						child.geometry?.dispose();
-						if (Array.isArray(child.material)) {
-							child.material.forEach((m) => m.dispose());
-						} else if (child.material) {
-							child.material.dispose();
-						}
-					}
-				});
+				disposeCrateMesh(cMesh);
 				this.crateMeshes.delete(id);
 				this.crateEmergenceTimes.delete(id);
 			}
@@ -157,16 +139,7 @@ export class CrateManager {
 		this.salvageHook.dispose();
 		for (const cMesh of this.crateMeshes.values()) {
 			this.scene.remove(cMesh);
-			cMesh.traverse((child) => {
-				if (child instanceof THREE.Mesh) {
-					child.geometry?.dispose();
-					if (Array.isArray(child.material)) {
-						child.material.forEach((m) => m.dispose());
-					} else if (child.material) {
-						child.material.dispose();
-					}
-				}
-			});
+			disposeCrateMesh(cMesh);
 		}
 		this.crateMeshes.clear();
 		this.crateEmergenceTimes.clear();

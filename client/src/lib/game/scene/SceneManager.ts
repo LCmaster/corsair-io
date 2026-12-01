@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { EntityStore } from '$lib/game/entity_store';
 import { CameraController, type CameraMode } from './CameraController';
 import { RaftMesh, preloadRaftModel } from './RaftMesh';
@@ -13,6 +14,7 @@ import { normalizeAngle } from '../math';
 import { WorldEnvironment } from './WorldEnvironment';
 import { ProjectileManager } from './ProjectileManager';
 import { CrateManager } from './CrateManager';
+import { preloadCrateModels } from './CrateMesh';
 import { soundEngine } from '$lib/game/audio/AudioController';
 
 export type ShipType = 'raft' | 'skiff' | 'sloop' | 'galleon';
@@ -67,6 +69,7 @@ export class SceneManager {
 
 	private readonly renderer: THREE.WebGLRenderer;
 	private readonly scene: THREE.Scene;
+	private readonly envRenderTarget: THREE.WebGLRenderTarget | null = null;
 	private readonly camera: THREE.PerspectiveCamera;
 	private readonly cameraController: CameraController;
 
@@ -99,6 +102,7 @@ export class SceneManager {
 		preloadSkiffModel();
 		preloadShipModel();
 		preloadGalleonModel();
+		preloadCrateModels();
 		this.canvas = options.canvas;
 		this.entityStore = options.entityStore;
 
@@ -124,6 +128,13 @@ export class SceneManager {
 
 		// 2. Scene & Camera setup
 		this.scene = new THREE.Scene();
+		const pmremGenerator = new THREE.PMREMGenerator(this.renderer);
+		const envRoom = new RoomEnvironment();
+		this.envRenderTarget = pmremGenerator.fromScene(envRoom, 0.04);
+		this.scene.environment = this.envRenderTarget.texture;
+		this.scene.environmentIntensity = 0.55;
+		envRoom.dispose();
+		pmremGenerator.dispose();
 		this.camera = new THREE.PerspectiveCamera(45, width / height, 0.5, 3000);
 		this.cameraController = new CameraController();
 
@@ -595,6 +606,7 @@ export class SceneManager {
 			mesh.dispose();
 		}
 		this.remoteShipMeshes.clear();
+		this.envRenderTarget?.dispose();
 		this.renderer.dispose();
 	}
 }

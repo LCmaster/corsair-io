@@ -142,7 +142,7 @@ export class EditorSession {
 
 	public copyLaunchCommand(): void {
 		if (typeof navigator !== 'undefined' && navigator.clipboard) {
-			navigator.clipboard.writeText('.\\dev.ps1 run -config session.json');
+			navigator.clipboard.writeText('make run ARGS="-config session.json"');
 			this.copyStatus = true;
 			setTimeout(() => (this.copyStatus = false), 2000);
 		}

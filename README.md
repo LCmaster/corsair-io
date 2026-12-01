@@ -59,46 +59,52 @@ corsair-io/
 
 Prerequisites: Go 1.26+ and (optionally) [Air](https://github.com/air-verse/air) for live reload.
 
-```powershell
+```bash
 # Run server test suite
-.\dev.ps1 test
+make test
 
 # Run format and vet checks
-.\dev.ps1 lint
+make lint
 
-# Build binary to server/bin/corsair-server.exe
-.\dev.ps1 build
+# Build binary to server/bin/corsair-server
+make build
 
 # Run the compiled binary
-.\dev.ps1 run
+make run
 
 # Start server with Air live-reload
-.\dev.ps1 dev   # or .\dev.ps1 watch
+make dev
 ```
 
 ## Getting started (Client)
 
 Prerequisites: Node.js 20+ and npm.
 
-```powershell
+```bash
+# Install client dependencies
+make install         # or: cd client && npm install
+
 # Run client unit test suite (Vitest)
-.\dev.ps1 client:test
+make client-test
 
 # Run TypeScript checks and linting (svelte-check, prettier, eslint)
-.\dev.ps1 client:lint
+make client-lint
 
 # Build static bundle to client/build
-.\dev.ps1 client:build
+make client-build
 
 # Start Vite client development server (proxies /api and /ws to :8080)
-.\dev.ps1 client:dev
+make client-dev
 ```
 
-## Running Full Test Suite
+## Running Full Dev Stack & Test Suite
 
-```powershell
+```bash
+# Start both Go server (Air) and Vite client dev server together
+make dev-all
+
 # Run both server (Go) and client (Vitest) test suites
-.\dev.ps1 test:all
+make test-all
 ```
 
 ## Docker Deployment
